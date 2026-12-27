@@ -1,0 +1,53 @@
+# CI validation — activates only when pushed (decision D9, docs/decisions.md).
+name: Build & validate
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: rise-frontend/package-lock.json
+      - name: Install & build frontend
+        working-directory: rise-frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Verify generated data JSON is present, valid, and reconciled
+        run: |
+          test -f rise-frontend/public/data/gaa-fy2026.json
+          python3 -c "
+          import json
+          d = json.load(open('rise-frontend/public/data/gaa-fy2026.json'))
+          r = d['provenance']['reconciliation']
+          assert r['status'] == 'PASS', r
+          assert d['national']['total_php'] > 0
+          print('data JSON OK — reconciliation', r['status'], '| national total PHP', d['national']['total_php'])
+          "
+
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax-check the import pipeline
+        run: python -m py_compile scripts/import_gaa.py
+      - name: Validate all workflow YAML files
+        run: |
+          pip install pyyaml
+          python -c "
+          import yaml, glob
+          for f in glob.glob('.github/workflows/*.yml'):
+              yaml.safe_load(open(f))
+              print('OK', f)
+          "

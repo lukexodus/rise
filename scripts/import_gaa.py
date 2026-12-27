@@ -38,11 +38,20 @@ SCRIPT_VERSION = "0.1.0"
 DEFAULT_SOURCE_URL = "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/FY2026-GAA-Byobject.xlsx"
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0 RISE-data-pipeline/" + SCRIPT_VERSION}
 
-# Official enacted totals, in THOUSANDS of pesos (fill in per fiscal year as sourced).
+# Official enacted totals, in THOUSANDS of pesos, each with its source and a
+# tolerance that reflects how the source figure was published (exact vs rounded).
+# NEVER set expected = the file's own grand-total row: that would make the
+# "matches official" check circular. External anchors only.
 OFFICIAL_TOTALS = {
     2026: {
         "total_thousand": 6_793_162_000,
-        "reference": "RA 12314 (FY2026 General Appropriations Act), signed 2026-01-05; announced total PHP 6.793 trillion (PCO/PNA/Philstar)",
+        "tolerance_thousand": 1,
+        "reference": "RA 12314 (signed 2026-01-05). Exact total PHP 6,793,162,000,000 per DBM e-Fund Releases Annex A-1 (By-Department-June-2026.pdf, dbm.gov.ph), verified directly from the PDF 2026-12-27 ('TOTAL 6,793,162,000' thousand pesos); announced PHP 6.793T (PCO/PNA/Philstar).",
+    },
+    2025: {
+        "total_thousand": 6_326_324_300,
+        "tolerance_thousand": 1,
+        "reference": "RA 12116 (signed 2024-12-30). Exact total PHP 6,326,324,300,000 per DBM e-Fund Releases Annex A-1 (By-Department-January-2025.pdf, dbm.gov.ph), verified directly from the PDF 2026-12-27 ('TOTAL 6,326,324,300' thousand pesos); announced PHP 6.326T after PHP 194B vetoes (PCO/GMA/Daily Tribune).",
     },
 }
 
@@ -54,6 +63,15 @@ DIM_COLS = [
 ]
 USECOLS = DIM_COLS + ["AMT"]
 TEXT_COLS = ["UACS_DPT_DSC", "UACS_AGY_DSC", "DSC", "UACS_OPER_DSC", "UACS_DIV_DSC", "UACS_OBJ_DSC"]
+
+# DBM changed object-of-expenditure header names between fiscal years:
+# FY2025 files use UACS_SOBJ_CD/UACS_SOBJ_DSC, FY2026 uses UACS_OBJ_CD/UACS_OBJ_DSC
+# (same 20-column layout otherwise, AMT at column T in both). Normalize to canonical
+# names after load; unknown schemas fail loudly in load_df.
+COLUMN_ALIASES = {
+    "UACS_OBJ_CD": ["UACS_OBJ_CD", "UACS_SOBJ_CD"],
+    "UACS_OBJ_DSC": ["UACS_OBJ_DSC", "UACS_SOBJ_DSC"],
+}
 
 CAVEATS = [
     "Grand-total row (all dimensions null) excluded from all aggregates; naive full-file sum is exactly 2x the budget.",
@@ -114,7 +132,22 @@ def load_df(path: Path):
     except ImportError:
         engine = "openpyxl"
     log(f"[load] engine={engine} (calamine is ~5x faster on large GAA files; install python-calamine)")
-    df = pd.read_excel(path, engine=engine, usecols=USECOLS)
+    # Read all columns: header names vary by fiscal year (see COLUMN_ALIASES),
+    # so name-based usecols filtering would fail on older files.
+    df = pd.read_excel(path, engine=engine)
+    rename = {}
+    for canon, aliases in COLUMN_ALIASES.items():
+        for alias in aliases:
+            if alias in df.columns:
+                rename[alias] = canon
+                break
+    if rename:
+        log(f"[load] normalizing headers: {rename}")
+        df = df.rename(columns=rename)
+    missing = [c for c in USECOLS if c not in df.columns]
+    if missing:
+        sys.exit(f"[load] FATAL: required columns missing: {missing}. Found columns: {list(df.columns)}")
+    df = df[USECOLS]
     df["AMT_NUM"] = pd.to_numeric(df["AMT"], errors="coerce")
     log(f"[load] {len(df):,} rows x {len(df.columns)} cols")
     return df
@@ -160,6 +193,8 @@ def main():
     ap.add_argument("--source-url", default=DEFAULT_SOURCE_URL, help="Canonical source URL recorded in provenance")
     ap.add_argument("--expected-total-thousand", type=float, default=None,
                     help="Official enacted total in THOUSANDS of pesos (default: built-in per --fy)")
+    ap.add_argument("--expected-tolerance-thousand", type=float, default=1.0,
+                    help="Allowed |detail - official| difference in THOUSANDS of pesos (default 1; built-in per-FY tolerance applies when --expected-total-thousand is not given)")
     args = ap.parse_args()
 
     # --- acquire file -------------------------------------------------------
@@ -197,17 +232,24 @@ def main():
 
     expected = args.expected_total_thousand
     official_ref = None
+    tolerance = float(args.expected_tolerance_thousand)
     if expected is None and args.fy in OFFICIAL_TOTALS:
-        expected = OFFICIAL_TOTALS[args.fy]["total_thousand"]
-        official_ref = OFFICIAL_TOTALS[args.fy]["reference"]
+        entry = OFFICIAL_TOTALS[args.fy]
+        expected = entry["total_thousand"]
+        official_ref = entry["reference"]
+        tolerance = float(entry.get("tolerance_thousand", 1))
 
     matches_grand = grand_sum is not None and abs(detail_sum - grand_sum) <= 1
-    matches_official = None if expected is None else abs(detail_sum - float(expected)) <= 1
+    matches_official = None if expected is None else abs(detail_sum - float(expected)) <= tolerance
+    official_diff = None if expected is None else round(detail_sum - float(expected), 3)
     status = "PASS" if matches_grand and (matches_official is not False) else "FAIL"
 
     log("[recon] detail rows: {:,} | detail sum: {:,.0f} thousand PHP".format(len(details), detail_sum))
     log("[recon] grand-total row(s): {} | sum: {}".format(len(grand), f"{grand_sum:,.0f}" if grand_sum is not None else "n/a"))
-    log("[recon] expected official: {}".format(f"{float(expected):,.0f}" if expected is not None else "not configured"))
+    log("[recon] expected official: {} (tolerance {:,.0f} thousand)".format(
+        f"{float(expected):,.0f}" if expected is not None else "not configured", tolerance))
+    if official_diff is not None:
+        log(f"[recon] detail - official = {official_diff:,.0f} thousand PHP")
     log(f"[recon] detail==grand: {matches_grand} | detail==official: {matches_official} | STATUS: {status}")
 
     # --- aggregations -------------------------------------------------------
@@ -284,6 +326,8 @@ def main():
                 "detail_sum_thousand": round(detail_sum, 3),
                 "grand_total_row_thousand": None if grand_sum is None else round(grand_sum, 3),
                 "expected_official_thousand": expected,
+                "tolerance_thousand": tolerance,
+                "official_diff_thousand": official_diff,
                 "official_reference": official_ref,
                 "detail_matches_grand_total_row": bool(matches_grand),
                 "detail_matches_official": matches_official,

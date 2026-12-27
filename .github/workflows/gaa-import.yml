@@ -1,0 +1,69 @@
+# GAA data import — scheduled regeneration with reconciliation gate.
+#
+# ACTIVATES ONLY WHEN PUSHED. Local-only commits are the rule until the
+# maintainer explicitly authorizes pushing (decision D9, docs/decisions.md).
+#
+# What it does: re-runs scripts/import_gaa.py against DBM's published GAA
+# Excel, which EXITS NON-ZERO if reconciliation fails (detail sum vs the
+# file's grand-total row vs DBM's officially published total). The workflow
+# therefore fails loudly on bad data instead of silently shipping it.
+# If the JSON changed, it commits the diff — the diff IS the audit trail.
+#
+# Known risks (accepted, monitored):
+# - DBM's WAF may block GitHub-hosted runner IPs; a blocked download fails the
+#   workflow visibly (no silent stale data).
+# - URL patterns differ per fiscal year (FY2026: FY2026-GAA-Byobject.xlsx,
+#   FY2025: GAA-2025.xlsx) — pass --input explicitly on manual runs for other
+#   years, or extend the script with a per-FY URL map.
+
+name: GAA data import
+
+on:
+  schedule:
+    # Monthly, 06:00 UTC on the 1st — GAA files change rarely; adjust as needed.
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      fy:
+        description: "Fiscal year (must exist in scripts/import_gaa.py OFFICIAL_TOTALS)"
+        default: "2026"
+      input_url:
+        description: "Full URL of the GAA by-object xlsx for that fiscal year"
+        default: "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/FY2026-GAA-Byobject.xlsx"
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install pipeline dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Run import (reconciliation gate — exits 2 on mismatch)
+        run: |
+          python scripts/import_gaa.py \
+            --input "${{ inputs.input_url }}" \
+            --out rise-frontend/public/data \
+            --fy "${{ inputs.fy }}" \
+            --source-url "${{ inputs.input_url }}"
+
+      - name: Commit updated JSON if changed (diff = audit trail)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rise-frontend/public/data
+          if git diff --cached --quiet; then
+            echo "No data change — nothing to commit."
+          else
+            git commit -m "chore(data): regenerate GAA FY${{ inputs.fy }} JSON (reconciliation PASS)"
+            git push
+          fi

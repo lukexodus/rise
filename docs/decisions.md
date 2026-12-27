@@ -49,3 +49,10 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - Verified: reconciliation PASS (detail sum = file grand-total row = official RA 12314 total); JSON internal-consistency checks pass; `vite build` passes; `dist/data/` ships the JSON.
 - Repo checkpoints are **local commits only** — nothing pushed to public GitHub without the maintainer's explicit word.
 - `docs/adr/0001-stack.md` proposed (static JSON now → Supabase when write features start) — **pending maintainer ratification + external second opinion** (loom shuttle auth blocked, another session fixing).
+
+---
+
+## 2026-12-27 — D10. Official totals come only from external primary sources; scheduled import workflow added
+- Caught and fixed a circularity risk: `OFFICIAL_TOTALS` must **never** be set from the file being checked. Both exact totals were verified **directly from DBM's own annex PDFs** (e-Fund Releases, By-Department reports): FY2026 RA 12314 = 6,793,162,000 thousand; FY2025 RA 12116 = 6,326,324,300 thousand. Configured with per-FY tolerance; JSON records tolerance + diff.
+- Added `.github/workflows/gaa-import.yml`: monthly scheduled re-import behind the reconciliation gate (fails loudly on mismatch) with auto-commit of the JSON diff as audit trail. **Activates only when pushed** (D9). YAML-validated locally.
+- Annex PDFs also yielded release-status figures (FY2026 89.9%, FY2025 64.9% at report dates) — recorded in `docs/data-sources.md` as a future "appropriated vs released" view.

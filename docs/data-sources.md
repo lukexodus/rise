@@ -14,7 +14,7 @@ Tooling note: the FY2026 sheet XML is ~560 MB uncompressed — `openpyxl` needs 
 - 64,536,763 bytes · sha256 `461b3ae2ba031e324d888f3c73318766592ef0218b41d7181ec09431da4adbf2` · accessed 2026-12-27
 - Landing page: `https://www.dbm.gov.ph/index.php/2026/general-appropriations-act-gaa-fy-2026`
 - Also on that page: per-agency PDFs (`.../GAA2026/VolumeIA/<AGENCY>.pdf`) and the Official Gazette PDF — usable as an independent reconciliation reference.
-- **FY2025 equivalent downloaded valid on retry (2026-12-27):** `https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2025/GAA-2025.xlsx` — 68,455,361 bytes, 723,105 data rows × 20 cols (dimension A1:T723106), same structure as FY2026. Official FY2025 total NOT yet configured in `OFFICIAL_TOTALS` — verify the enacted figure before importing FY2025 (announced ≈ ₱6.326T; confirm via DBM/PCO).
+- **FY2025 equivalent downloaded valid on retry (2026-12-27):** `https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2025/GAA-2025.xlsx` — 68,455,361 bytes, 723,105 data rows × 20 cols (dimension A1:T723106), same structure as FY2026. Official FY2025 total configured in `OFFICIAL_TOTALS` as **6,326,324,300 thousand (exact, verified directly from DBM's annex PDF)** — import pending (see Next steps).
 
 **Structure (both years):** one sheet, ~737k (FY2026) / ~723k (FY2025) data rows × 20 columns.
 `SORDER, DEPARTMENT, UACS_DPT_DSC, AGENCY, UACS_AGY_DSC, PREXC_FPAP_ID, PREXC_LEVEL, DSC, OPERUNIT, UACS_OPER_DSC, UACS_REG_ID, UACS_OPERDIV_ID, UACS_DIV_DSC, FUNDCD, UACS_FUNDSUBCAT_DSC, UACS_EXP_CD, UACS_EXP_DSC, UACS_OBJ_CD, UACS_OBJ_DSC, AMT`
@@ -26,7 +26,9 @@ Hierarchy: department → agency → PREXC program (levels) → operating unit �
 ### Reconciliation — evidence gate PASSED at national level (FY2026)
 - The **last row** (index 736847) is a grand-total row: every dimension null, `AMT = 6,793,162,000`.
 - **Detail rows** (532,108 rows carrying amounts, excluding that row) sum to **6,793,162,000 thousand = ₱6,793,162,000,000**.
-- Official FY2026 GAA total: **₱6.793 trillion — RA 12314, signed 2026-01-05** (PCO, PNA, Philstar). Match.
+- Official FY2026 GAA total: **₱6,793,162,000,000 exactly — RA 12314, signed 2026-01-05**, verified **directly from DBM's own annex PDF** (`e-Fund_Releases/Status-of-Allotment-Releases/2026/June/By-Department-June-2026.pdf`: "TOTAL 6,793,162,000" thousand pesos, original program). Announced as ₱6.793T (PCO, PNA, Philstar). Match to the peso.
+- **FY2025 exact total also verified directly from DBM's annex PDF** (`.../2025/January/By-Department-January-2025.pdf`): "TOTAL 6,326,324,300" thousand pesos = **₱6,326,324,300,000 — RA 12116, signed 2024-12-30** (announced ₱6.326T after ₱194B vetoes). Both years configured in `OFFICIAL_TOTALS` with exact figures, tolerance 1 thousand — no circular checks (expected values come from DBM documents, never from the file being checked).
+- Bonus from the annexes (future feature): release status — FY2026 releases stood at 6,108,519,273 thousand (89.9% of program) in the June 2026 report; FY2025 at 4,102,641,640 thousand (64.9%) in the January 2025 report. "Appropriated vs released" is a natural RISE view.
 - A naive sum of the whole file = 13,586,324,000 = **exactly 2× the budget**. → **Rule: always exclude the all-null grand-total row before aggregating.**
 - Cross-checks that also tie out:
   - Expenditure classes sum exactly to the total: Personnel Services ₱1.844T, MOOE ₱2.980T, Capital Outlays ₱1.019T, Financial Expenses ₱950B.
@@ -39,6 +41,7 @@ Hierarchy: department → agency → PREXC program (levels) → operating unit �
 3. **Agency names are not unique across departments** ("Office of the Secretary" exists in many departments). Always group by (department, agency).
 4. **Some project-description rows carry no `AMT`** (e.g., several DA farm-to-market road project rows naming Batac barangays). Amounts may sit on sibling rows — handle nulls explicitly, never silently drop.
 5. `PREXC_LEVEL`: amounts appear on level 7 (detail) and level 3 (lump sums, incl. per-LGU NTA allocations); rollup rows have empty `AMT`.
+6. **Header names differ between fiscal years**: FY2025 uses `UACS_SOBJ_CD`/`UACS_SOBJ_DSC` where FY2026 uses `UACS_OBJ_CD`/`UACS_OBJ_DSC` (same 20-column layout otherwise, AMT at column T in both). The pipeline normalizes via `COLUMN_ALIASES` and fails loudly on unknown schemas — the FY2025 import initially failed on exactly this, which is the gate working as intended.
 
 ---
 
@@ -85,9 +88,10 @@ From the FY2026 GAA file alone (now also in `public/data/gaa-fy2026.json`):
 
 ## Next steps
 1. ~~Extract a clean Batac slice~~ — done (382 line items + 50 no-amount project rows in the JSON).
-2. Verify + configure the official FY2025 total, then import FY2025 (file already downloaded valid).
-3. PhilGEPS open-data extraction via a real browser (JS grid); BLGF retry with backoff; COA/FDP alternates; source Batac's NTA share (DBM NTA-per-LGU publication).
-4. Browser smoke test of `/budget` (screenshot) — in progress.
-5. GitHub Action for scheduled re-import + JSON diff as audit trail (ADR 0001 phase 1).
-6. Confirm DBM redistribution terms; lawyer consult against `docs/legal-issues.md`; first OJT interviews against `docs/interview-questions.md`.
-7. Ratify ADR 0001 with external second opinion (loom shuttle once auth is fixed).
+2. ~~Verify + configure official totals~~ — done for BOTH years, exact figures verified directly from DBM annex PDFs (FY2026: 6,793,162,000; FY2025: 6,326,324,300 thousand).
+3. ~~Re-run FY2026 import~~ and ~~import FY2025~~ — both done and verified (PASS, official_diff 0.0 both years; `dist` ships both JSONs). FY2025 Batac slice: **₱2,295,335,000** (464 line items, 638 mentions; DPWH ₱1.91B, DepEd ₱386.7M) vs FY2026 **₱1,165,186,000** (382 line items; SUCs ₱480M, DepEd ₱446.7M, DPWH ₱238.5M); Ilocos Norte mentions FY2025 ₱30.79B vs FY2026 ₱11.89B. Large year-over-year shifts (methodology caveat: text-mention matching, coverage varies by year) → **year-over-year comparison is a priority `/budget` feature**.
+4. ~~Browser smoke test of `/budget`~~ — done (HTTP 200 + headless Chromium screenshot visually verified).
+5. ~~GitHub Action for scheduled re-import~~ — written (`.github/workflows/gaa-import.yml`, YAML-validated); activates on push (D9).
+6. PhilGEPS open-data extraction via a real browser (JS grid); BLGF retry with backoff; COA/FDP alternates; source Batac's NTA share (DBM NTA-per-LGU publication).
+7. Confirm DBM redistribution terms; lawyer consult against `docs/legal-issues.md`; first OJT interviews against `docs/interview-questions.md`.
+8. Ratify ADR 0001 with external second opinion (loom shuttle once auth is fixed); add a fiscal-year switcher to `/budget` once `gaa-fy2025.json` exists.
