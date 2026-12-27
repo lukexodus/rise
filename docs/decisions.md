@@ -64,3 +64,12 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - Provenance UI now shows tolerance + official diff alongside the reconciliation status.
 - Verified by headless Chromium screenshots of both `/budget` and `/budget?fy=2025`; every delta percentage cross-checked against the JSONs.
 - YoY headline: Batac DPWH ₱1.91B (FY2025) → ₱238.5M (FY2026); SUCs ₱0 → ₱480M; Ilocos mentions ₱30.79B → ₱11.89B; national +7.4%.
+
+---
+
+## 2026-12-27 — D12. LGU own-funds data is now real and reconciled; wired into /budget
+- `scripts/import_lgu_batac.py` reads 7 primary documents (Batac transparency portal: SRE Q1 2026, annual budgets FY2024–FY2026, 20% NTA Development Fund FDP Form 7; BLGF By-LGU SRE FY2024/FY2025) and emits `public/data/lgu-batac.json` with per-file sha256 provenance.
+- 4 reconciliation checks, all PASS; gated checks exit 2 on FAIL: BLGF balance continuity (FY2024 end = FY2025 beginning = ₱2,721,893,465.33 exactly), quarterly NTA release (Q1 × 4 = FY target ± ₱3), 20% DF ratio (19.89%); budget-vs-SRE informational (diff −₱8.32M).
+- `/budget` gained a "Batac City LGU — own funds" section: NTA series ₱668.19M (FY2024 actual) → ₱792.68M (FY2025 prelim) → ₱906.69M (FY2026 budgeted), FY2026 income target vs Q1 actuals, BLGF SRE actuals incl. fund balance end ₱2,598,240,767.91 (FY2025 prelim), 20% DF program ₱180,337,633 across 27 projects with barangay locations, and the check details. LGU caveats added to the amber "read before citing" panel. Section fetch is optional (page works without the file).
+- Verified: scoped `tsc` clean on the page (project has no tsconfig — Figma Make scaffold), `vite build` OK, `dist/data/lgu-batac.json` ships, HTTP 200 on `/budget` + JSON, headless Chromium screenshot visually confirmed.
+- Caveats honored: BLGF files labeled "In Php Million" but values are pesos (cross-checked); BLGF WAF blocks plain curl (retrieved via browser request context); BLGF FY2025 is Preliminary; city LBP files carry stale template labels.

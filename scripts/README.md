@@ -35,3 +35,25 @@ Data rules encoded in the script (learned the hard way in recon — see
 2x the budget); never dedup on (program, object, amount); group by
 (department, agency); keep null-amount project rows labelled; source AMT is in
 thousands of pesos, output is PHP.
+
+## import_lgu_batac.py — Batac LGU own-funds import (city documents + BLGF)
+
+Reads 7 primary sources (URLs and access notes in `docs/data-sources.md` §2b):
+Batac SRE Q1 2026 (.xls), annual budget / LBP Form 2 files FY2024–FY2026,
+20% NTA Development Fund utilization (FDP Form 7) Q1 2026, and BLGF By-LGU SRE
+FY2024 + FY2025 (preliminary). Input files are downloaded separately and NOT
+committed; the script currently reads them from `/tmp/lgu/`.
+
+```bash
+python scripts/import_lgu_batac.py rise-frontend/public/data/lgu-batac.json
+```
+
+Emits `lgu-batac.json` with per-file sha256 provenance, 4 reconciliation checks
+(3 gated — **exit 2 on FAIL**), the NTA series FY2024–FY2026, FY2026 income
+targets vs Q1 actuals, appropriations totals, BLGF SRE actuals, and the
+27-project 20% Development Fund program with barangay locations.
+
+The `/budget` page renders this as the "Batac City LGU — own funds" section
+(optional fetch; the page still works if the file is absent). Caveats encoded:
+stale LBP template labels, BLGF "In Php Million" label vs actual peso values,
+BLGF FY2025 preliminary, FY2025 LBP totals row kept verbatim.

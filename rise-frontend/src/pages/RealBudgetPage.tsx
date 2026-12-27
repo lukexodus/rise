@@ -65,6 +65,69 @@ type Data = {
   ilocos_norte: { mention_rows: number; total_php: number };
 };
 
+type LguIncomeRow = {
+  row: number;
+  label: string;
+  income_target: number;
+  general_fund_actual: number;
+  sef_actual: number;
+  total_actual: number;
+};
+type LguProject = {
+  name: string;
+  location: string | null;
+  total_cost: number;
+  status_pct: number;
+  remarks: string | null;
+};
+type BlgfSreRow = {
+  total_local_sources: number;
+  nta: number;
+  other_shares_national_tax: number;
+  total_external_sources: number;
+  total_current_operating_income: number;
+  total_current_operating_expenditures: number;
+  net_operating_income: number;
+  cash_balance_beginning: number;
+  fund_balance_end: number;
+};
+type LguData = {
+  provenance: {
+    generator: string;
+    accessed_at_utc: string;
+    lgu: string;
+    sources: { key: string; file: string; url: string; sha256: string; bytes: number; note: string }[];
+    checks: { name: string; status: string; detail: string; gated: boolean }[];
+    status: string;
+    caveats: string[];
+  };
+  fy2026: {
+    income_target: Record<string, LguIncomeRow>;
+    q1_actuals: {
+      total_income_gf_plus_sef: number;
+      nta_received_q1: number;
+      other_shares_received_q1: number;
+      local_sources_q1: number;
+      current_operating_expenditures_q1: LguIncomeRow;
+    };
+    appropriations_grand_total: number;
+    twenty_percent_development_fund: {
+      program_total: number;
+      subtotals: Record<string, number>;
+      project_count: number;
+      top_projects: LguProject[];
+      report: string;
+    };
+  };
+  appropriations_by_year: {
+    fy2024: number;
+    fy2025: { row: number; label_verbatim: string; values_by_column: Record<string, number>; note: string };
+    fy2026: number;
+  };
+  blgf_sre: { fy2025_preliminary: BlgfSreRow; fy2024: BlgfSreRow };
+  nta_series: { fy: number; nta: number; basis: string }[];
+};
+
 const AVAILABLE_YEARS = [2025, 2026];
 
 const php = (n: number) => "₱" + Math.round(n).toLocaleString("en-US");
@@ -163,6 +226,7 @@ export function RealBudgetPage() {
     return AVAILABLE_YEARS.includes(n) ? n : 2026;
   });
   const [error, setError] = useState<string | null>(null);
+  const [lgu, setLgu] = useState<LguData | null>(null);
 
   useEffect(() => {
     Promise.all(
@@ -181,6 +245,17 @@ export function RealBudgetPage() {
         setAllData(map);
       })
       .catch((e) => setError(String(e)));
+  }, []);
+
+  // Optional section: Batac LGU own funds (city documents + BLGF). Silent-fail to null.
+  useEffect(() => {
+    fetch("/data/lgu-batac.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`lgu: HTTP ${r.status}`);
+        return r.json() as Promise<LguData>;
+      })
+      .then(setLgu)
+      .catch(() => setLgu(null));
   }, []);
 
   if (error) {
@@ -415,6 +490,157 @@ export function RealBudgetPage() {
         </div>
       </section>
 
+      {/* Batac LGU own funds (city documents + BLGF) */}
+      {lgu && (
+        <section className="bg-white border border-gray-200 rounded-lg p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-heading text-lg text-[#1A3E73]">Batac City LGU — own funds</h2>
+              <p className="text-xs text-gray-400 mt-1">
+                {lgu.provenance.lgu} · {lgu.provenance.sources.length} source documents (city transparency portal +
+                BLGF) · not part of the GAA
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1 rounded-full text-sm font-medium ${
+                lgu.provenance.status === "PASS" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+              }`}
+            >
+              {lgu.provenance.status === "PASS" ? "✓ Checks passed" : "✗ Checks failed"}
+            </span>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6 mt-4">
+            <div>
+              <h3 className="text-sm font-medium text-gray-600 mb-2">National Tax Allotment share</h3>
+              <table className="w-full text-sm">
+                <tbody>
+                  {lgu.nta_series.map((n) => (
+                    <tr key={n.fy} className="border-t border-gray-100">
+                      <td className="py-1.5 pr-2 text-gray-700">
+                        FY{n.fy}
+                        <span className="text-gray-400 text-xs"> · {n.basis}</span>
+                      </td>
+                      <td
+                        className="py-1.5 text-right font-medium tabular-nums text-[#1A3E73] whitespace-nowrap"
+                        title={php(n.nta)}
+                      >
+                        {compact(n.nta)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <h3 className="text-sm font-medium text-gray-600 mt-4 mb-2">FY2026 income: target vs Q1 actual</h3>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-xs text-gray-400">
+                    <th className="text-left font-medium pb-1">Source</th>
+                    <th className="text-right font-medium pb-1">Target</th>
+                    <th className="text-right font-medium pb-1 pl-3">Q1 actual</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(["nta", "other_shares_national_tax", "local_sources", "total_current_operating_income"] as const).map(
+                    (k) => {
+                      const row = lgu.fy2026.income_target[k];
+                      if (!row) return null;
+                      return (
+                        <tr key={k} className="border-t border-gray-100">
+                          <td className="py-1.5 pr-2 text-gray-700">{row.label}</td>
+                          <td
+                            className="py-1.5 text-right tabular-nums text-gray-500 whitespace-nowrap"
+                            title={php(row.income_target)}
+                          >
+                            {compact(row.income_target)}
+                          </td>
+                          <td
+                            className="py-1.5 pl-3 text-right font-medium tabular-nums text-[#1A3E73] whitespace-nowrap"
+                            title={php(row.total_actual)}
+                          >
+                            {compact(row.total_actual)}
+                          </td>
+                        </tr>
+                      );
+                    }
+                  )}
+                </tbody>
+              </table>
+              <p className="text-xs text-gray-400 mt-2">
+                Appropriations (LBP Form 2 grand total FY2026): {php(lgu.fy2026.appropriations_grand_total)} · Q1 2026
+                operating expenditures: {php(lgu.fy2026.q1_actuals.current_operating_expenditures_q1.total_actual)}
+              </p>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-medium text-gray-600 mb-2">BLGF SRE actuals (audited-report basis)</h3>
+              <GroupTable
+                rows={[
+                  { name: "FY2024 total operating income", amount_php: lgu.blgf_sre.fy2024.total_current_operating_income },
+                  { name: "FY2024 operating expenditures", amount_php: lgu.blgf_sre.fy2024.total_current_operating_expenditures },
+                  { name: "FY2024 fund balance (end)", amount_php: lgu.blgf_sre.fy2024.fund_balance_end },
+                  { name: "FY2025 total operating income (preliminary)", amount_php: lgu.blgf_sre.fy2025_preliminary.total_current_operating_income },
+                  { name: "FY2025 operating expenditures (preliminary)", amount_php: lgu.blgf_sre.fy2025_preliminary.total_current_operating_expenditures },
+                  { name: "FY2025 fund balance (end, preliminary)", amount_php: lgu.blgf_sre.fy2025_preliminary.fund_balance_end },
+                ]}
+              />
+
+              <h3 className="text-sm font-medium text-gray-600 mt-4 mb-2">
+                20% Development Fund program FY2026 — {compact(lgu.fy2026.twenty_percent_development_fund.program_total)} ·{" "}
+                {lgu.fy2026.twenty_percent_development_fund.project_count} projects
+              </h3>
+              <GroupTable
+                rows={[
+                  { name: "Economic development", amount_php: lgu.fy2026.twenty_percent_development_fund.subtotals.economic_development },
+                  { name: "Social development", amount_php: lgu.fy2026.twenty_percent_development_fund.subtotals.social_development },
+                  { name: "Environmental management", amount_php: lgu.fy2026.twenty_percent_development_fund.subtotals.environmental_management },
+                ]}
+              />
+              <div className="mt-2">
+                <table className="w-full text-sm">
+                  <tbody>
+                    {lgu.fy2026.twenty_percent_development_fund.top_projects.slice(0, 6).map((pr, i) => (
+                      <tr key={i} className="border-t border-gray-100 align-top">
+                        <td className="py-1.5 pr-2 text-gray-700">
+                          <div className="font-medium">{pr.name}</div>
+                          {pr.location && (
+                            <div className="text-xs text-gray-400 truncate max-w-xs" title={pr.location}>
+                              {pr.location.length > 70 ? pr.location.slice(0, 70) + "…" : pr.location}
+                            </div>
+                          )}
+                        </td>
+                        <td
+                          className="py-1.5 text-right font-medium tabular-nums text-[#1A3E73] whitespace-nowrap"
+                          title={php(pr.total_cost)}
+                        >
+                          {compact(pr.total_cost)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 text-xs text-gray-500">
+            <p className="font-medium text-gray-600 mb-1">Reconciliation checks ({lgu.provenance.generator}):</p>
+            <ul className="list-disc ml-4 space-y-0.5">
+              {lgu.provenance.checks.map((c) => (
+                <li key={c.name}>
+                  <span className={c.status === "PASS" ? "text-green-700 font-medium" : "text-red-700 font-medium"}>
+                    {c.status}
+                  </span>{" "}
+                  <span className="font-mono">{c.name}</span>
+                  {c.gated ? "" : " (informational)"} — {c.detail}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* Year-over-year comparison */}
       {allData[2025] && allData[2026] && (
         <section className="bg-white border border-gray-200 rounded-lg p-6">
@@ -435,9 +661,11 @@ export function RealBudgetPage() {
             <li key={i}>{c}</li>
           ))}
           <li>
-            Batac’s own NTA share and the LGU’s corporate budget are NOT in the GAA file — sourced separately
-            (DBM NTA-per-LGU publication / BLGF / LGU).
+            Batac’s own NTA share and the LGU’s corporate budget are NOT in the GAA file — see “Batac City LGU — own
+            funds” above (city transparency portal + BLGF documents, separately reconciled).
           </li>
+          {lgu &&
+            lgu.provenance.caveats.map((c, i) => <li key={`lgu-${i}`}>LGU data: {c}</li>)}
         </ul>
       </section>
     </div>
