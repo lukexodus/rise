@@ -125,6 +125,12 @@ export function Layout() {
                     icon: "📊",
                     path: "/analytics"
                   },
+                  {
+                    id: "budget",
+                    label: "Real Budget",
+                    icon: "💰",
+                    path: "/budget"
+                  },
                 ].map((item) => {
                   const isActive = location.pathname === item.path || 
                                  (item.id === 'home' && location.pathname === '/') ||

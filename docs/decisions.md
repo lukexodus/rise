@@ -40,3 +40,12 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - All data is mock JSON in `rise-frontend/src/data/` — no real data flows anywhere.
 - No backend (docker-compose API service commented out), no tests, no CI, no lint config.
 - Fixed at foundation: added `LICENSE` (MIT, was only mentioned in README), `SECURITY.md`, this log; `vercel.json` now builds `rise-frontend` correctly (was `outputDirectory: "build"` while Vite emits `dist`, and build ran at repo root where no package.json exists); `.gitignore` no longer excludes `package-lock.json` (lockfiles should be committed) and now ignores `dist/`, `.env*`.
+
+---
+
+## 2026-12-27 — D9. Thin slice shipped additive; commits local-only until push is authorized
+- Built `/budget` (`RealBudgetPage.tsx`) + `scripts/import_gaa.py` + generated `rise-frontend/public/data/gaa-fy2026.json`; existing prototype pages untouched; sidebar + bottom-nav links added.
+- Pipeline exits 2 on reconciliation FAIL (future CI gate); JSON carries provenance (source URL, sha256, accessed_at, units, caveats) and a reconciliation badge is shown in the UI.
+- Verified: reconciliation PASS (detail sum = file grand-total row = official RA 12314 total); JSON internal-consistency checks pass; `vite build` passes; `dist/data/` ships the JSON.
+- Repo checkpoints are **local commits only** — nothing pushed to public GitHub without the maintainer's explicit word.
+- `docs/adr/0001-stack.md` proposed (static JSON now → Supabase when write features start) — **pending maintainer ratification + external second opinion** (loom shuttle auth blocked, another session fixing).

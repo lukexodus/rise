@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { Home, Search, Map, Users, BarChart3 } from "lucide-react";
+import { Home, Search, Map, Users, BarChart3, Landmark } from "lucide-react";
 
 export function BottomNavigation() {
   const navItems = [
@@ -33,12 +33,18 @@ export function BottomNavigation() {
       label: "Analytics",
       icon: BarChart3,
       path: "/analytics"
+    },
+    {
+      id: "budget",
+      label: "Budget",
+      icon: Landmark,
+      path: "/budget"
     }
   ];
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-6">
         {navItems.map((item) => {
           const IconComponent = item.icon;
           return (

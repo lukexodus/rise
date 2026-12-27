@@ -1,0 +1,5 @@
+pandas>=2.0
+openpyxl>=3.1
+# Optional but strongly recommended: Rust engine, ~5x faster on large GAA files
+# (the FY2026 sheet XML is ~560 MB uncompressed; openpyxl needs ~15 min, calamine ~2-3 min)
+python-calamine>=0.2
