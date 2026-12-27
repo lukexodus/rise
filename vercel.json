@@ -1,4 +1,5 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "build"
+  "installCommand": "npm --prefix rise-frontend install",
+  "buildCommand": "npm --prefix rise-frontend run build",
+  "outputDirectory": "rise-frontend/dist"
 }
