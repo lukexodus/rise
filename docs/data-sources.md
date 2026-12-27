@@ -60,6 +60,29 @@ From the FY2026 GAA file alone (now also in `public/data/gaa-fy2026.json`):
 
 ---
 
+## 2b. Batac City LGU own funds — city documents + BLGF By-LGU SRE (found 2026-12-27)
+
+The LGU's own budget side (previously a documented gap) is publicly available:
+
+| Source | URL | What it gives |
+|---|---|---|
+| Batac SRE Q1 2026 (BLGF format) | `batac.gov.ph/.../STATEMENT-OF-RECEIPTS-AND-EXPENDITURES-Q1-2026.xls` | FY2026 income targets + Q1 2026 actuals |
+| Batac Annual Budget FY2026 (LBP Form 2) | `batac.gov.ph/.../BATAC-ANNUAL-BUDGET-2026.xlsx` | Appropriations GRAND TOTAL **₱1,371,443,873.09** (expenditures side filled; receipts side is an unfilled stale template) |
+| Annual budget reports FY2024 / FY2025 | `batac.gov.ph/.../ANNUAL-BUDGET-REPORT-ANNUAL-CY-2024.xlsx`, `.../ANNUAL-BUDGET-REPORT-ANNUAL-2025.xlsx` | Prior-year appropriations (FY2024 GRAND TOTAL **₱857,266,938.66**; FY2025 totals row kept verbatim — no clean label) |
+| 20% NTA Development Fund utilization Q1 2026 (FDP Form 7) | `batac.gov.ph/.../20-OF-THE-NATIONAL-TAX-ALLOTMENT-UTILIZATION-Q1-2026.xlsx` | **₱180,337,633** program, 27 projects with barangay locations, certified by City Budget Officer + Mayor |
+| BLGF By-LGU SRE FY2025 (Preliminary) / FY2024 | `blgf.gov.ph/.../By-LGU-SRE-2025.xlsx`, `.../By-LGU-SRE-2024.xlsx` | All-LGU actuals; Batac row extracted (WAF blocks plain curl — retrieved via browser request context) |
+
+**Key figures (Batac City):**
+- **NTA share: ₱668,190,387 (FY2024 actual) → ₱792,683,507 (FY2025 actual, preliminary) → ₱906,688,165 (FY2026 budgeted)** — +18.6% then +14.4%
+- FY2026 income target **₱1,379,761,909.69** (NTA 65.7%; other national-tax shares ₱302,186,037 incl. RA 7171 tobacco funds; local sources ₱170,887,707.69)
+- FY2025 actuals: total operating income ₱972,525,991.29; operating expenditures ₱618,643,320.42; **fund/cash balance end ₱2,598,240,767.91**
+- Q1 2026 actuals: income ₱578,725,684.51 (NTA received ₱226,672,042 = exactly one quarter of the FY target); operating expenditures ₱76,331,963.40
+- 20% Development Fund FY2026 program: **₱180,337,633** (19.89% of NTA) across 27 projects (fertilizer ₱60.6M, water pumps ₱22M, slope protection ₱10M, wastewater treatment ₱8M…)
+
+**Pipeline:** `scripts/import_lgu_batac.py` → `public/data/lgu-batac.json` with per-file sha256 provenance and 4 reconciliation checks, **all PASS**: BLGF balance continuity (FY2024 end = FY2025 beginning, exactly ₱2,721,893,465.33), quarterly NTA release (Q1 × 4 = target ± ₱3), 20% DF ratio (19.89%), budget-vs-SRE (informational, diff −₱8.32M).
+
+**Caveats:** city LBP files carry stale template labels (2019/2021, "Internal Revenue Allotment"); BLGF files say "In Php Million" but values are pesos (cross-checked against Batac's own peso-denominated SRE); BLGF FY2025 is Preliminary; the FY2025 LBP totals row has no clean GRAND TOTAL label (kept verbatim).
+
 ## 3. Other sources — access status (probed 2026-12-27)
 
 | Source | URL | Status | Notes |
