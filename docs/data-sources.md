@@ -94,4 +94,4 @@ From the FY2026 GAA file alone (now also in `public/data/gaa-fy2026.json`):
 5. ~~GitHub Action for scheduled re-import~~ — written (`.github/workflows/gaa-import.yml`, YAML-validated); activates on push (D9).
 6. PhilGEPS open-data extraction via a real browser (JS grid); BLGF retry with backoff; COA/FDP alternates; source Batac's NTA share (DBM NTA-per-LGU publication).
 7. Confirm DBM redistribution terms; lawyer consult against `docs/legal-issues.md`; first OJT interviews against `docs/interview-questions.md`.
-8. Ratify ADR 0001 with external second opinion (loom shuttle once auth is fixed); add a fiscal-year switcher to `/budget` once `gaa-fy2025.json` exists.
+8. ~~Fiscal-year switcher on `/budget`~~ — done (FY2025/FY2026 toggle, deep-linkable via `?fy=2025`, plus a year-over-year comparison table with direction-only arrows and an explicit methodology caveat; verified by headless screenshots of both views, deltas cross-checked against the JSONs). Ratify ADR 0001 with external second opinion (loom shuttle once auth is fixed).

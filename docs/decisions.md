@@ -56,3 +56,11 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - Caught and fixed a circularity risk: `OFFICIAL_TOTALS` must **never** be set from the file being checked. Both exact totals were verified **directly from DBM's own annex PDFs** (e-Fund Releases, By-Department reports): FY2026 RA 12314 = 6,793,162,000 thousand; FY2025 RA 12116 = 6,326,324,300 thousand. Configured with per-FY tolerance; JSON records tolerance + diff.
 - Added `.github/workflows/gaa-import.yml`: monthly scheduled re-import behind the reconciliation gate (fails loudly on mismatch) with auto-commit of the JSON diff as audit trail. **Activates only when pushed** (D9). YAML-validated locally.
 - Annex PDFs also yielded release-status figures (FY2026 89.9%, FY2025 64.9% at report dates) — recorded in `docs/data-sources.md` as a future "appropriated vs released" view.
+
+---
+
+## 2026-12-27 — D11. `/budget` is now multi-year with YoY comparison
+- Fiscal-year switcher (FY2025/FY2026) with deep-linkable `?fy=` param; YoY table (national, Batac total + by department, Region I, Ilocos mentions) with **direction-only arrows** (no good/bad coloring) and an explicit text-mention methodology caveat.
+- Provenance UI now shows tolerance + official diff alongside the reconciliation status.
+- Verified by headless Chromium screenshots of both `/budget` and `/budget?fy=2025`; every delta percentage cross-checked against the JSONs.
+- YoY headline: Batac DPWH ₱1.91B (FY2025) → ₱238.5M (FY2026); SUCs ₱0 → ₱480M; Ilocos mentions ₱30.79B → ₱11.89B; national +7.4%.

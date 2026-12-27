@@ -28,6 +28,8 @@ type Provenance = {
     detail_sum_thousand: number;
     grand_total_row_thousand: number | null;
     expected_official_thousand: number | null;
+    tolerance_thousand: number;
+    official_diff_thousand: number | null;
     official_reference: string | null;
     detail_matches_grand_total_row: boolean;
     detail_matches_official: boolean | null;
@@ -63,6 +65,8 @@ type Data = {
   ilocos_norte: { mention_rows: number; total_php: number };
 };
 
+const AVAILABLE_YEARS = [2025, 2026];
+
 const php = (n: number) => "₱" + Math.round(n).toLocaleString("en-US");
 const compact = (n: number) => {
   if (n >= 1e12) return "₱" + (n / 1e12).toFixed(3) + "T";
@@ -93,17 +97,89 @@ function GroupTable({ rows, limit }: { rows: Group[]; limit?: number }) {
   );
 }
 
+function deltaPct(a: number, b: number): string {
+  if (a === 0) return b === 0 ? "—" : "new";
+  const pct = ((b - a) / a) * 100;
+  return `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+}
+
+function YoYRow({ label, a, b }: { label: string; a: number; b: number }) {
+  const arrow = b > a ? "▲" : b < a ? "▼" : "■";
+  return (
+    <tr className="border-t border-gray-100">
+      <td className="py-1.5 pr-2 text-gray-700">{label}</td>
+      <td className="py-1.5 text-right tabular-nums text-gray-500 whitespace-nowrap" title={php(a)}>
+        {compact(a)}
+      </td>
+      <td
+        className="py-1.5 text-right tabular-nums text-[#1A3E73] font-medium whitespace-nowrap"
+        title={php(b)}
+      >
+        {compact(b)}
+      </td>
+      <td className="py-1.5 pl-3 text-right tabular-nums text-xs text-gray-600 whitespace-nowrap">
+        {arrow} {deltaPct(a, b)}
+      </td>
+    </tr>
+  );
+}
+
+function YoYTable({ a, b }: { a: Data; b: Data }) {
+  const dept = (d: Data, needle: string) =>
+    d.batac.by_department.find((g) => g.name.includes(needle))?.amount_php ?? 0;
+  const rows = [
+    { label: "National budget (total)", a: a.national.total_php, b: b.national.total_php },
+    { label: "Batac slice (total, text-mention match)", a: a.batac.total_php, b: b.batac.total_php },
+    { label: "Batac — DPWH", a: dept(a, "Public Works"), b: dept(b, "Public Works") },
+    { label: "Batac — DepEd", a: dept(a, "Education"), b: dept(b, "Education") },
+    { label: "Batac — SUCs", a: dept(a, "State Universities"), b: dept(b, "State Universities") },
+    { label: "Region I (total)", a: a.region1.total_php, b: b.region1.total_php },
+    { label: "Ilocos Norte mentions (total)", a: a.ilocos_norte.total_php, b: b.ilocos_norte.total_php },
+  ];
+  return (
+    <table className="w-full text-sm mt-3">
+      <thead>
+        <tr className="text-xs text-gray-400">
+          <th className="text-left font-medium pb-1">Metric</th>
+          <th className="text-right font-medium pb-1">FY{a.provenance.fiscal_year}</th>
+          <th className="text-right font-medium pb-1">FY{b.provenance.fiscal_year}</th>
+          <th className="text-right font-medium pb-1 pl-3">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <YoYRow key={r.label} label={r.label} a={r.a} b={r.b} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function RealBudgetPage() {
-  const [data, setData] = useState<Data | null>(null);
+  const [allData, setAllData] = useState<Record<number, Data> | null>(null);
+  const [fy, setFy] = useState<number>(() => {
+    const q = new URLSearchParams(window.location.search).get("fy");
+    const n = q ? parseInt(q, 10) : NaN;
+    return AVAILABLE_YEARS.includes(n) ? n : 2026;
+  });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/data/gaa-fy2026.json")
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
+    Promise.all(
+      AVAILABLE_YEARS.map((y) =>
+        fetch(`/data/gaa-fy${y}.json`).then((r) => {
+          if (!r.ok) throw new Error(`FY${y}: HTTP ${r.status}`);
+          return r.json() as Promise<Data>;
+        })
+      )
+    )
+      .then((results) => {
+        const map: Record<number, Data> = {};
+        results.forEach((d) => {
+          map[d.provenance.fiscal_year] = d;
+        });
+        setAllData(map);
       })
-      .then(setData)
       .catch((e) => setError(String(e)));
   }, []);
 
@@ -116,19 +192,21 @@ export function RealBudgetPage() {
           <p className="text-sm text-gray-600">
             Generate it with:{" "}
             <code className="bg-gray-100 px-1 rounded text-xs">
-              python scripts/import_gaa.py --input &lt;gaa.xlsx&gt; --out rise-frontend/public/data --fy 2026
+              python scripts/import_gaa.py --input &lt;gaa.xlsx&gt; --out rise-frontend/public/data --fy &lt;year&gt;
             </code>
           </p>
         </div>
       </div>
     );
   }
-  if (!data) return <div className="p-8 text-gray-500">Loading real budget data…</div>;
+  if (!allData) return <div className="p-8 text-gray-500">Loading real budget data…</div>;
+
+  const data = allData[fy];
+  if (!data) return <div className="p-8 text-gray-500">No data available for FY{fy}.</div>;
 
   const p = data.provenance;
   const recon = p.reconciliation;
   const pass = recon.status === "PASS";
-  const fy = p.fiscal_year;
 
   return (
     <div className="max-w-5xl mx-auto p-4 lg:p-8 space-y-6">
@@ -148,6 +226,22 @@ export function RealBudgetPage() {
           >
             {pass ? "✓ Reconciled" : "✗ Reconciliation failed"}
           </span>
+        </div>
+        {/* Fiscal year switcher */}
+        <div className="flex gap-2 mt-4">
+          {AVAILABLE_YEARS.map((y) => (
+            <button
+              key={y}
+              onClick={() => setFy(y)}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                fy === y
+                  ? "bg-[#1A3E73] text-white border-[#1A3E73]"
+                  : "bg-white text-gray-600 border-gray-300 hover:border-[#1A3E73] hover:text-[#1A3E73]"
+              }`}
+            >
+              FY{y}
+            </button>
+          ))}
         </div>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-4 text-xs text-gray-500">
           <div>
@@ -189,8 +283,16 @@ export function RealBudgetPage() {
           )}
           {recon.expected_official_thousand != null && (
             <> vs official {recon.expected_official_thousand.toLocaleString()}</>
+          )}
+          {recon.official_diff_thousand != null && (
+            <>
+              {" "}
+              (diff {recon.official_diff_thousand.toLocaleString()}, tolerance{" "}
+              {recon.tolerance_thousand.toLocaleString()} thousand)
+            </>
           )}{" "}
-          → <span className={pass ? "text-green-700 font-medium" : "text-red-700 font-medium"}>{recon.status}</span>
+          →{" "}
+          <span className={pass ? "text-green-700 font-medium" : "text-red-700 font-medium"}>{recon.status}</span>
         </div>
       </section>
 
@@ -312,6 +414,18 @@ export function RealBudgetPage() {
           </div>
         </div>
       </section>
+
+      {/* Year-over-year comparison */}
+      {allData[2025] && allData[2026] && (
+        <section className="bg-white border border-gray-200 rounded-lg p-6">
+          <h2 className="font-heading text-lg text-[#1A3E73]">Year-over-year: FY2025 → FY2026</h2>
+          <p className="text-xs text-gray-400 mt-1">
+            Methodology caveat: “Batac” / “Ilocos Norte” figures use text-mention matching against source rows;
+            coverage varies by fiscal year. Arrows show direction of change, not good or bad.
+          </p>
+          <YoYTable a={allData[2025]} b={allData[2026]} />
+        </section>
+      )}
 
       {/* Caveats */}
       <section className="bg-amber-50 border border-amber-200 rounded-lg p-6">
