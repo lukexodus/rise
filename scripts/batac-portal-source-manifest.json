@@ -1,0 +1,110 @@
+{
+  "manifest_version": 1,
+  "description": "Reviewed pins for the RISE Batac procurement-portal thin slice (design rules in docs/decisions.md D27). (1) documents: the six signed NOA/PO/NTP PDFs behind the Batac food-assistance emergency purchases, each pinned by post id, post slug, post date, PhilGEPS reference marker, PDF URL, local file name, SHA-256 and byte count. The importer requires every pinned document present in the data dir with EXACTLY the pinned SHA-256/bytes and refuses to run on any mismatch, extra, or missing document; the WP-JSON post snapshot must carry the pinned post id, slug, date, marker and PDF link. PDFs and page images are NEVER committed to this repository - they are referenced by public URL + SHA-256 only (signed documents of real people). (2) award_sets: human-reviewed groupings of documents into the two documented awards, with the PhilGEPS award-record references they correspond to. The grouping is curated and pinned - the importer NEVER infers groupings from content similarity. philgeps_record_refs are observations from the public PhilGEPS extract; resolution_effect 'none' states bindingly that this artifact does not resolve, merge, or re-open any PhilGEPS reconciliation gate (docs/evidence/philgeps-batac-food-assistance-2024.md section 4). Any change to these pins requires human re-review.",
+  "portal": {
+    "base_url": "https://procurement.batac.gov.ph",
+    "wp_json_post_template": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/{post_id}",
+    "publisher": "City Government of Batac (Bids & Awards bulletin, WordPress)",
+    "license_note": "Public official records published by the LGU on its public procurement portal; signed PDFs referenced by URL + SHA-256, never republished."
+  },
+  "documents": [
+    {
+      "key": "noa-rice",
+      "award_set": "food-assistance-rice",
+      "doc_type": "NOA",
+      "post_id": 6778,
+      "post_slug": "noa-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
+      "post_date": "2024-10-02",
+      "philgeps_reference_marker": "Emergency",
+      "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+      "pdf_file": "NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+      "pdf_sha256": "59bb52c33db23174b7aadc9d346e4d62037904172cf8234abd107c2028815213",
+      "pdf_bytes": 261197
+    },
+    {
+      "key": "po-rice",
+      "award_set": "food-assistance-rice",
+      "doc_type": "PO",
+      "post_id": 6771,
+      "post_slug": "po-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
+      "post_date": "2024-10-02",
+      "philgeps_reference_marker": "Emergency",
+      "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+      "pdf_file": "PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+      "pdf_sha256": "53483038e10f004990a3afb2ca3c74c93b4b2f515a85e1771544f70b188956cb",
+      "pdf_bytes": 584707
+    },
+    {
+      "key": "ntp-rice",
+      "award_set": "food-assistance-rice",
+      "doc_type": "NTP",
+      "post_id": 6775,
+      "post_slug": "ntp-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
+      "post_date": "2024-10-02",
+      "philgeps_reference_marker": "Emergency",
+      "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+      "pdf_file": "NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+      "pdf_sha256": "ff83b8946710fbb45777064a7f7f8457116d9faec2a38c212db3b3dfd78bf488",
+      "pdf_bytes": 453018
+    },
+    {
+      "key": "noa-canned",
+      "award_set": "food-assistance-canned",
+      "doc_type": "NOA",
+      "post_id": 6788,
+      "post_slug": "noa-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
+      "post_date": "2024-10-02",
+      "philgeps_reference_marker": "Emergency",
+      "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+      "pdf_file": "NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+      "pdf_sha256": "3f2377d40332dbd2f80fbd31132a5a7c45b580b1d24d677e020d5c390622d0c2",
+      "pdf_bytes": 115383
+    },
+    {
+      "key": "po-canned",
+      "award_set": "food-assistance-canned",
+      "doc_type": "PO",
+      "post_id": 6781,
+      "post_slug": "po-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
+      "post_date": "2024-10-02",
+      "philgeps_reference_marker": "Emergency",
+      "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+      "pdf_file": "PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+      "pdf_sha256": "67637ecf5938eeb5af9b79d8a3f81171598c8715ef4b3ee89d9e101ae24b6bf9",
+      "pdf_bytes": 163809
+    },
+    {
+      "key": "ntp-canned",
+      "award_set": "food-assistance-canned",
+      "doc_type": "NTP",
+      "post_id": 6785,
+      "post_slug": "ntp-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
+      "post_date": "2024-10-02",
+      "philgeps_reference_marker": "Emergency",
+      "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+      "pdf_file": "NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+      "pdf_sha256": "bd8f4eb6f6fe01f2dd6ba53c524ec36becacb69ae1658f72fe410051b56b2965",
+      "pdf_bytes": 105651
+    }
+  ],
+  "award_sets": [
+    {
+      "key": "food-assistance-rice",
+      "program_title": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES DURING CALAMITIES",
+      "item_summary": "Well-milled rice 10 kg",
+      "document_keys": ["noa-rice", "po-rice", "ntp-rice"],
+      "philgeps_record_refs": ["5303156", "5303164", "5322924"],
+      "resolution_effect": "none",
+      "curated_observation": "Human-reviewed 2026-12-27/28 (docs/evidence/philgeps-batac-food-assistance-2024.md): the signed NOA/PO/NTP show ONE award of PHP 11,130,000.00 to Country Ricemill and Trading Corporation (21,000 bags well-milled rice 10kg @ PHP 530.00), NP-Emergency Purchase, dated 2024-10-02. Three PhilGEPS award records (5303156, 5303164, 5322924) describe this award; record 5303156 names New Javier Trading Corporation for rice, which CONFLICTS with the signed documents. This observation is published as evidence only; it does not resolve, merge, or re-open any PhilGEPS reconciliation gate - those records stay gated and totals withheld until the LGU/BAC confirms."
+    },
+    {
+      "key": "food-assistance-canned",
+      "program_title": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES DURING CALAMITIES",
+      "item_summary": "Canned goods (sardines 155 g, corned beef 175 g)",
+      "document_keys": ["noa-canned", "po-canned", "ntp-canned"],
+      "philgeps_record_refs": ["5301351", "5303037"],
+      "resolution_effect": "none",
+      "curated_observation": "Human-reviewed 2026-12-27/28 (docs/evidence/philgeps-batac-food-assistance-2024.md): the signed NOA/PO/NTP show ONE award of PHP 5,670,000.00 to New Javier Trading Corporation (126,000 cans sardines 155g @ PHP 23.00 = PHP 2,898,000.00; 63,000 cans corned beef 175g @ PHP 44.00 = PHP 2,772,000.00), NP-Emergency Purchase, dated 2024-10-02. Two PhilGEPS award records (5301351, 5303037) with different titles (one contains the typo 'DDURING') describe this award. Published as evidence only; no PhilGEPS gate is resolved, merged, or re-opened by this artifact."
+    }
+  ]
+}

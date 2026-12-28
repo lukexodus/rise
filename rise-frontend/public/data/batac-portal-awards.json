@@ -1,0 +1,1225 @@
+{
+ "artifact": "batac-portal-awards",
+ "artifact_version": 1,
+ "generator": "scripts/import_batac_portal.py v0.1.0",
+ "provenance": {
+  "status": "REVIEW",
+  "review_required": true,
+  "generated_at_utc": "2026-12-28T04:04:56.225061+00:00",
+  "manifest": "batac-portal-source-manifest.json",
+  "manifest_sha256": "3f8940ce50ff0302b4bb126baf48ab89c001fbcd52cb1e5236c9b59e5109be5a",
+  "data_dir": "/tmp/batac-portal-raw",
+  "portal": {
+   "base_url": "https://procurement.batac.gov.ph",
+   "wp_json_post_template": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/{post_id}",
+   "publisher": "City Government of Batac (Bids & Awards bulletin, WordPress)",
+   "license_note": "Public official records published by the LGU on its public procurement portal; signed PDFs referenced by URL + SHA-256, never republished."
+  },
+  "policy": {
+   "amounts": "published only on two-channel agreement or single-channel OCR validated by accounting identities (D27 rule 3)",
+   "text_layer": "cross-check only, gated by dictionary-score mirror/garble tripwire (D27 rule 2)",
+   "handwritten_fields": "never OCR-parsed; withheld with reason",
+   "philgeps_gates": "never resolved, merged, or re-opened by this artifact (D27 rule 4)",
+   "signed_documents": "referenced by public URL + SHA-256 only; PDFs, page images, OCR text and signatory names are never committed (D27 rule 5)"
+  },
+  "withheld_fields": [
+   {
+    "document": "noa-rice",
+    "field": "doc_date",
+    "reason": "unparseable_in_all_channels"
+   },
+   {
+    "document": "po-rice",
+    "field": "po_number",
+    "reason": "handwritten_field_illegible"
+   },
+   {
+    "document": "ntp-rice",
+    "field": "doc_date",
+    "reason": "unparseable_in_all_channels"
+   },
+   {
+    "document": "po-canned",
+    "field": "po_number",
+    "reason": "handwritten_field_illegible"
+   }
+  ],
+  "review_flags": [
+   {
+    "document": "noa-canned",
+    "field": "doc_date",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "noa-canned",
+    "field": "supplier_address",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "po-canned",
+    "field": "po_date",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "po-canned",
+    "field": "pr_date",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "po-canned",
+    "field": "mode_of_procurement",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "po-canned",
+    "field": "line_items",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "po-canned",
+    "field": "total_amount_words",
+    "flag": "channel_parse_asymmetry"
+   },
+   {
+    "document": "ntp-canned",
+    "field": "doc_date",
+    "flag": "channel_parse_asymmetry"
+   }
+  ]
+ },
+ "award_sets": [
+  {
+   "key": "food-assistance-rice",
+   "program_title": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES DURING CALAMITIES",
+   "item_summary": "Well-milled rice 10 kg",
+   "document_keys": [
+    "noa-rice",
+    "po-rice",
+    "ntp-rice"
+   ],
+   "status": "review",
+   "supplier_normalized": "COUNTRY RICEMILL AND TRADING CORPORATION",
+   "total_amount_php": "11130000.00",
+   "total_status": "published",
+   "conflicts": [],
+   "withheld_fields": [
+    {
+     "document": "noa-rice",
+     "field": "doc_date",
+     "reason": "unparseable_in_all_channels"
+    },
+    {
+     "document": "po-rice",
+     "field": "po_number",
+     "reason": "handwritten_field_illegible"
+    },
+    {
+     "document": "ntp-rice",
+     "field": "doc_date",
+     "reason": "unparseable_in_all_channels"
+    }
+   ],
+   "review_flags": [],
+   "philgeps_record_refs": [
+    "5303156",
+    "5303164",
+    "5322924"
+   ],
+   "resolution_effect": "none",
+   "curated_observation": "Human-reviewed 2026-12-27/28 (docs/evidence/philgeps-batac-food-assistance-2024.md): the signed NOA/PO/NTP show ONE award of PHP 11,130,000.00 to Country Ricemill and Trading Corporation (21,000 bags well-milled rice 10kg @ PHP 530.00), NP-Emergency Purchase, dated 2024-10-02. Three PhilGEPS award records (5303156, 5303164, 5322924) describe this award; record 5303156 names New Javier Trading Corporation for rice, which CONFLICTS with the signed documents. This observation is published as evidence only; it does not resolve, merge, or re-open any PhilGEPS reconciliation gate - those records stay gated and totals withheld until the LGU/BAC confirms.",
+   "note": "Observation only: this set aggregates the reviewed signed documents. It does not resolve, merge, or re-open any PhilGEPS reconciliation gate."
+  },
+  {
+   "key": "food-assistance-canned",
+   "program_title": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES DURING CALAMITIES",
+   "item_summary": "Canned goods (sardines 155 g, corned beef 175 g)",
+   "document_keys": [
+    "noa-canned",
+    "po-canned",
+    "ntp-canned"
+   ],
+   "status": "review",
+   "supplier_normalized": "NEW JAVIER TRADING CORPORATION",
+   "total_amount_php": "5670000.00",
+   "total_status": "published",
+   "conflicts": [],
+   "withheld_fields": [
+    {
+     "document": "po-canned",
+     "field": "po_number",
+     "reason": "handwritten_field_illegible"
+    }
+   ],
+   "review_flags": [
+    {
+     "document": "noa-canned",
+     "field": "doc_date",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "noa-canned",
+     "field": "supplier_address",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "po-canned",
+     "field": "po_date",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "po-canned",
+     "field": "pr_date",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "po-canned",
+     "field": "mode_of_procurement",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "po-canned",
+     "field": "line_items",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "po-canned",
+     "field": "total_amount_words",
+     "flag": "channel_parse_asymmetry"
+    },
+    {
+     "document": "ntp-canned",
+     "field": "doc_date",
+     "flag": "channel_parse_asymmetry"
+    }
+   ],
+   "philgeps_record_refs": [
+    "5301351",
+    "5303037"
+   ],
+   "resolution_effect": "none",
+   "curated_observation": "Human-reviewed 2026-12-27/28 (docs/evidence/philgeps-batac-food-assistance-2024.md): the signed NOA/PO/NTP show ONE award of PHP 5,670,000.00 to New Javier Trading Corporation (126,000 cans sardines 155g @ PHP 23.00 = PHP 2,898,000.00; 63,000 cans corned beef 175g @ PHP 44.00 = PHP 2,772,000.00), NP-Emergency Purchase, dated 2024-10-02. Two PhilGEPS award records (5301351, 5303037) with different titles (one contains the typo 'DDURING') describe this award. Published as evidence only; no PhilGEPS gate is resolved, merged, or re-opened by this artifact.",
+   "note": "Observation only: this set aggregates the reviewed signed documents. It does not resolve, merge, or re-open any PhilGEPS reconciliation gate."
+  }
+ ],
+ "documents": [
+  {
+   "key": "noa-rice",
+   "doc_type": "NOA",
+   "award_set": "food-assistance-rice",
+   "source": {
+    "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+    "pdf_sha256": "59bb52c33db23174b7aadc9d346e4d62037904172cf8234abd107c2028815213",
+    "pdf_bytes": 261197,
+    "pin_verification": "passed",
+    "post": {
+     "post_id": 6778,
+     "post_date": "2024-10-02",
+     "post_slug": "noa-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
+     "philgeps_reference_marker": "Emergency",
+     "wp_json_sha256": "381f505baf024917bd8032b066203aab15727cb744df5a554b292cb1ddf8f977",
+     "wp_json_bytes": 4604,
+     "pin_verification": "passed"
+    }
+   },
+   "extraction": {
+    "primary_channel": "page_image_ocr",
+    "ocr_config": {
+     "dpi": 200,
+     "psm": "4",
+     "engine": "tesseract"
+    },
+    "text_layer_tripwire": {
+     "status": "garbled",
+     "forward_score": 0.0,
+     "reverse_score": 0.0,
+     "trusted": false,
+     "note": "dictionary-score tripwire (D27); a passing score never suffices for amounts"
+    },
+    "text_layer_used_as_cross_check": false,
+    "note": "OCR text and page images are never committed; structured fields only (D27 rule 5)"
+   },
+   "fields": {
+    "doc_date": {
+     "status": "withheld",
+     "value": null,
+     "reason": "unparseable_in_all_channels",
+     "verification": null,
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "supplier": {
+     "status": "published",
+     "value": "COUNTRY RICEMILL AND TRADING CORPORATION",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "COUNTRY RICEMILL AND TRADING CORPORATION",
+       "raw": "COUNTRY RICEMILL AND TRADING CORPORATION",
+       "parsed": true
+      }
+     }
+    },
+    "supplier_address": {
+     "status": "published",
+     "value": "VINTAR ROAD, LAOAG CITY",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "VINTAR ROAD, LAOAG CITY",
+       "raw": "VINTAR ROAD, LAOAG CITY",
+       "parsed": true
+      }
+     }
+    },
+    "quote_date": {
+     "status": "published",
+     "value": "2024-10-01",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-01",
+       "raw": "October 1 2024",
+       "parsed": true
+      }
+     }
+    },
+    "program_title": {
+     "status": "published",
+     "value": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES",
+       "raw": "\"PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES\"",
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_words": {
+     "status": "published",
+     "value": 11130000,
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": 11130000,
+       "raw": "ELEVEN MILLION ONE HUNDRED\nTHIRTY THOUSAND PESOS",
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_digits": {
+     "status": "published",
+     "value": "11130000.00",
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "11130000.00",
+       "raw": "11,130,000.00",
+       "parsed": true
+      }
+     }
+    }
+   },
+   "identities": {
+    "words_equal_digits": {
+     "words": 11130000,
+     "digits": "11130000.00",
+     "holds": true
+    }
+   }
+  },
+  {
+   "key": "po-rice",
+   "doc_type": "PO",
+   "award_set": "food-assistance-rice",
+   "source": {
+    "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+    "pdf_sha256": "53483038e10f004990a3afb2ca3c74c93b4b2f515a85e1771544f70b188956cb",
+    "pdf_bytes": 584707,
+    "pin_verification": "passed",
+    "post": {
+     "post_id": 6771,
+     "post_date": "2024-10-02",
+     "post_slug": "po-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
+     "philgeps_reference_marker": "Emergency",
+     "wp_json_sha256": "19673da8d81dd2efbf45d801ccbfef947fe0620cc65d15d92b381645d9020457",
+     "wp_json_bytes": 4593,
+     "pin_verification": "passed"
+    }
+   },
+   "extraction": {
+    "primary_channel": "page_image_ocr",
+    "ocr_config": {
+     "dpi": 200,
+     "psm": "4",
+     "engine": "tesseract"
+    },
+    "text_layer_tripwire": {
+     "status": "garbled",
+     "forward_score": 0.0,
+     "reverse_score": 0.0,
+     "trusted": false,
+     "note": "dictionary-score tripwire (D27); a passing score never suffices for amounts"
+    },
+    "text_layer_used_as_cross_check": false,
+    "note": "OCR text and page images are never committed; structured fields only (D27 rule 5)"
+   },
+   "fields": {
+    "supplier": {
+     "status": "published",
+     "value": "COUNTRY RICEMILL AND TRADING CORPORATION",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "COUNTRY RICEMILL AND TRADING CORPORATION",
+       "raw": "Supplier: COUNTRY RICEMILL AND TRADING CORPORATION [P.0.No: DF A - (0 0]",
+       "parsed": true
+      }
+     }
+    },
+    "supplier_address": {
+     "status": "published",
+     "value": "VINTAR ROAD, LAOAG CITY",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "VINTAR ROAD, LAOAG CITY",
+       "raw": "Address: VINTAR ROAD, LAOAG CITY Date:  October 2, 2024",
+       "parsed": true
+      }
+     }
+    },
+    "po_date": {
+     "status": "published",
+     "value": "2024-10-02",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-02",
+       "raw": "October 2, 2024",
+       "parsed": true
+      }
+     }
+    },
+    "pr_date": {
+     "status": "published",
+     "value": "2024-10-01",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-01",
+       "raw": "October 1, 2024",
+       "parsed": true
+      }
+     }
+    },
+    "mode_of_procurement": {
+     "status": "published",
+     "value": "NP-Emergency Purchase",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "NP-Emergency Purchase",
+       "raw": "Mode of Procurement. NP-Emergency Purchase",
+       "parsed": true
+      }
+     }
+    },
+    "po_number": {
+     "status": "withheld",
+     "value": null,
+     "reason": "handwritten_field_illegible",
+     "verification": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "line_items": {
+     "status": "published",
+     "value": [
+      {
+       "item_no": "1",
+       "qty": "21000",
+       "unit": "BAGS",
+       "description_raw": "WELL-MILLED RICE 10KG - Enz0't",
+       "unit_cost": "530.00",
+       "amount": "11130000.00",
+       "raw_line": "1 21,000 BAGS |WELL-MILLED RICE 10KG - Enz0't 530.00 11,130,000.00",
+       "description": "WELL-MILLED RICE 10KG",
+       "description_normalization": "strip_trailing_annotation (raw preserved)"
+      }
+     ],
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": [
+        {
+         "item_no": "1",
+         "qty": "21000",
+         "unit": "BAGS",
+         "description_raw": "WELL-MILLED RICE 10KG - Enz0't",
+         "unit_cost": "530.00",
+         "amount": "11130000.00",
+         "raw_line": "1 21,000 BAGS |WELL-MILLED RICE 10KG - Enz0't 530.00 11,130,000.00"
+        }
+       ],
+       "raw": null,
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_digits": {
+     "status": "published",
+     "value": "11130000.00",
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "11130000.00",
+       "raw": "11130000.00",
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_words": {
+     "status": "published",
+     "value": 11130000,
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": 11130000,
+       "raw": "ELEVEN MILLION ONE HUNDRED THIRTY THOUSAND PESOS ONLY",
+       "parsed": true
+      }
+     }
+    }
+   },
+   "identities": {
+    "line_1_qty_x_unit_equals_amount": {
+     "expected": "11130000.00",
+     "actual": "11130000.00",
+     "holds": true
+    },
+    "all_lines_qty_x_unit_equals_amount": {
+     "holds": true,
+     "note": null
+    },
+    "sum_of_lines_equals_total": {
+     "expected": "11130000.00",
+     "actual": "11130000.00",
+     "holds": true
+    },
+    "words_equal_digits": {
+     "words": 11130000,
+     "digits": "11130000.00",
+     "holds": true
+    }
+   }
+  },
+  {
+   "key": "ntp-rice",
+   "doc_type": "NTP",
+   "award_set": "food-assistance-rice",
+   "source": {
+    "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+    "pdf_sha256": "ff83b8946710fbb45777064a7f7f8457116d9faec2a38c212db3b3dfd78bf488",
+    "pdf_bytes": 453018,
+    "pin_verification": "passed",
+    "post": {
+     "post_id": 6775,
+     "post_date": "2024-10-02",
+     "post_slug": "ntp-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
+     "philgeps_reference_marker": "Emergency",
+     "wp_json_sha256": "9f7c4264366894889f274742f15008878b4f0ca579e92b6e4c22426a55b8b97c",
+     "wp_json_bytes": 4610,
+     "pin_verification": "passed"
+    }
+   },
+   "extraction": {
+    "primary_channel": "page_image_ocr",
+    "ocr_config": {
+     "dpi": 200,
+     "psm": "4",
+     "engine": "tesseract"
+    },
+    "text_layer_tripwire": {
+     "status": "garbled",
+     "forward_score": 0.0,
+     "reverse_score": 0.0,
+     "trusted": false,
+     "note": "dictionary-score tripwire (D27); a passing score never suffices for amounts"
+    },
+    "text_layer_used_as_cross_check": false,
+    "note": "OCR text and page images are never committed; structured fields only (D27 rule 5)"
+   },
+   "fields": {
+    "doc_date": {
+     "status": "withheld",
+     "value": null,
+     "reason": "unparseable_in_all_channels",
+     "verification": null,
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "supplier": {
+     "status": "published",
+     "value": "COUNTRY RICEMILL AND TRADING CORPORATION",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "COUNTRY RICEMILL AND TRADING CORPORATION",
+       "raw": "COUNTRY RICEMILL AND TRADING CORPORATION",
+       "parsed": true
+      }
+     }
+    },
+    "supplier_address": {
+     "status": "published",
+     "value": "VINTAR ROAD, LAOAG CITY",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "VINTAR ROAD, LAOAG CITY",
+       "raw": "VINTAR ROAD, LAOAG CITY",
+       "parsed": true
+      }
+     }
+    },
+    "program_title": {
+     "status": "published",
+     "value": "PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES",
+       "raw": "\"PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES\"",
+       "parsed": true
+      }
+     }
+    }
+   },
+   "identities": {}
+  },
+  {
+   "key": "noa-canned",
+   "doc_type": "NOA",
+   "award_set": "food-assistance-canned",
+   "source": {
+    "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+    "pdf_sha256": "3f2377d40332dbd2f80fbd31132a5a7c45b580b1d24d677e020d5c390622d0c2",
+    "pdf_bytes": 115383,
+    "pin_verification": "passed",
+    "post": {
+     "post_id": 6788,
+     "post_date": "2024-10-02",
+     "post_slug": "noa-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
+     "philgeps_reference_marker": "Emergency",
+     "wp_json_sha256": "89d282c1e37567ecb080030090e2b77415b25b4596ea996e2103780566c450f8",
+     "wp_json_bytes": 4580,
+     "pin_verification": "passed"
+    }
+   },
+   "extraction": {
+    "primary_channel": "page_image_ocr",
+    "ocr_config": {
+     "dpi": 200,
+     "psm": "4",
+     "engine": "tesseract"
+    },
+    "text_layer_tripwire": {
+     "status": "ok",
+     "forward_score": 0.6,
+     "reverse_score": 0.0,
+     "trusted": true,
+     "note": "dictionary-score tripwire (D27); a passing score never suffices for amounts"
+    },
+    "text_layer_used_as_cross_check": true,
+    "note": "OCR text and page images are never committed; structured fields only (D27 rule 5)"
+   },
+   "fields": {
+    "doc_date": {
+     "status": "published",
+     "value": "2024-10-02",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-02",
+       "raw": "OCT 02 2024",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": "OCT O 2 2014",
+       "parsed": false
+      }
+     }
+    },
+    "supplier": {
+     "status": "published",
+     "value": "NEW JAVIER TRADING CORPORATION",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "NEW JAVIER TRADING CORPORATION",
+       "raw": "NEW JAVIER TRADING CORPORATION",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "NEW JAVIER TRADING CORPORATION",
+       "raw": "NEW JAVIER TRADING CORPORATION",
+       "parsed": true
+      }
+     }
+    },
+    "supplier_address": {
+     "status": "published",
+     "value": "BANTAY, ILOCOS SUR",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": "BANTAY, ILOCOS SUR",
+       "raw": "BANTAY, ILOCOS SUR",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "quote_date": {
+     "status": "published",
+     "value": "2024-10-01",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-01",
+       "raw": "October 1 2024",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "2024-10-01",
+       "raw": "October 1 2024",
+       "parsed": true
+      }
+     }
+    },
+    "program_title": {
+     "status": "published",
+     "value": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES",
+       "raw": "\"PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES\"",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES",
+       "raw": "\"PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES\nDURING CALAMITIES\"",
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_words": {
+     "status": "published",
+     "value": 5670000,
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": 5670000,
+       "raw": "FIVE MILLION SIX HUNDRED SEVENTY\nTHOUSAND PESOS",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": 5670000,
+       "raw": "FIVE MILLION SIX HUNDRED SEVENTY\nTHOUSAND PESOS",
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_digits": {
+     "status": "published",
+     "value": "5670000.00",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "5670000.00",
+       "raw": "5,670,000.00",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "5670000.00",
+       "raw": "5,670,000.00",
+       "parsed": true
+      }
+     }
+    }
+   },
+   "identities": {
+    "words_equal_digits": {
+     "words": 5670000,
+     "digits": "5670000.00",
+     "holds": true
+    }
+   }
+  },
+  {
+   "key": "po-canned",
+   "doc_type": "PO",
+   "award_set": "food-assistance-canned",
+   "source": {
+    "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+    "pdf_sha256": "67637ecf5938eeb5af9b79d8a3f81171598c8715ef4b3ee89d9e101ae24b6bf9",
+    "pdf_bytes": 163809,
+    "pin_verification": "passed",
+    "post": {
+     "post_id": 6781,
+     "post_date": "2024-10-02",
+     "post_slug": "po-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
+     "philgeps_reference_marker": "Emergency",
+     "wp_json_sha256": "541925184c93f8440b150cfb6120cf136f85e323f070b9638863f1f4585cbd5c",
+     "wp_json_bytes": 4569,
+     "pin_verification": "passed"
+    }
+   },
+   "extraction": {
+    "primary_channel": "page_image_ocr",
+    "ocr_config": {
+     "dpi": 200,
+     "psm": "4",
+     "engine": "tesseract"
+    },
+    "text_layer_tripwire": {
+     "status": "ok",
+     "forward_score": 0.5093,
+     "reverse_score": 0.0,
+     "trusted": true,
+     "note": "dictionary-score tripwire (D27); a passing score never suffices for amounts"
+    },
+    "text_layer_used_as_cross_check": true,
+    "note": "OCR text and page images are never committed; structured fields only (D27 rule 5)"
+   },
+   "fields": {
+    "supplier": {
+     "status": "published",
+     "value": "NEW JAVIER TRADING CORPORATION",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "NEW JAVIER TRADING CORPORATION",
+       "raw": "Supplier: NEW JAVIER TRADING CORPORATION PO.No: )WY~ WA (0-0L",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "NEW JAVIER TRADING CORPORATION",
+       "raw": "NEW JAVIER TRADING CORPORATION",
+       "parsed": true
+      }
+     }
+    },
+    "supplier_address": {
+     "status": "published",
+     "value": "BANTAY, ILOCOS SUR",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "BANTAY, ILOCOS SUR",
+       "raw": "Address: BANTAY, ILOCOS SUR Date:  October 2, 2024",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "BANTAY, ILOCOS SUR",
+       "raw": "BANTAY, ILOCOS SUR",
+       "parsed": true
+      }
+     }
+    },
+    "po_date": {
+     "status": "published",
+     "value": "2024-10-02",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-02",
+       "raw": "October 2, 2024",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "pr_date": {
+     "status": "published",
+     "value": "2024-10-01",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-01",
+       "raw": "October 1, 2024",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "mode_of_procurement": {
+     "status": "published",
+     "value": "NP-Emergency Purchase",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": "NP-Emergency Purchase",
+       "raw": "Mode of Procurement: NP-Emergency Purchase",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "po_number": {
+     "status": "withheld",
+     "value": null,
+     "reason": "handwritten_field_illegible",
+     "verification": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      },
+      "text_layer": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "line_items": {
+     "status": "published",
+     "value": [
+      {
+       "item_no": "1",
+       "qty": "126000",
+       "unit": "CANS",
+       "description_raw": "155 GRAMS SARDINES - ‘/owg't Town",
+       "unit_cost": "23.00",
+       "amount": "2898000.00",
+       "raw_line": "1 126,000 | CANS |155 GRAMS SARDINES - ‘/owg't Town 23.00 2,898,000.00",
+       "description": "155 GRAMS SARDINES",
+       "description_normalization": "strip_trailing_annotation (raw preserved)"
+      },
+      {
+       "item_no": "2",
+       "qty": "63000",
+       "unit": "CANS",
+       "description_raw": "175 GRAMS CORNED BEEF - N‘gm'ﬂm",
+       "unit_cost": "44.00",
+       "amount": "2772000.00",
+       "raw_line": "2 63,000 | CANS |175 GRAMS CORNED BEEF - N‘gm'ﬂm 44.00 2,772,000.00",
+       "description": "175 GRAMS CORNED BEEF",
+       "description_normalization": "strip_trailing_annotation (raw preserved)"
+      }
+     ],
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": [
+        {
+         "item_no": "1",
+         "qty": "126000",
+         "unit": "CANS",
+         "description_raw": "155 GRAMS SARDINES - ‘/owg't Town",
+         "unit_cost": "23.00",
+         "amount": "2898000.00",
+         "raw_line": "1 126,000 | CANS |155 GRAMS SARDINES - ‘/owg't Town 23.00 2,898,000.00"
+        },
+        {
+         "item_no": "2",
+         "qty": "63000",
+         "unit": "CANS",
+         "description_raw": "175 GRAMS CORNED BEEF - N‘gm'ﬂm",
+         "unit_cost": "44.00",
+         "amount": "2772000.00",
+         "raw_line": "2 63,000 | CANS |175 GRAMS CORNED BEEF - N‘gm'ﬂm 44.00 2,772,000.00"
+        }
+       ],
+       "raw": null,
+       "parsed": true
+      },
+      "text_layer": {
+       "value": [],
+       "raw": null,
+       "parsed": false
+      }
+     }
+    },
+    "total_amount_digits": {
+     "status": "published",
+     "value": "5670000.00",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "5670000.00",
+       "raw": "5670000.00",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "5670000.00",
+       "raw": "5670000.00",
+       "parsed": true
+      }
+     }
+    },
+    "total_amount_words": {
+     "status": "published",
+     "value": 5670000,
+     "reason": null,
+     "verification": "single_channel_with_identities",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": 5670000,
+       "raw": "Five Million Six Hundred Seventy Thousand Pesos Only",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": null,
+       "parsed": false
+      }
+     }
+    }
+   },
+   "identities": {
+    "line_1_qty_x_unit_equals_amount": {
+     "expected": "2898000.00",
+     "actual": "2898000.00",
+     "holds": true
+    },
+    "line_2_qty_x_unit_equals_amount": {
+     "expected": "2772000.00",
+     "actual": "2772000.00",
+     "holds": true
+    },
+    "all_lines_qty_x_unit_equals_amount": {
+     "holds": true,
+     "note": null
+    },
+    "sum_of_lines_equals_total": {
+     "expected": "5670000.00",
+     "actual": "5670000.00",
+     "holds": true
+    },
+    "words_equal_digits": {
+     "words": 5670000,
+     "digits": "5670000.00",
+     "holds": true
+    }
+   }
+  },
+  {
+   "key": "ntp-canned",
+   "doc_type": "NTP",
+   "award_set": "food-assistance-canned",
+   "source": {
+    "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+    "pdf_sha256": "bd8f4eb6f6fe01f2dd6ba53c524ec36becacb69ae1658f72fe410051b56b2965",
+    "pdf_bytes": 105651,
+    "pin_verification": "passed",
+    "post": {
+     "post_id": 6785,
+     "post_date": "2024-10-02",
+     "post_slug": "ntp-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
+     "philgeps_reference_marker": "Emergency",
+     "wp_json_sha256": "7119eccf989a70850c5febee4c7ce641ba01a71048589c17c3b018f952914eb0",
+     "wp_json_bytes": 4586,
+     "pin_verification": "passed"
+    }
+   },
+   "extraction": {
+    "primary_channel": "page_image_ocr",
+    "ocr_config": {
+     "dpi": 200,
+     "psm": "4",
+     "engine": "tesseract"
+    },
+    "text_layer_tripwire": {
+     "status": "ok",
+     "forward_score": 0.4783,
+     "reverse_score": 0.0,
+     "trusted": true,
+     "note": "dictionary-score tripwire (D27); a passing score never suffices for amounts"
+    },
+    "text_layer_used_as_cross_check": true,
+    "note": "OCR text and page images are never committed; structured fields only (D27 rule 5)"
+   },
+   "fields": {
+    "doc_date": {
+     "status": "published",
+     "value": "2024-10-02",
+     "reason": null,
+     "verification": "single_channel_observation",
+     "review_flag": "channel_parse_asymmetry",
+     "channel_observations": {
+      "image_ocr": {
+       "value": "2024-10-02",
+       "raw": "OCT 02 2024",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": null,
+       "raw": "OCT O 2 2024",
+       "parsed": false
+      }
+     }
+    },
+    "supplier": {
+     "status": "published",
+     "value": "NEW JAVIER TRADING CORPORATION",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "NEW JAVIER TRADING CORPORATION",
+       "raw": "NEW JAVIER TRADING CORPORATION",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "NEW JAVIER TRADING CORPORATION",
+       "raw": "NEW JAVIER TRADING CORPORATION",
+       "parsed": true
+      }
+     }
+    },
+    "supplier_address": {
+     "status": "published",
+     "value": "BANTAY, ILOCOS SUR",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "BANTAY, ILOCOS SUR",
+       "raw": "BANTAY, ILOCOS SUR",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "BANTAY, ILOCOS SUR",
+       "raw": "BANTAY, ILOCOS SUR",
+       "parsed": true
+      }
+     }
+    },
+    "program_title": {
+     "status": "published",
+     "value": "PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES",
+     "reason": null,
+     "verification": "two_channel_agreement",
+     "review_flag": null,
+     "channel_observations": {
+      "image_ocr": {
+       "value": "PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES",
+       "raw": "\"PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES\"",
+       "parsed": true
+      },
+      "text_layer": {
+       "value": "PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES",
+       "raw": "\"PURCHASE OF FOOD ASSISTANCE FOR\nAFFECTED FAMILIES DURING CALAMITIES\"",
+       "parsed": true
+      }
+     }
+    }
+   },
+   "identities": {}
+  }
+ ]
+}

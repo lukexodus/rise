@@ -9,3 +9,10 @@ __pycache__/
 *.pyc
 .venv/
 .cache/
+
+# Portal slice raw snapshots and OCR derivatives — NEVER committed
+# (signed documents of real people; referenced by public URL + SHA-256 only)
+ocr-cache-*.txt
+wp-post-*.json
+batac-portal-raw/
+*.part

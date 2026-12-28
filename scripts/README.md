@@ -246,3 +246,53 @@ queue, withheld badges, primary-source evidence, source hashes, review checks,
 and caveats. `/budget` links to it; the desktop sidebar also links to it. The
 six-item mobile bottom bar is intentionally unchanged pending the later
 information-architecture/UI overhaul.
+
+## import_batac_portal.py — Batac procurement portal thin slice (WP-JSON + signed PDFs)
+
+Reads immutable local snapshots (WP-JSON post JSON + signed NOA/PO/NTP PDFs)
+pinned in `scripts/batac-portal-source-manifest.json`, verifies every
+SHA-256/byte pin, and extracts structured award fields with **page-image OCR
+as the primary channel** and the embedded PDF text layer as a
+**tripwire-gated cross-check** (dictionary-score mirror/garble detector).
+Implements the binding design rules of `docs/decisions.md` D27.
+
+```bash
+# snapshots provisioned locally (never committed — signed documents):
+#   WP-JSON posts + PDFs in /tmp/batac-portal-raw (see docs/data-sources.md §2d)
+python scripts/import_batac_portal.py \
+  --data-dir /tmp/batac-portal-raw \
+  --out rise-frontend/public/data/batac-portal-awards.json
+python scripts/test_import_batac_portal.py -v                 # synthetic, always runs
+RISE_PORTAL_RAW_REAL=1 RISE_PORTAL_DATA_DIR=/tmp/batac-portal-raw \
+  python scripts/test_import_batac_portal.py -v                 # real mode (opt-in)
+python scripts/verify_batac_portal_independent.py \
+  --json rise-frontend/public/data/batac-portal-awards.json \
+  --data-dir /tmp/batac-portal-raw                              # second OCR config
+```
+
+**Fail-closed publication policy (per field):** an amount publishes only on
+two-channel agreement, or on single-channel OCR validated by accounting
+identities (words == digits, qty × unit == line amount, Σ lines == total) —
+anything else is `null` with an actionable reason. Dates/text fields publish
+with explicit verification labels (`two_channel_agreement`,
+`single_channel_observation` + `review_flag` on channel asymmetry).
+Handwritten fields (PO numbers, conforme dates) are never OCR-parsed and are
+always withheld. Exit codes: 0 PASS, 2 REVIEW/FAIL (artifact still written),
+1 pin/IO errors (no artifact).
+
+**Genuine state (committed artifact `batac-portal-awards.json`):** status
+REVIEW, exit 2 by design — both award sets aggregate without conflicts
+(rice ₱11,130,000.00 Country Ricemill; canned ₱5,670,000.00 New Javier), all
+amounts published with verification labels and holding identities, 4 fields
+withheld (handwritten PO numbers, illegible date stamps), 8 asymmetry flags
+recording genuine text-layer OCR errors. The artifact never resolves,
+merges, or re-opens any PhilGEPS gate (`resolution_effect: "none"`).
+
+**Independent verification:** `verify_batac_portal_independent.py` never
+imports the importer; it re-verifies all pins, re-OCRs with a second
+configuration (300 DPI / PSM 3 — PSM 6 was tested and rejected because it
+drops ruled-table columns) and re-parses with separate code: 158 checks PASS.
+Executed attacks all FAIL the verifier: forged total (contradicted by
+re-derivation), signatory-name injection, `resolution_effect` flip. Full
+evidence: `docs/decisions.md` D27–D28. Requires poppler-utils + tesseract;
+raw snapshots and OCR text are never committed (`.gitignore` enforced).
