@@ -55,7 +55,7 @@ rise/
 
 ## Docs & data pipeline (added 2026-12-27)
 
-- `docs/decisions.md` — locked product decisions (D1–D31) and repo state
+- `docs/decisions.md` — locked product decisions (D1–D32) and repo state
 - `docs/data-sources.md` — hands-on recon of PH data sources, with reconciliation verified directly against DBM's own published annex PDFs
 - `docs/adr/0001-stack.md` — stack proposal (pending ratification + external second opinion)
 - `docs/interview-questions.md` — informal interview guide for Batac OJT contacts & citizens
@@ -66,6 +66,7 @@ rise/
 - `scripts/import_mphilgeps.py` — mPhilGEPS shape-test adapter prototype (D29); production integration is a follow-up slice
 - `scripts/import_dbm_nta.py` — DBM LBM NTA Annex A chain (90-A → 92 → 92A → 92B): dual-channel position-aware extraction from scanner-product PDFs with identity arbiters (D30); regional aggregates only — per-LGU shares are not published in the posted documents
 - `scripts/import_blgf_sre.py` — BLGF By-LGU SRE slice (D31): stdlib-only xlsx parsing, Batac scope row with 18-identity verification, cross-year continuity, and an exact cross-provider reconciliation of BLGF FY2025 NTA actuals vs DBM shares
+- `scripts/verify_lgu_batac_independent.py` + `scripts/test_verify_lgu_attacks.py` — independent re-derivation verifier for the Batac own-funds artifact (D32): 70 gated checks, signature-block hygiene, three adversarial attacks that all fail
 - `/budget` route — displays the real, reconciled figures with a reconciliation badge
 
 ## Building from source

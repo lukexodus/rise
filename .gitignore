@@ -24,3 +24,5 @@ dbm-nta-raw/
 
 # BLGF SRE slice raw workbooks — NEVER committed
 blgf-raw/
+# Batac city own-funds raw files + libreoffice conversion derivatives — NEVER committed
+batac-city-raw/

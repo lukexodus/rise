@@ -1,0 +1,81 @@
+{
+  "manifest_version": 1,
+  "description": "Reviewed pins for the Batac City own-funds evidence base (D32): the five City of Batac transparency-portal files plus the two BLGF By-LGU SRE workbooks consumed by scripts/import_lgu_batac.py (artifact rise-frontend/public/data/lgu-batac.json). Retrieved 2026-12-28 via HTTP/1.1 GET with browser UA. STABILITY: all seven re-downloaded files match EXACTLY (SHA-256 and bytes) the provenance recorded in the committed lgu-batac.json (accessed 2026-12-27T11:45:40Z) \u2014 the entire own-funds evidence base is stable and independently re-verifiable across sessions. Raw files stay local (data dirs); artifacts carry URL/hash provenance only. SIGNATORY HYGIENE: the SRE and FDP Form 7 raw files contain signature blocks with personal names (city treasurer, budget officer, mayor); these are NEVER propagated to any artifact or report \u2014 the independent verifier enforces this with a generic signature-block leak check. KNOWN DOCUMENT HAZARDS (recorded, not hidden): budget files carry stale template labels; the FY2026 budget GRAND TOTAL row contains a #REF! error cell in one column (two other numeric columns agree); the FY2025 budget has no clean GRAND TOTAL label (verbatim totals row kept); the SRE expenditure-target column is unfilled (0.00); the FDP Form 7 section subtotals and GRAND TOTAL all foot exactly against their cost-bearing rows (verified by independent re-derivation 2026-12-28; an earlier draft claim of a 1,000,000.00 mismatch was faulty hand arithmetic and has been corrected).",
+  "retrieved_utc": "2026-12-28",
+  "stability_note": "All seven SHA-256/bytes pins match the provenance recorded in rise-frontend/public/data/lgu-batac.json (2026-12-27 session) and, for the BLGF pair, scripts/blgf-sre-source-manifest.json (D31).",
+  "sources": [
+    {
+      "key": "sre_q1_2026",
+      "file": "batac-sre-q1-2026.xls",
+      "url": "https://batac.gov.ph/wp-content/uploads/2026/06/STATEMENT-OF-RECEIPTS-AND-EXPENDITURES-Q1-2026.xls",
+      "sha256": "5698a34c0b8ca12e7dc3bf9334439bd2a97ceb838b0600993dd6e4b273348c18",
+      "bytes": 40448,
+      "format": "xls (BIFF8) \u2014 verifier converts via libreoffice to xlsx, then parses XML (independent of the producer's pandas/xlrd path)",
+      "sheet_name_after_conversion": "sre_report",
+      "role": "Batac SRE Q1 2026 (BLGF SRE format): FY2026 income targets + Q1 2026 actuals; contains a signature block (never propagated)",
+      "contains_signatory_block": true
+    },
+    {
+      "key": "budget_2026",
+      "file": "batac-budget-2026.xlsx",
+      "url": "https://batac.gov.ph/wp-content/uploads/2026/03/BATAC-ANNUAL-BUDGET-2026.xlsx",
+      "sha256": "d9f260df50e824819ecfc1cba699264344f9c43daf7ee7ea24eece46da4367e9",
+      "bytes": 640231,
+      "sheet_name": "LBP 2 2026",
+      "role": "FY2026 Annual Budget (LBP Form 2); expenditures side filled",
+      "expected_grand_total": "1371443873.09",
+      "hazard": "GRAND TOTAL row contains a #REF! error cell in one column; two other numeric columns agree on the grand total"
+    },
+    {
+      "key": "budget_2025",
+      "file": "batac-budget-2025.xlsx",
+      "url": "https://batac.gov.ph/wp-content/uploads/2025/04/ANNUAL-BUDGET-REPORT-ANNUAL-2025.xlsx",
+      "sha256": "2cd4f0475836f20c3ef5e7b9a3dc0419075bdf4d7657a5534b7556432e89caea",
+      "bytes": 515607,
+      "sheet_name": "CONSO LBP 2 2025(final) (2)",
+      "role": "FY2025 Annual Budget report; no clean GRAND TOTAL label \u2014 verbatim totals row kept",
+      "totals_row_label": "TOTAL GENERAL & ECONOMIC ENT."
+    },
+    {
+      "key": "budget_2024",
+      "file": "batac-budget-2024.xlsx",
+      "url": "https://batac.gov.ph/wp-content/uploads/2024/07/ANNUAL-BUDGET-REPORT-ANNUAL-CY-2024.xlsx",
+      "sha256": "18de47c6dd25aa56f8eb7102ab6d3aa26d6acb5903f0fdbaacc910447d6bba5a",
+      "bytes": 329673,
+      "sheet_name": "CONSO OTM- MARKET WITH INCO (2",
+      "role": "FY2024 Annual Budget report (sheet name truncated at Excel's 31-char limit)",
+      "expected_grand_total": "857266938.66"
+    },
+    {
+      "key": "nta20_q1_2026",
+      "file": "batac-nta20-q1-2026.xlsx",
+      "url": "https://batac.gov.ph/wp-content/uploads/2026/06/20-OF-THE-NATIONAL-TAX-ALLOTMENT-UTILIZATION-Q1-2026.xlsx",
+      "sha256": "677ba1751e8871a90f71f988571c1edacbd993b01f6c20bd18403078c22908ae",
+      "bytes": 27928,
+      "sheet_name": "QTR 1 2026",
+      "role": "FDP Form 7 \u2014 Utilization of the 20% of the NTA, CY2026 Q1, City of Batac; contains a signature block (never propagated)",
+      "expected_program_total": "180337633.00",
+      "expected_project_count": 27,
+      "contains_signatory_block": true,
+      "verified_structure": "All three section subtotals foot EXACTLY against the sum of their own cost-bearing rows (Social 18,050,931.60 = 2 rows; Economic 161,636,701.40 = 24 rows; Environmental 650,000.00 = 1 row), and GRAND TOTAL 180,337,633.00 foots against the three subtotals (verified 2026-12-28 by independent re-derivation). One parent row ('Rehabilitation of Comfort Rooms...') carries no cost of its own; its two sub-item rows carry the costs. Project count rule: rows with a numeric Total Cost excluding subtotal/total labels = 27. An earlier draft of this manifest claimed a 1,000,000.00 subtotal mismatch based on faulty hand arithmetic \u2014 corrected after programmatic re-verification."
+    },
+    {
+      "key": "blgf_sre_2025",
+      "file": "By-LGU-SRE-2025.xlsx",
+      "url": "https://blgf.gov.ph/wp-content/uploads/2026/05/By-LGU-SRE-2025.xlsx",
+      "sha256": "c505299a14f26e73face1c975d027c9e164508e60ff5cbc069b9c36f3fef3e32",
+      "bytes": 994307,
+      "role": "BLGF By-LGU SRE FY2025 (Preliminary) \u2014 pinned in scripts/blgf-sre-source-manifest.json (D31); data dir may differ",
+      "data_dir_hint": "blgf"
+    },
+    {
+      "key": "blgf_sre_2024",
+      "file": "By-LGU-SRE-2024.xlsx",
+      "url": "https://blgf.gov.ph/wp-content/uploads/2026/01/By-LGU-SRE-2024.xlsx",
+      "sha256": "52332546bc0cd0b46e7534495a308e7c38a925baef70cee9071c587f30997158",
+      "bytes": 926739,
+      "role": "BLGF By-LGU SRE FY2024 (Final) \u2014 pinned in scripts/blgf-sre-source-manifest.json (D31); data dir may differ",
+      "data_dir_hint": "blgf"
+    }
+  ]
+}
