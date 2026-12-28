@@ -431,12 +431,18 @@ class TestCrossDocument(unittest.TestCase):
         doc["sha256"] = m.sha256_file(path)
         return doc
 
-    def _manifest(self, docs, expectations=None):
+    def _manifest(self, docs, expectations=None, fiscal_year=2025):
         manifest = json.loads(json.dumps(MANIFEST))
         manifest["documents"] = docs
         if expectations is not None:
-            manifest["cross_provider_expectations"]["expectations"] = expectations
-            manifest["cross_provider_expectations"]["fiscal_year"] = 2025
+            # cross_provider_expectations is a list of per-FY entries (D33);
+            # synthetic expectations REPLACE the whole list (a synthetic year
+            # must never be checked against real DBM pins)
+            manifest["cross_provider_expectations"] = [{
+                "description": "synthetic", "source_artifact": "synthetic",
+                "source_document": "synthetic", "region": "Region I", "column": "nta",
+                "fiscal_year": fiscal_year, "expectations": expectations,
+            }]
         else:
             manifest.pop("cross_provider_expectations", None)
         path = self.dir / "manifest.json"
@@ -462,7 +468,7 @@ class TestCrossDocument(unittest.TestCase):
         self.assertEqual(cont["status"], "pass", cont)
         self.assertEqual(cont["diff"], "0.00")
         # cross-provider: City sum 1000.00 == pinned 1000.00
-        checks = artifact["cross_document"]["cross_provider_nta"]["checks"]
+        checks = artifact["cross_document"]["cross_provider_nta"]["2025"]["checks"]
         self.assertEqual(checks["City"]["status"], "pass", checks["City"])
         # Province/Municipality have no rows -> sums absent -> not_verifiable, REVIEW not FAIL
         self.assertEqual(artifact["status"], "REVIEW")  # preliminary + not_verifiable grains
@@ -484,10 +490,27 @@ class TestCrossDocument(unittest.TestCase):
         d25 = self._write_year("y2025", 2025, "Final", balance_end="6300.00", cash_beginning="6300.00")
         manifest = self._manifest([d24, d25], expectations={"City": "777.00"})  # wrong pin
         proc, artifact = self._run_main(manifest)
-        checks = artifact["cross_document"]["cross_provider_nta"]["checks"]
+        checks = artifact["cross_document"]["cross_provider_nta"]["2025"]["checks"]
         self.assertEqual(checks["City"]["status"], "fail")
         self.assertEqual(artifact["documents"]["y2025"]["status"], "FAIL")
         self.assertEqual(artifact["status"], "FAIL")
+
+    def test_cross_provider_sub_peso_grain_difference_not_fail(self):
+        """D33 grain rule: a sub-peso diff (DBM whole-peso vs BLGF centavo grain)
+        is recorded exactly as grain_difference (informational), never rounded
+        away and never escalated to a material mismatch."""
+        d24 = self._write_year("y2024", 2024, "Final", balance_end="6300.00", cash_beginning="5000.00")
+        d25 = self._write_year("y2025", 2025, "Final", balance_end="6300.00", cash_beginning="6300.00")
+        # City sum is 1000.00; pin 1000.08 -> diff -0.08 (sub-peso)
+        manifest = self._manifest([d24, d25], expectations={"City": "1000.08"})
+        proc, artifact = self._run_main(manifest)
+        checks = artifact["cross_document"]["cross_provider_nta"]["2025"]["checks"]
+        self.assertEqual(checks["City"]["status"], "grain_difference")
+        self.assertEqual(checks["City"]["diff"], "-0.08")
+        codes = [f["code"] for f in artifact["documents"]["y2025"]["flags"]]
+        self.assertIn("cross_provider_grain_difference", codes)
+        self.assertNotIn("cross_provider_mismatch", codes)
+        self.assertNotEqual(artifact["documents"]["y2025"]["status"], "FAIL")
 
 
 # ---------------------------------------------------------------- real mode
@@ -578,19 +601,55 @@ class TestRealMode(unittest.TestCase):
         cont = self.artifact["cross_document"]["fund_balance_continuity"]["2024_to_2025"]
         self.assertEqual(cont["status"], "pass")
         self.assertEqual(cont["diff"], "0.00")
-        checks = self.artifact["cross_document"]["cross_provider_nta"]["checks"]
+        # FY2025 vs DBM LBM 90-A: exact match at all three grains (D31)
+        checks25 = self.artifact["cross_document"]["cross_provider_nta"]["2025"]["checks"]
         for grain in ("Province", "City", "Municipality"):
-            self.assertEqual(checks[grain]["status"], "pass", (grain, checks[grain]))
-            self.assertEqual(checks[grain]["diff"], "0.00")
-        self.assertEqual(checks["City"]["blgf_actuals_sum"], "7814823499.00")
-        self.assertEqual(checks["City"]["lgu_count"], 9)
+            self.assertEqual(checks25[grain]["status"], "pass", (grain, checks25[grain]))
+            self.assertEqual(checks25[grain]["diff"], "0.00")
+        self.assertEqual(checks25["City"]["blgf_actuals_sum"], "7814823499.00")
+        self.assertEqual(checks25["City"]["lgu_count"], 9)
+        # FY2024 vs DBM LBM 87-A (D33): cities exact, provinces sub-peso grain
+        # difference, municipalities a MATERIAL mismatch (fail-closed finding)
+        checks24 = self.artifact["cross_document"]["cross_provider_nta"]["2024"]["checks"]
+        self.assertEqual(checks24["City"]["status"], "pass")
+        self.assertEqual(checks24["City"]["diff"], "0.00")
+        self.assertEqual(checks24["Province"]["status"], "grain_difference")
+        self.assertEqual(checks24["Province"]["diff"], "0.08")
+        self.assertEqual(checks24["Municipality"]["status"], "fail")
+        self.assertEqual(checks24["Municipality"]["blgf_actuals_sum"], "18579986298.46")
+        self.assertEqual(checks24["Municipality"]["dbm_share_pinned"], "18585843452")
+        self.assertEqual(checks24["Municipality"]["diff"], "-5857153.54")
+        self.assertEqual(checks24["Municipality"]["lgu_count"], 116)
+
+    def test_yoy_growth_scan_flags_gregorio_del_pilar(self):
+        """D33: the YoY outlier scan names the review target behind the FY2024
+        municipalities mismatch — extract-local observation, not proof."""
+        scan = self.artifact["cross_document"]["yoy_nta_growth_scan"]
+        self.assertEqual(scan["years"], [2024, 2025])
+        mun = scan["per_type"]["Municipality"]
+        self.assertEqual(mun["status"], "outliers_present")
+        self.assertEqual(mun["matched_lgus"], 116)
+        names = [o["lgu_name"] for o in mun["outliers"]]
+        self.assertEqual(names, ["Gregorio Del Pilar"])
+        o = mun["outliers"][0]
+        self.assertEqual(o["province"], "Ilocos Sur")
+        self.assertEqual(o["nta_earlier"], "64428689.38")
+        self.assertEqual(o["nta_later"], "83262988.00")
+        self.assertEqual(o["growth_pct"], "29.2328")
+        # cities: uniform growth, no outliers
+        self.assertEqual(scan["per_type"]["City"]["status"], "pass")
+        self.assertEqual(scan["per_type"]["City"]["outliers"], [])
 
     def test_status_honesty(self):
         self.assertEqual(self.docs["blgf-sre-2025"]["status"], "REVIEW")  # preliminary
-        self.assertEqual(self.docs["blgf-sre-2024"]["status"], "PASS")
-        self.assertEqual(self.artifact["status"], "REVIEW")
+        # FY2024 fails closed on the material cross-provider municipalities mismatch
+        self.assertEqual(self.docs["blgf-sre-2024"]["status"], "FAIL")
+        self.assertEqual(self.artifact["status"], "FAIL")
         codes25 = [f["code"] for f in self.docs["blgf-sre-2025"]["flags"]]
         self.assertIn("source_preliminary", codes25)
+        codes24 = [f["code"] for f in self.docs["blgf-sre-2024"]["flags"]]
+        self.assertIn("cross_provider_mismatch", codes24)
+        self.assertIn("cross_provider_grain_difference", codes24)
 
     def test_unit_label_and_inference_distinct(self):
         sc = self.artifact["source_characterization"]

@@ -1,6 +1,6 @@
 {
   "artifact": "blgf-sre-batac",
-  "generator": "import_blgf_sre.py v0.1.0",
+  "generator": "import_blgf_sre.py v0.2.0",
   "schema": "blgf-by-lgu-sre-v1",
   "scope_note": "Batac City scope row only (exact 4-field match), extracted from BLGF By-LGU SRE workbooks with field-level provenance (column, raw stored value, centavo-grain value, merged-cell-aware header path). Grain fact: one row per LGU at province/city/municipality level; barangay grain is NOT present in these workbooks. All-row identity scans and Region I sums are extract-local observations over these workbooks only \u2014 the FY2024 workbook itself notes some LGUs' data was not captured, so NO national or all-LGU totals are claimed. Blank cells are null, never zero. Unit label observed in the workbooks is 'In Php Million' but values are pesos \u2014 the unit determination is an INFERENCE (recorded with its basis), kept distinct from the observed label. Metadata contact phone/email are not propagated.",
   "source_characterization": {
@@ -131,6 +131,11 @@
           "code": "source_preliminary",
           "severity": "verification",
           "detail": "BLGF labels this report Preliminary; figures are subject to revision"
+        },
+        {
+          "code": "yoy_growth_outlier",
+          "severity": "informational",
+          "detail": "Municipality Gregorio Del Pilar (Ilocos Sur): NTA growth 29.23% vs Municipality median 18.64% (FY2024->FY2025); review target, not proof"
         }
       ],
       "status": "REVIEW",
@@ -1113,9 +1118,19 @@
           "code": "float_noise_rounded",
           "severity": "informational",
           "detail": "fund_cash_balance_end col BF raw='2721893465.3300004'"
+        },
+        {
+          "code": "cross_provider_grain_difference",
+          "severity": "informational",
+          "detail": "FY2024 Province: sub-peso diff 0.08 (DBM annexes are whole-peso; exact diff recorded)"
+        },
+        {
+          "code": "cross_provider_mismatch",
+          "severity": "verification",
+          "detail": "FY2024 Municipality: diff=-5857153.54"
         }
       ],
-      "status": "PASS",
+      "status": "FAIL",
       "pin_verified": true,
       "title_rows_observed": {
         "2": "STATEMENT OF RECEIPTS AND EXPENDITURES",
@@ -1998,59 +2013,115 @@
       }
     },
     "cross_provider_nta": {
-      "description": "BLGF FY2025 Region I NTA actuals (summed by LGU type from the scope workbook) vs pinned DBM LBM 90-A FY2025 Region I shares (D30 artifact). Barangays: no BLGF row grain \u2014 not compared (grain fact).",
-      "fiscal_year": 2025,
-      "region": "Region I",
-      "dbm_source": {
-        "artifact": "rise-frontend/public/data/dbm-nta-regional.json",
-        "document": "lbm-90a-fy2025-final"
+      "2025": {
+        "description": "BLGF FY2025 Region I NTA actuals (summed by LGU type from the scope workbook) vs pinned DBM shares (lbm-90a-fy2025-final). Barangays: no BLGF row grain \u2014 not compared (grain fact). Grain rule: exact diff recorded; sub-peso diffs classified grain_difference (informational); |diff| >= 1 PHP is a material mismatch (FAIL).",
+        "fiscal_year": 2025,
+        "region": "Region I",
+        "dbm_source": {
+          "artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+          "document": "lbm-90a-fy2025-final"
+        },
+        "checks": {
+          "Province": {
+            "status": "pass",
+            "blgf_actuals_sum": "12439860529.00",
+            "lgu_count": 4,
+            "dbm_share_pinned": "12439860529",
+            "diff": "0.00"
+          },
+          "City": {
+            "status": "pass",
+            "blgf_actuals_sum": "7814823499.00",
+            "lgu_count": 9,
+            "dbm_share_pinned": "7814823499",
+            "diff": "0.00"
+          },
+          "Municipality": {
+            "status": "pass",
+            "blgf_actuals_sum": "22052682434.00",
+            "lgu_count": 116,
+            "dbm_share_pinned": "22052682434",
+            "diff": "0.00"
+          }
+        }
       },
-      "checks": {
-        "Province": {
-          "status": "pass",
-          "blgf_actuals_sum": "12439860529.00",
-          "lgu_count": 4,
-          "dbm_share_pinned": "12439860529",
-          "diff": "0.00"
+      "2024": {
+        "description": "BLGF FY2024 Region I NTA actuals (summed by LGU type from the scope workbook) vs pinned DBM shares (lbm-87a-fy2024-final). Barangays: no BLGF row grain \u2014 not compared (grain fact). Grain rule: exact diff recorded; sub-peso diffs classified grain_difference (informational); |diff| >= 1 PHP is a material mismatch (FAIL).",
+        "fiscal_year": 2024,
+        "region": "Region I",
+        "dbm_source": {
+          "artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+          "document": "lbm-87a-fy2024-final"
         },
-        "City": {
-          "status": "pass",
-          "blgf_actuals_sum": "7814823499.00",
-          "lgu_count": 9,
-          "dbm_share_pinned": "7814823499",
-          "diff": "0.00"
-        },
-        "Municipality": {
-          "status": "pass",
-          "blgf_actuals_sum": "22052682434.00",
-          "lgu_count": 116,
-          "dbm_share_pinned": "22052682434",
-          "diff": "0.00"
+        "checks": {
+          "Province": {
+            "status": "grain_difference",
+            "blgf_actuals_sum": "10477223014.08",
+            "lgu_count": 4,
+            "dbm_share_pinned": "10477223014",
+            "diff": "0.08"
+          },
+          "City": {
+            "status": "pass",
+            "blgf_actuals_sum": "6587484024.00",
+            "lgu_count": 9,
+            "dbm_share_pinned": "6587484024",
+            "diff": "0.00"
+          },
+          "Municipality": {
+            "status": "fail",
+            "blgf_actuals_sum": "18579986298.46",
+            "lgu_count": 116,
+            "dbm_share_pinned": "18585843452",
+            "diff": "-5857153.54"
+          }
         }
       }
     },
-    "region1_nta_sums_observation": {
-      "2024": {
-        "note": "extract-local observation; no DBM counterpart pinned for this year yet",
-        "sums": {
-          "City": {
-            "sum": "6587484024.00",
-            "lgu_count": 9,
-            "withheld_cells": 0
-          },
-          "Municipality": {
-            "sum": "18579986298.46",
-            "lgu_count": 116,
-            "withheld_cells": 0
-          },
-          "Province": {
-            "sum": "10477223014.08",
-            "lgu_count": 4,
-            "withheld_cells": 0
-          }
+    "yoy_nta_growth_scan": {
+      "description": "Extract-local observation over the Region I rows of these workbooks only: per-LGU year-over-year NTA growth by LGU type, with the per-type median and outliers beyond a declared band. An outlier is a REVIEW TARGET, not proof of error \u2014 per-LGU DBM shares are not published (D30 open item), so an outlier cannot be confirmed against the DBM side from posted data. No national or all-LGU claim is made.",
+      "region": "Region I",
+      "years": [
+        2024,
+        2025
+      ],
+      "band_percentage_points": "2.0",
+      "method": "per-LGU NTA growth (later - earlier)/earlier*100 matched on exact (lgu_type, province, lgu_name); per-type median over matched LGUs; outliers are LGUs whose growth deviates from the median by more than the band",
+      "per_type": {
+        "Province": {
+          "status": "not_verifiable",
+          "detail": "only 4 matched LGUs (< 5)"
+        },
+        "City": {
+          "status": "pass",
+          "matched_lgus": 9,
+          "unmatched_or_withheld": 0,
+          "median_growth_pct": "18.6314",
+          "min_growth_pct": "18.6314",
+          "max_growth_pct": "18.6314",
+          "outliers": []
+        },
+        "Municipality": {
+          "status": "outliers_present",
+          "matched_lgus": 116,
+          "unmatched_or_withheld": 0,
+          "median_growth_pct": "18.6401",
+          "min_growth_pct": "18.4565",
+          "max_growth_pct": "29.2328",
+          "outliers": [
+            {
+              "lgu_name": "Gregorio Del Pilar",
+              "province": "Ilocos Sur",
+              "lgu_type": "Municipality",
+              "nta_earlier": "64428689.38",
+              "nta_later": "83262988.00",
+              "growth_pct": "29.2328",
+              "deviation_from_median_pp": "10.5927"
+            }
+          ]
         }
       }
     }
   },
-  "status": "REVIEW"
+  "status": "FAIL"
 }

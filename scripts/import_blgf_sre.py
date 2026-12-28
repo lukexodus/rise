@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""import_blgf_sre.py v0.1.0 — BLGF By-LGU SRE slice (D31).
+"""import_blgf_sre.py v0.2.0 — BLGF By-LGU SRE slice (D31, extended D33).
 
 Reads the Bureau of Local Government Finance (DOF) By-LGU Statement of
 Receipts and Expenditures workbooks (one row per LGU; province/city/
 municipality grain — barangay grain is NOT present) and emits the Batac City
 scope row with field-level provenance, the workbook's own accounting
 identities as arbiters, an all-row identity scan (extract-local observation),
-cross-year fund-balance continuity, and a cross-provider reconciliation of
-BLGF FY2025 NTA actuals against the pinned DBM LBM 90-A FY2025 Region I
-shares (D30 artifact).
+cross-year fund-balance continuity, a cross-provider reconciliation of
+BLGF Region I NTA actuals against pinned DBM Annex A shares for every pinned
+fiscal year (FY2025 vs LBM 90-A, D31; FY2024 vs LBM 87-A, D33) under a
+declared grain rule (exact diffs; sub-peso = grain_difference informational;
+|diff| >= 1 PHP = material mismatch, FAIL), and a year-over-year per-LGU NTA
+growth outlier scan over Region I rows (extract-local observation; outliers
+are review targets, not proof).
 
 Stdlib only (zipfile + xml.etree + decimal): the xlsx is parsed directly from
 its XML — numbers are read as their exact stored strings (Decimal), never
@@ -46,7 +50,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-GENERATOR = "import_blgf_sre.py v0.1.0"
+GENERATOR = "import_blgf_sre.py v0.2.0"
 CENT = Decimal("0.01")
 
 FLAG_SEVERITY = {
@@ -63,6 +67,8 @@ FLAG_SEVERITY = {
     "identity_failed": "verification",
     "cross_provider_mismatch": "verification",
     "cross_provider_not_verifiable": "verification",
+    "cross_provider_grain_difference": "informational",
+    "yoy_growth_outlier": "informational",
     "continuity_not_verifiable": "verification",
     "continuity_failed": "verification",
     "source_preliminary": "verification",
@@ -403,6 +409,7 @@ def process_document(doc, common, data_dir):
         return result, None
     result["pin_verified"] = True
 
+    region1_rows = []
     xlsx = Xlsx(path)
     try:
         sheet = doc["sheet_name"]
@@ -571,6 +578,12 @@ def process_document(doc, common, data_dir):
                     else:
                         entry["sum"] += v
                         entry["count"] += 1
+                    region1_rows.append({
+                        "lgu_type": t,
+                        "province": str(grid.get((r, 2), "")).strip(),
+                        "lgu_name": str(grid.get((r, 3), "")).strip(),
+                        "nta": v,
+                    })
         result["region1_nta_sums"] = {
             t: {"sum": str(e["sum"]), "lgu_count": e["count"], "withheld_cells": e["withheld"]}
             for t, e in sorted(region_sums.items())
@@ -599,7 +612,8 @@ def process_document(doc, common, data_dir):
             deduped.append(f)
     result["flags"] = deduped
     result["status"] = compute_status(result)
-    return result, {"fields": fields, "grid": None, "scope_row": scope_row}
+    return result, {"fields": fields, "grid": None, "scope_row": scope_row,
+                    "region1_rows": region1_rows}
 
 
 def main():
@@ -688,46 +702,130 @@ def main():
                 artifact["documents"][d2["key"]]["flags"].append(flag("continuity_failed", f"{y1}->{y2} diff={diff}"))
     artifact["cross_document"]["fund_balance_continuity"] = continuity
 
-    # cross-provider: BLGF FY2025 Region I NTA actuals vs pinned DBM 90-A shares
-    xp = manifest.get("cross_provider_expectations")
-    if xp:
+    # cross-provider: BLGF Region I NTA actuals vs pinned DBM Annex A shares,
+    # for every fiscal year with a pinned expectation (D31 FY2025; D33 FY2024).
+    # Grain rule (declared in the manifest): diffs are recorded exactly at
+    # centavo grain; diff == 0 -> pass; 0 < |diff| < 1.00 PHP -> grain_difference
+    # (sub-peso, within the whole-peso grain of the DBM publication; informational);
+    # |diff| >= 1.00 PHP -> fail (material mismatch; FAIL code). Withheld cells
+    # in a sum -> not_verifiable, never a pass.
+    xp_raw = manifest.get("cross_provider_expectations")
+    xps = xp_raw if isinstance(xp_raw, list) else ([xp_raw] if xp_raw else [])
+    grain_rule = manifest.get("cross_provider_grain_rule", {})
+    sub_peso = Decimal(grain_rule.get("sub_peso_threshold_php", "1.00"))
+    pinned_years = set()
+    for xp in xps:
         target_year = xp["fiscal_year"]
-        if target_year in docs_by_year:
-            doc, res, aux = docs_by_year[target_year]
-            sums = res.get("region1_nta_sums", {})
-            checks = {}
-            for ltype, expected in xp["expectations"].items():
-                entry = sums.get(ltype)
-                if entry is None or entry["withheld_cells"]:
-                    checks[ltype] = {"status": "not_verifiable", "detail": "sum unavailable or has withheld cells"}
-                    res["flags"].append(flag("cross_provider_not_verifiable", ltype))
-                    continue
-                diff = Decimal(entry["sum"]) - Decimal(expected)
-                checks[ltype] = {
-                    "status": "pass" if diff == 0 else "fail",
-                    "blgf_actuals_sum": entry["sum"],
-                    "lgu_count": entry["lgu_count"],
-                    "dbm_share_pinned": expected,
-                    "diff": str(diff),
-                }
-                if diff != 0:
-                    res["flags"].append(flag("cross_provider_mismatch", f"{ltype}: diff={diff}"))
-            artifact["cross_document"]["cross_provider_nta"] = {
-                "description": ("BLGF FY2025 Region I NTA actuals (summed by LGU type from the scope workbook) vs "
-                                "pinned DBM LBM 90-A FY2025 Region I shares (D30 artifact). Barangays: no BLGF row "
-                                "grain — not compared (grain fact)."),
-                "fiscal_year": target_year,
-                "region": xp["region"],
-                "dbm_source": {"artifact": xp["source_artifact"], "document": xp["source_document"]},
-                "checks": checks,
+        pinned_years.add(target_year)
+        if target_year not in docs_by_year:
+            continue
+        doc, res, aux = docs_by_year[target_year]
+        sums = res.get("region1_nta_sums", {})
+        checks = {}
+        for ltype, expected in xp["expectations"].items():
+            entry = sums.get(ltype)
+            if entry is None or entry["withheld_cells"]:
+                checks[ltype] = {"status": "not_verifiable", "detail": "sum unavailable or has withheld cells"}
+                res["flags"].append(flag("cross_provider_not_verifiable", f"FY{target_year} {ltype}"))
+                continue
+            diff = Decimal(entry["sum"]) - Decimal(expected)
+            if diff == 0:
+                status = "pass"
+            elif abs(diff) < sub_peso:
+                status = "grain_difference"
+                res["flags"].append(flag("cross_provider_grain_difference",
+                                         f"FY{target_year} {ltype}: sub-peso diff {diff} (DBM annexes are whole-peso; exact diff recorded)"))
+            else:
+                status = "fail"
+                res["flags"].append(flag("cross_provider_mismatch", f"FY{target_year} {ltype}: diff={diff}"))
+            checks[ltype] = {
+                "status": status,
+                "blgf_actuals_sum": entry["sum"],
+                "lgu_count": entry["lgu_count"],
+                "dbm_share_pinned": expected,
+                "diff": str(diff),
             }
-        # FY2024 sums recorded as observation (no DBM FY2024 pin yet)
-        for year, (doc, res, aux) in docs_by_year.items():
-            if year != target_year and res.get("region1_nta_sums"):
-                artifact["cross_document"].setdefault("region1_nta_sums_observation", {})[str(year)] = {
-                    "note": "extract-local observation; no DBM counterpart pinned for this year yet",
-                    "sums": res["region1_nta_sums"],
-                }
+        artifact["cross_document"].setdefault("cross_provider_nta", {})[str(target_year)] = {
+            "description": (f"BLGF FY{target_year} Region I NTA actuals (summed by LGU type from the scope workbook) vs "
+                            f"pinned DBM shares ({xp['source_document']}). Barangays: no BLGF row "
+                            "grain — not compared (grain fact). Grain rule: exact diff recorded; "
+                            "sub-peso diffs classified grain_difference (informational); |diff| >= 1 PHP is a material mismatch (FAIL)."),
+            "fiscal_year": target_year,
+            "region": xp["region"],
+            "dbm_source": {"artifact": xp["source_artifact"], "document": xp["source_document"]},
+            "checks": checks,
+        }
+    # sums for years without a DBM pin remain extract-local observations
+    for year, (doc, res, aux) in docs_by_year.items():
+        if year not in pinned_years and res.get("region1_nta_sums"):
+            artifact["cross_document"].setdefault("region1_nta_sums_observation", {})[str(year)] = {
+                "note": "extract-local observation; no DBM counterpart pinned for this year",
+                "sums": res["region1_nta_sums"],
+            }
+
+    # year-over-year NTA growth outlier scan (extract-local observation over
+    # Region I rows only; an outlier is a REVIEW TARGET, not proof — per-LGU
+    # DBM shares are not published, so outliers cannot be confirmed against
+    # the DBM side from posted data)
+    yoy_cfg = manifest.get("yoy_nta_growth_scan")
+    if yoy_cfg and len(docs_by_year) >= 2:
+        years = sorted(docs_by_year)
+        y1, y2 = years[0], years[-1]
+        rows1 = { (r["lgu_type"], r["province"], r["lgu_name"]): r["nta"]
+                  for r in (docs_by_year[y1][2] or {}).get("region1_rows", []) }
+        rows2 = { (r["lgu_type"], r["province"], r["lgu_name"]): r["nta"]
+                  for r in (docs_by_year[y2][2] or {}).get("region1_rows", []) }
+        band = Decimal(yoy_cfg.get("band_percentage_points", "2.0"))
+        min_n = int(yoy_cfg.get("min_matched_lgus_per_type", 5))
+        scan = {
+            "description": yoy_cfg.get("description"),
+            "region": yoy_cfg.get("region"),
+            "years": [y1, y2],
+            "band_percentage_points": str(band),
+            "method": ("per-LGU NTA growth (later - earlier)/earlier*100 matched on exact "
+                       "(lgu_type, province, lgu_name); per-type median over matched LGUs; "
+                       "outliers are LGUs whose growth deviates from the median by more than the band"),
+            "per_type": {},
+        }
+        for ltype in yoy_cfg.get("lgu_types", []):
+            growths = {}
+            unmatched = 0
+            for k in set(rows1) | set(rows2):
+                if k[0] != ltype:
+                    continue
+                v1, v2 = rows1.get(k), rows2.get(k)
+                if v1 is None or v2 is None or v1 == 0:
+                    unmatched += 1
+                    continue
+                growths[k] = (v2 - v1) / v1 * 100
+            tname = ltype
+            if len(growths) < min_n:
+                scan["per_type"][tname] = {"status": "not_verifiable",
+                                           "detail": f"only {len(growths)} matched LGUs (< {min_n})"}
+                continue
+            vals = sorted(growths.values())
+            median = vals[len(vals) // 2] if len(vals) % 2 == 1 else (vals[len(vals)//2 - 1] + vals[len(vals)//2]) / 2
+            outliers = []
+            for k, g in sorted(growths.items()):
+                if abs(g - median) > band:
+                    outliers.append({
+                        "lgu_name": k[2], "province": k[1], "lgu_type": k[0],
+                        "nta_earlier": str(rows1[k]), "nta_later": str(rows2[k]),
+                        "growth_pct": f"{g:.4f}", "deviation_from_median_pp": f"{g - median:.4f}",
+                    })
+                    artifact["documents"][docs_by_year[y2][0]["key"]]["flags"].append(
+                        flag("yoy_growth_outlier",
+                             f"{ltype} {k[2]} ({k[1]}): NTA growth {g:.2f}% vs {ltype} median {median:.2f}% (FY{y1}->FY{y2}); review target, not proof"))
+            scan["per_type"][tname] = {
+                "status": "pass" if not outliers else "outliers_present",
+                "matched_lgus": len(growths),
+                "unmatched_or_withheld": unmatched,
+                "median_growth_pct": f"{median:.4f}",
+                "min_growth_pct": f"{vals[0]:.4f}",
+                "max_growth_pct": f"{vals[-1]:.4f}",
+                "outliers": outliers,
+            }
+        artifact["cross_document"]["yoy_nta_growth_scan"] = scan
 
     # populate the observed unit label(s) from the documents themselves
     observed_labels = sorted({str(d.get("unit_label_observed")).strip()

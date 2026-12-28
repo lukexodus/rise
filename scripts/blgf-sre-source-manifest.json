@@ -1,5 +1,5 @@
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "description": "Reviewed pins for the BLGF By-LGU SRE slice (D31): Bureau of Local Government Finance (DOF) Statement of Receipts and Expenditures, one row per LGU (province/city/municipality grain; barangay grain NOT present in this workbook). Published on blgf.gov.ph. Retrieved 2026-12-28 via plain HTTP/1.1 GET with browser UA (the WAF returns empty bodies to HTTP/2 curl). SOURCE STABILITY: both re-downloaded files match EXACTLY the SHA-256 hashes recorded in the committed rise-frontend/public/data/lgu-batac.json provenance (2026-12-27 session) \u2014 the primary sources are stable and independently re-verifiable across sessions. Schema pin 'blgf-by-lgu-sre-v1': sheet name, header block rows 7-11, data start row 12, positional column map with per-column header keywords (merged-cell-aware header paths), LGU-type vocabulary, Batac scope (exact 4-field match), centavo grain with float-noise tolerance. Cross-provider expectations pin the DBM LBM 90-A FY2025 Region I aggregates from the D30 artifact (dbm-nta-regional.json) for the BLGF-actuals vs DBM-shares reconciliation. Raw workbooks stay local (data dir); the artifact carries the Batac scope row + observations + URL/hash provenance only. Metadata contact phone/email are deliberately NOT propagated (division name only).",
   "schema": "blgf-by-lgu-sre-v1",
   "common": {
@@ -304,17 +304,43 @@
       "retrieved_utc": "2026-12-28"
     }
   ],
-  "cross_provider_expectations": {
-    "description": "DBM LBM No. 90-A (FY2025 FINAL NTA shares) Annex A Region I row, LGU-level aggregates, as extracted and identity-verified in the D30 slice (artifact rise-frontend/public/data/dbm-nta-regional.json, document lbm-90a-fy2025-final). The BLGF FY2025 workbook's Region I NTA actuals are summed by LGU type and compared against these pinned DBM shares. Barangays are NOT a row grain in the BLGF By-LGU workbook, so the DBM barangays column has no BLGF counterpart (grain fact, recorded not forced).",
-    "source_artifact": "rise-frontend/public/data/dbm-nta-regional.json",
-    "source_document": "lbm-90a-fy2025-final",
-    "fiscal_year": 2025,
-    "region": "Region I",
-    "column": "nta",
-    "expectations": {
-      "Province": "12439860529",
-      "City": "7814823499",
-      "Municipality": "22052682434"
+  "cross_provider_grain_rule": {
+    "description": "Declared comparison rule for BLGF Region I NTA actuals sums vs pinned DBM Annex A shares. DBM posted annexes are PESO-DENOMINATED (whole pesos); BLGF SRE actuals are CENTAVO-GRAIN. Diffs are always recorded exactly at centavo grain, never rounded away. Classification: diff == 0 -> 'pass' (exact match); 0 < |diff| < 1.00 PHP -> 'grain_difference' (sub-peso; within the coarser whole-peso grain of the DBM publication; informational observation, exact diff recorded); |diff| >= 1.00 PHP -> 'fail' (material mismatch; verification flag cross_provider_mismatch, which is a FAIL code). Withheld cells in a sum -> 'not_verifiable', never a pass.",
+    "sub_peso_threshold_php": "1.00"
+  },
+  "cross_provider_expectations": [
+    {
+      "description": "DBM LBM No. 90-A (FY2025 FINAL NTA shares) Annex A Region I row, LGU-level aggregates, as extracted and identity-verified in the D30 slice (artifact rise-frontend/public/data/dbm-nta-regional.json, document lbm-90a-fy2025-final). The BLGF FY2025 workbook's Region I NTA actuals are summed by LGU type and compared against these pinned DBM shares. Barangays are NOT a row grain in the BLGF By-LGU workbook, so the DBM barangays column has no BLGF counterpart (grain fact, recorded not forced).",
+      "source_artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+      "source_document": "lbm-90a-fy2025-final",
+      "fiscal_year": 2025,
+      "region": "Region I",
+      "column": "nta",
+      "expectations": {
+        "Province": "12439860529",
+        "City": "7814823499",
+        "Municipality": "22052682434"
+      }
+    },
+    {
+      "description": "DBM LBM No. 87-A (FY2024 FINAL NTA shares, 2023-12-28) Annex A Region I row, LGU-level aggregates, as extracted and identity-verified in the D33 slice (artifact rise-frontend/public/data/dbm-nta-regional.json, document lbm-87a-fy2024-final; all five identity families pass, dual-OCR channels agree, and every cell corroborates the independent visual-review pins). The BLGF FY2024 workbook's Region I NTA actuals are summed by LGU type and compared against these pinned DBM shares. Barangays are NOT a row grain in the BLGF By-LGU workbook, so the DBM barangays column has no BLGF counterpart (grain fact, recorded not forced).",
+      "source_artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+      "source_document": "lbm-87a-fy2024-final",
+      "fiscal_year": 2024,
+      "region": "Region I",
+      "column": "nta",
+      "expectations": {
+        "Province": "10477223014",
+        "City": "6587484024",
+        "Municipality": "18585843452"
+      }
     }
+  ],
+  "yoy_nta_growth_scan": {
+    "description": "Extract-local observation over the Region I rows of these workbooks only: per-LGU year-over-year NTA growth by LGU type, with the per-type median and outliers beyond a declared band. An outlier is a REVIEW TARGET, not proof of error — per-LGU DBM shares are not published (D30 open item), so an outlier cannot be confirmed against the DBM side from posted data. No national or all-LGU claim is made.",
+    "region": "Region I",
+    "lgu_types": ["Province", "City", "Municipality"],
+    "band_percentage_points": "2.0",
+    "min_matched_lgus_per_type": 5
   }
 }

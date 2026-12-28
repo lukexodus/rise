@@ -1,21 +1,42 @@
 {
-  "manifest_version": 2,
-  "description": "Reviewed pins for the DBM NTA slice (D30): Local Budget Memoranda carrying the official CY NTA-of-LGUs Annex A tables (region x LGU-level aggregates). Published on dbm.gov.ph (Department of Budget and Management, Republic of the Philippines). SOURCE CHARACTERIZATION (verified 2026-12-28): these are SCANNER PRODUCTS, not born-digital PDFs (Producer: Kodak Capture Pro Software; landscape pages ~853.65 x 592.4 pt). The embedded text layer is the scanner's own OCR and is UNTRUSTWORTHY: peso-sign/leading-one artifacts ('NTAP1,034,604,869,000', 'NTA PI,190,509,672,000', 'NTA Pl.190,509,672,000') and separator artifacts ('11.266.846,178', '13,115,412.171', '239,045,960.732') were observed across the four documents. Ground truth is the page image; extraction uses two independent renderings (embedded text layer via pdftotext -bbox; fresh 300-dpi tesseract OCR via TSV) with position-aware column assignment, strict number parsing, and the documents' own accounting identities as arbiters. The posted annexes carry regional/level AGGREGATES only - per-LGU shares are NOT in the posted documents (open item, D30; DBM RO/FOI follow-up is authorization-gated). Pins: article URL, PDF URL, local file, SHA-256, bytes, annex page, fiscal year, role in the adjustment chain, per-document expected region list. Retrieval date 2026-12-28 (UTC). Raw PDFs stay local (data dir); the artifact carries structured cells + URL/hash provenance only. No signatory names are extracted or emitted.",
+  "manifest_version": 3,
+  "description": "Reviewed pins for the DBM NTA slice (D30, extended D33): Local Budget Memoranda carrying the official CY NTA-of-LGUs Annex A tables (region x LGU-level aggregates). Published on dbm.gov.ph (Department of Budget and Management, Republic of the Philippines). SOURCE CHARACTERIZATION (verified 2026-12-28): these are SCANNER PRODUCTS, not born-digital PDFs (Producer: Kodak Capture Pro Software; landscape annex pages ~843-854 x ~590-592 pt after rotation). Two text-layer shapes exist across the chain: (i) LBM 90-A/92/92A/92B carry an embedded scanner-OCR text layer that is UNTRUSTWORTHY (peso-sign/leading-one artifacts 'NTAP1,034,604,869,000', 'NTA PI,190,509,672,000', 'NTA Pl.190,509,672,000'; separator artifacts '11.266.846,178', '13,115,412.171', '239,045,960.732'); (ii) LBM 87-A (FY2024 final) is a PURE IMAGE SCAN with NO embedded text layer at all (pdftotext yields zero words on every page). Ground truth is always the page image. Extraction uses two independent renderings per document with position-aware column assignment, strict number parsing, and the documents' own accounting identities as arbiters: for shape (i) the renderings are the embedded text layer (pdftotext -bbox) plus fresh 300-dpi tesseract OCR; for shape (ii) they are two fresh tesseract renderings at different rasterization/segmentation (300 dpi psm 3 and 400 dpi psm 6) — REDUCED channel independence (same OCR engine), recorded explicitly; identities and the visual-review pins arbitrate, and any cross-channel conflict is withheld, never normalized. The posted annexes carry regional/level AGGREGATES only - per-LGU shares are NOT in the posted documents (open item, D30; DBM RO/FOI follow-up is authorization-gated). Pins: article URL, PDF URL, local file, SHA-256, bytes, annex page, fiscal year, role in the adjustment chain, per-document expected region list, per-document channel configuration. Retrieval date 2026-12-28 (UTC). Raw PDFs stay local (data dir); the artifact carries structured cells + URL/hash provenance only. No signatory names are extracted or emitted. METHODS NOTE (D33): a web-search answer initially misidentified LBM No. 89 (2023-11-10) as the FY2024 NTA shares document; primary-source verification (OCR of the downloaded PDF) showed LBM 89 carries tobacco excise-tax shares (RA 7171/8240, FY2023 GAA) instead. The FY2024 FINAL NTA shares document is LBM No. 87-A (2023-12-28), verified by direct read of its page images. Untrusted web content is never used as a source identification without primary-source confirmation.",
   "source_characterization": {
     "producer": "Kodak Capture Pro Software",
-    "text_layer_nature": "scanner OCR (untrusted)",
+    "text_layer_nature": "scanner OCR (untrusted) for LBM 90-A/92/92A/92B; ABSENT (pure image scan) for LBM 87-A",
     "ground_truth": "page image",
     "verified_utc": "2026-12-28",
     "observed_artifacts": [
       "NTAP1,034,604,869,000 (LBM 90-A annex header; peso sign rendered as P)",
       "NTA PI,190,509,672,000 (LBM 92A/92B annex headers; leading 1 rendered as capital I)",
       "NTA Pl.190,509,672,000 (LBM 92 annex header; leading 1 rendered as lowercase l + period)",
+      "NTA P871,375,199,000 (LBM 87-A annex header; peso sign rendered as P)",
       "CY2026 NTAOF LGUs (LBM 92/92B annex labels; missing spaces)",
       "11.266.846,178 and 13,115,412.171 (LBM 92B annex cells; period/comma separator swaps)",
       "239,045,960.732 (LBM 90-A GRAND TOTAL cities cell; period artifact)",
       "REGION 1 / REGION | / REGION Il / REGION 11l (OCR roman-numeral mangling)"
-    ]
+    ],
+    "channel_independence_note": "For documents with an embedded text layer, the two channels are independent in kind (scanner's own OCR layer vs fresh tesseract render). For pure-image scans (LBM 87-A) both channels are tesseract renderings at different DPI/PSM — same engine, reduced independence; this is recorded on the document artifact and mitigated by identity arbiters plus visual-review pins, never by silent normalization."
   },
+  "regions_fy2024_pre_nir": [
+    "NATIONAL CAPITAL REGION",
+    "CORDILLERA ADMINISTRATIVE REGION",
+    "REGION I",
+    "REGION II",
+    "REGION III",
+    "REGION IV.A",
+    "REGION IV.B",
+    "REGION V",
+    "REGION VI",
+    "REGION VII",
+    "REGION VIII",
+    "REGION IX",
+    "REGION X",
+    "REGION XI",
+    "REGION XII",
+    "REGION XIII",
+    "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
+  ],
   "regions_fy2025_pre_nir": [
     "NATIONAL CAPITAL REGION",
     "CORDILLERA ADMINISTRATIVE REGION",
@@ -56,6 +77,40 @@
     "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
   ],
   "documents": [
+    {
+      "key": "lbm-87a-fy2024-final",
+      "lbm_number": "87-A",
+      "role": "FY2024 FINAL NTA shares (adjusts the indicative shares of LBM No. 87 dated 2023-06-09 for FY2023 GAA Section 95 factors: Carmona municipality-to-city conversion per RA No. 11938, final boundary-dispute decisions, barangay redistrictings; supersedes LBM 87 for FY2024)",
+      "fiscal_year": 2024,
+      "memo_date": "2023-12-28",
+      "article_url": "https://www.dbm.gov.ph/index.php/the-secretary-2/speeches/2531-local-budget-memorandum-no-87a-2",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2023/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-87-A-DATED-DECEMBER-28-2023.pdf",
+      "file": "dbm-lbm-87a.pdf",
+      "sha256": "99688e53df8db96e4abaa4c0d9e67d748463fb5e8a592fe589f2919c3acc1c0c",
+      "bytes": 1427992,
+      "annex_page": 5,
+      "annex_label_observed": "CY 2024 NTA OF LGUs / NTA P871,375,199,000 (Annex A)",
+      "expected_regions": "regions_fy2024_pre_nir",
+      "channels": ["ocr", "ocr_b"],
+      "text_layer_absent": true,
+      "retrieved_utc": "2026-12-28"
+    },
+    {
+      "key": "lbm-90-fy2025-indicative",
+      "lbm_number": "90",
+      "role": "FY2025 INDICATIVE NTA shares (computed on 2020 POPCEN per Proclamation No. 1179 and 2001 Master List of Land Area; basis for FY2025 budget preparation; adjusted by LBM 90-A)",
+      "fiscal_year": 2025,
+      "memo_date": "2024-06-13",
+      "article_url": "https://www.dbm.gov.ph/index.php/local-budget-memorandum?view=article&id=2826:local-budget-memorandum-no-90&catid=355",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2024/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-90.pdf",
+      "file": "dbm-lbm-90.pdf",
+      "sha256": "4228712761321d138596dfd8b9ed624a210b7258240d68e985f9c76bcb9399a3",
+      "bytes": 10156454,
+      "annex_page": 15,
+      "annex_label_observed": "Annex A CY2025 NTAOF LGUs / NTAP1,034,604,869,000",
+      "expected_regions": "regions_fy2025_pre_nir",
+      "retrieved_utc": "2026-12-28"
+    },
     {
       "key": "lbm-90a-fy2025-final",
       "lbm_number": "90-A",
@@ -122,6 +177,21 @@
     }
   ],
   "memo_control_pins": {
+    "lbm-90-fy2025-indicative": {
+      "page": 3,
+      "section": "2.2.1",
+      "source_table": {
+        "bir": 776559602000,
+        "boc": 258003912000,
+        "other_agencies_btr": 41355000,
+        "total": 1034604869000
+      },
+      "source_basis_observed": "certifications of the BIR, BOC, and BTr on the actual collections of national taxes in FY 2022",
+      "increase_stated_php": 163229670000,
+      "increase_stated_pct": "18.73",
+      "increase_statement_observed": "The FY 2025 NTA level is Php 163,229,670,000 or 18.73% higher than the FY 2024 NTA shares of LGUs.",
+      "provenance": "LBM 90 p.3 embedded text layer (scanner OCR, untrusted in principle), read 2026-12-28; the pinned source table foots exactly (776,559,602,000 + 258,003,912,000 + 41,355,000 = 1,034,604,869,000) and the pinned increase 163,229,670,000 was corroborated EXACTLY by the annex-derived FY2025-final minus FY2024-final grand-total diff (1,034,604,869,000 - 871,375,199,000) computed 2026-12-28 from LBM 90-A and LBM 87-A. The module re-extracts these values from the memo page and fails closed (not_verifiable) if re-extraction disagrees with the pins."
+    },
     "lbm-92-fy2026-indicative": {
       "page": 3,
       "section": "2.2.1",
@@ -136,6 +206,31 @@
       "increase_stated_pct": "15.07",
       "increase_statement_observed": "The FY 2026 NTA level is Php 155,904,803,000 or 15.07% higher than the FY 2025 NTA shares of LGUs.",
       "provenance": "LBM 92 p.3 embedded text layer (scanner OCR, untrusted in principle); the pinned increase 155,904,803,000 was corroborated EXACTLY by the annex-derived FY2026 minus FY2025 grand-total diff (1,190,509,672,000 - 1,034,604,869,000) computed 2026-12-28, and the pinned source table foots exactly. The module re-extracts these values from the page and fails closed (not_verifiable) if re-extraction disagrees with the pins."
+    }
+  },
+  "visual_review_pins": {
+    "lbm-87a-fy2024-final": {
+      "method": "Direct visual read of the 300-dpi pdftoppm render of annex page 5 by the preparing agent, independent of both OCR channels (the document has no embedded text layer). This is an agent visual read, NOT a second human reviewer; it corroborates but does not replace dual-channel extraction. Render command: pdftoppm -f 5 -l 5 -r 300 -png -singlefile dbm-lbm-87a.pdf (page renders landscape 3515x2460 px after rotation).",
+      "reviewed_utc": "2026-12-28",
+      "header_stated_total": "871375199000",
+      "header_raw_observed": "NTA P871,375,199,000",
+      "rows": {
+        "REGION I": {
+          "provinces": "10477223014",
+          "cities": "6587484024",
+          "municipalities": "18585843452",
+          "barangays": "10598042204",
+          "grand_total": "46248592694"
+        },
+        "GRAND TOTAL": {
+          "provinces": "200416295770",
+          "cities": "201503136632",
+          "municipalities": "295180726798",
+          "barangays": "174275039800",
+          "grand_total": "871375199000"
+        }
+      },
+      "provenance": "Pinned 2026-12-28 from the page image before the dual-OCR extraction was run; the importer re-checks every resolved pinned cell against these values and fails closed (verification flag) on any disagreement or withheld cell."
     }
   }
 }

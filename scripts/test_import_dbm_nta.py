@@ -104,7 +104,7 @@ def run_synthetic(doc, manifest, words_text, words_ocr, tmpdir, memo_words=None,
     m.pdfinfo_meta = lambda p: {"producer": "synthetic"}
     m.extract_text_channel_words = lambda p, page: (memo_words if (memo_words is not None and page == 99)
                                                     else words_text)
-    m.extract_ocr_channel_words = lambda p, page, cache: (words_ocr, False)
+    m.extract_ocr_channel_words = lambda p, page, cache, **kw: (words_ocr, False)
     try:
         result, dec = m.process_document(doc, manifest, Path(tmpdir), skip_ocr=False)
     finally:
@@ -359,6 +359,133 @@ class TestSyntheticEndToEnd(unittest.TestCase):
         self.assertIn("memo_pin_disagreement", codes)
 
 
+# ------------------------------------------------- D33: visual pins, channels
+
+class TestVisualPinsAndChannels(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _manifest_with_pins(self, doc, rows_pins, header_pin="36000"):
+        return {
+            "documents": [doc],
+            "visual_review_pins": {doc["key"]: {
+                "method": "synthetic fixture", "reviewed_utc": "2026-01-01",
+                "header_stated_total": header_pin,
+                "rows": rows_pins,
+            }},
+        }
+
+    def test_visual_pin_corroborated(self):
+        doc = make_doc()
+        pins = {
+            "REGION I": {"provinces": "1000", "cities": "2000", "municipalities": "3000",
+                         "barangays": "4000", "grand_total": "10000"},
+            "GRAND TOTAL": {"provinces": "6000", "cities": "8000", "municipalities": "10000",
+                            "barangays": "12000", "grand_total": "36000"},
+        }
+        manifest = self._manifest_with_pins(doc, pins)
+        words = table_words(good_rows())
+        result, _ = run_synthetic(doc, manifest, words, [dict(x) for x in words], self.tmp.name)
+        self.assertTrue(result["visual_review"]["all_corroborated"])
+        codes = [f["code"] for f in result["flags"]]
+        self.assertIn("visual_pin_corroborated", codes)
+        self.assertNotIn("visual_pin_disagreement", codes)
+
+    def test_visual_pin_disagreement_fails_closed(self):
+        doc = make_doc()
+        pins = {"REGION I": {"provinces": "9999"}}  # wrong pin
+        manifest = self._manifest_with_pins(doc, pins)
+        words = table_words(good_rows())
+        result, _ = run_synthetic(doc, manifest, words, [dict(x) for x in words], self.tmp.name)
+        self.assertFalse(result["visual_review"]["all_corroborated"])
+        codes = [f["code"] for f in result["flags"]]
+        self.assertIn("visual_pin_disagreement", codes)
+        severities = {f["code"]: f["severity"] for f in result["flags"]}
+        self.assertEqual(severities["visual_pin_disagreement"], "verification")
+        self.assertEqual(result["status"], "REVIEW")  # verification flag forces REVIEW
+
+    def test_visual_pin_withheld_cell_not_verifiable(self):
+        doc = make_doc()
+        pins = {"REGION I": {"provinces": "1000"}}
+        manifest = self._manifest_with_pins(doc, pins)
+        rows = good_rows()
+        words_text = table_words(rows)
+        # ocr channel conflicts on REGION I provinces -> cell withheld
+        rows_ocr = [list(r) for r in rows]
+        rows_ocr[0] = ("REGION I", ["1,001", "2,000", "3,000", "4,000", "10,000"])
+        words_ocr = table_words([tuple(r) for r in rows_ocr])
+        result, _ = run_synthetic(doc, manifest, words_text, words_ocr, self.tmp.name)
+        self.assertIsNone(cell(result, "REGION I", "provinces")["value"])
+        codes = [f["code"] for f in result["flags"]]
+        self.assertIn("visual_pin_not_verifiable", codes)
+        self.assertFalse(result["visual_review"]["all_corroborated"])
+
+    def test_ocr_only_channel_config(self):
+        doc = make_doc()
+        doc["channels"] = ["ocr", "ocr_b"]
+        manifest = {"documents": [doc]}
+        words = table_words(good_rows())
+        # text channel must never be consulted for this document
+        orig_text = m.extract_text_channel_words
+        orig_ocr = m.extract_ocr_channel_words
+        m.extract_text_channel_words = lambda p, page: (_ for _ in ()).throw(AssertionError("text channel called"))
+        m.extract_ocr_channel_words = lambda p, page, cache, **kw: (words, False)
+        try:
+            dummy = Path(self.tmp.name) / doc["file"]
+            dummy.write_bytes(b"dummy")
+            doc = dict(doc)
+            doc["bytes"] = dummy.stat().st_size
+            doc["sha256"] = m.sha256_file(dummy)
+            manifest = dict(manifest)
+            manifest["regions2"] = REGIONS2
+            orig_info = m.pdfinfo_meta
+            m.pdfinfo_meta = lambda p: {"producer": "synthetic"}
+            try:
+                result, _ = m.process_document(doc, manifest, Path(self.tmp.name), skip_ocr=False)
+            finally:
+                m.pdfinfo_meta = orig_info
+        finally:
+            m.extract_text_channel_words = orig_text
+            m.extract_ocr_channel_words = orig_ocr
+        self.assertEqual(result["channels_configured"], ["ocr", "ocr_b"])
+        codes = [f["code"] for f in result["flags"]]
+        self.assertIn("text_layer_absent", codes)
+        self.assertIn("ocr_dual_render_reduced_independence", codes)
+        # both OCR renderings agree -> dual_channel_agreement provenance
+        self.assertEqual(cell(result, "REGION I", "provinces")["provenance"], "dual_channel_agreement")
+        self.assertEqual(result["identities"]["header_stated_identity"]["status"], "pass")
+
+    def test_unknown_channel_fails(self):
+        doc = make_doc()
+        doc["channels"] = ["bogus"]
+        manifest = {"documents": [doc], "regions2": REGIONS2}
+        words = table_words(good_rows())
+        dummy = Path(self.tmp.name) / doc["file"]
+        dummy.write_bytes(b"dummy")
+        doc = dict(doc)
+        doc["bytes"] = dummy.stat().st_size
+        doc["sha256"] = m.sha256_file(dummy)
+        orig_info, orig_text = m.pdfinfo_meta, m.extract_text_channel_words
+        m.pdfinfo_meta = lambda p: {"producer": "synthetic"}
+        m.extract_text_channel_words = lambda p, page: words
+        try:
+            result, _ = m.process_document(doc, manifest, Path(self.tmp.name), skip_ocr=False)
+        finally:
+            m.pdfinfo_meta, m.extract_text_channel_words = orig_info, orig_text
+        self.assertEqual(result["status"], "FAIL")
+        codes = [f["code"] for f in result["flags"]]
+        self.assertIn("pin_mismatch", codes)
+
+    def test_parse_tsv_dpi_scaling(self):
+        tsv = "level\tpage\tblock\tpar\tline\tword\tleft\ttop\twidth\theight\tconf\ttext\n" \
+              "5\t1\t1\t1\t1\t1\t300\t100\t60\t10\t95\thello\n"
+        w300 = m.parse_tsv(tsv, dpi=300)[0]
+        w600 = m.parse_tsv(tsv, dpi=600)[0]
+        self.assertAlmostEqual(w300["x0"], 72.0)   # 300 * 72/300
+        self.assertAlmostEqual(w600["x0"], 36.0)   # 300 * 72/600
+
+
 # ---------------------------------------------------------------- real mode
 
 @unittest.skipUnless(REAL, "real mode requires RISE_DBM_NTA_REAL=1 + RISE_DBM_NTA_DATA_DIR")
@@ -474,6 +601,79 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(re["total"], "1190509672000")
         self.assertEqual(doc["identities"]["memo:memo_source_table_foots"]["status"], "pass")
         self.assertEqual(doc["identities"]["memo:memo_total_eq_annex_gt"]["status"], "pass")
+
+    # ---- D33: FY2024 final (LBM 87-A, pure image scan) and FY2025 indicative (LBM 90)
+
+    def test_fy2024_final_document(self):
+        d = self.docs["lbm-87a-fy2024-final"]
+        self.assertTrue(d["pin_verified"])
+        self.assertEqual(d["fiscal_year"], 2024)
+        self.assertEqual(d["withheld_cell_count"], 0)
+        for name, iv in d["identities"].items():
+            self.assertEqual(iv["status"], "pass", (name, iv))
+        # pure image scan: OCR-only channels with recorded reduced independence
+        self.assertEqual(d["channels_configured"], ["ocr", "ocr_b"])
+        codes = [f["code"] for f in d["flags"]]
+        self.assertIn("text_layer_absent", codes)
+        self.assertIn("ocr_dual_render_reduced_independence", codes)
+        # every visual-review pin corroborated by the dual-OCR extraction
+        self.assertTrue(d["visual_review"]["all_corroborated"])
+        self.assertEqual(len(d["visual_review"]["comparisons"]), 11)
+        # Region I row (the FY2024 cross-provider input)
+        r1 = {c["column"]: c["value"] for r in d["rows"] if r["region"] == "REGION I" for c in r["cells"]}
+        self.assertEqual(r1["provinces"], "10477223014")
+        self.assertEqual(r1["cities"], "6587484024")
+        self.assertEqual(r1["municipalities"], "18585843452")
+        self.assertEqual(r1["barangays"], "10598042204")
+        self.assertEqual(r1["grand_total"], "46248592694")
+        # header stated total parsed via the peso-as-P rule
+        self.assertEqual(d["header"]["stated_total"], "871375199000")
+        self.assertEqual(d["header"]["parse_rule"], "direct_P")
+
+    def test_fy2025_indicative_document(self):
+        d = self.docs["lbm-90-fy2025-indicative"]
+        self.assertTrue(d["pin_verified"])
+        self.assertEqual(d["withheld_cell_count"], 0)
+        for name, iv in d["identities"].items():
+            self.assertEqual(iv["status"], "pass", (name, iv))
+        # memo control table re-extracted from p.3 and foots exactly
+        re = d["memo_control"]["reextracted"]
+        self.assertEqual(re["bir"], "776559602000")
+        self.assertEqual(re["boc"], "258003912000")
+        self.assertEqual(re["other_agencies_btr"], "41355000")
+        self.assertEqual(re["total"], "1034604869000")
+        self.assertEqual(re["increase_stated_php"], "163229670000")
+        self.assertEqual(re["increase_stated_pct"], "18.73")
+        self.assertEqual(d["identities"]["memo:memo_source_table_foots"]["status"], "pass")
+        self.assertEqual(d["identities"]["memo:memo_total_eq_annex_gt"]["status"], "pass")
+        # FY2025 pool invariance: indicative GT == final GT
+        gt = {c["column"]: c["value"] for r in d["rows"] if r["region"] == "GRAND TOTAL" for c in r["cells"]}
+        self.assertEqual(gt["grand_total"], "1034604869000")
+
+    def test_memo_increase_checks_by_document(self):
+        checks = self.artifact["cross_document"]["memo_stated_increase_checks_by_document"]
+        c90 = checks["lbm-90-fy2025-indicative"]
+        self.assertEqual(c90["status"], "pass")
+        self.assertEqual(c90["computed_annex_diff"], "163229670000")
+        self.assertEqual(c90["baseline_document"], "lbm-87a-fy2024-final")
+        c92 = checks["lbm-92-fy2026-indicative"]
+        self.assertEqual(c92["status"], "pass")
+        self.assertEqual(c92["computed_annex_diff"], "155904803000")
+        self.assertEqual(c92["baseline_document"], "lbm-90a-fy2025-final")
+
+    def test_consecutive_fy_pool_diffs(self):
+        diffs = self.artifact["cross_document"]["consecutive_fy_pool_diffs"]
+        self.assertEqual(diffs["2024_to_2025"]["diff"], "163229670000")
+        self.assertIn("memo_corroborated", diffs["2024_to_2025"])
+        self.assertEqual(diffs["2025_to_2026"]["diff"], "155904803000")
+        self.assertIn("memo_corroborated", diffs["2025_to_2026"])
+
+    def test_region1_row_chain(self):
+        chain = self.artifact["cross_document"]["region1_row_chain"]
+        self.assertEqual(chain["lbm-87a-fy2024-final"]["cells"]["municipalities"]["value"], "18585843452")
+        self.assertEqual(chain["lbm-90-fy2025-indicative"]["fiscal_year"], 2025)
+        self.assertEqual(chain["lbm-90a-fy2025-final"]["cells"]["municipalities"]["value"], "22052682434")
+        self.assertEqual(chain["lbm-92b-fy2026-final"]["cells"]["grand_total"]["value"], "62401927410")
 
     def test_no_signatory_names_in_artifact(self):
         text = json.dumps(self.artifact).upper()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.2.0 — DBM Local Budget Memorandum NTA Annex A importer (D30).
+"""import_dbm_nta.py v0.3.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, extended D33).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -8,6 +8,18 @@ scanner's own OCR and is UNTRUSTWORTHY — peso-sign/leading-one artifacts
 ('NTAP1,034,...', 'NTA PI,190,...', 'NTA Pl.190,...') and separator artifacts
 ('11.266.846,178', '239,045,960.732') were observed across all four documents.
 Ground truth is the page image.
+
+D33 EXTENSION (v0.3.0): the chain now includes LBM No. 87-A (FY2024 FINAL NTA
+shares, 2023-12-28), a PURE IMAGE SCAN with no embedded text layer. Per-document
+channel configuration ("channels" in the manifest) selects the two independent
+renderings: ["text","ocr"] (default; embedded scanner-OCR layer + fresh 300-dpi
+tesseract) or ["ocr","ocr_b"] (pure-image scans; two fresh tesseract renderings
+at 300 dpi psm 3 and 400 dpi psm 6 — same engine, REDUCED independence, recorded
+on the artifact; identities and visual-review pins arbitrate, conflicts are
+withheld). Manifest "visual_review_pins" carry an independent direct visual read
+of the page render (agent read, not a second human reviewer); every pinned cell
+is re-checked against the resolved extraction and any disagreement or withheld
+cell fails closed with a verification flag.
 
 EXTRACTION — two independent renderings of the page image, position-aware:
   text channel: pdftotext -bbox word boxes from the embedded (scanner OCR) layer
@@ -68,10 +80,21 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.2.0"
+GENERATOR = "import_dbm_nta.py v0.3.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300
+
+# OCR rendering channels: name -> (dpi, tesseract psm, cache filename template).
+# "ocr"   = fresh 300-dpi render, psm 3 (automatic page segmentation)
+# "ocr_b" = fresh 400-dpi render, psm 6 (single uniform block) — a different
+#           rasterization AND segmentation of the same page image; used as the
+#           second channel for pure-image scans that have no text layer.
+OCR_CHANNELS = {
+    "ocr": (300, "3", "ocr-cache-{key}.tsv"),
+    "ocr_b": (400, "6", "ocr-b-cache-{key}.tsv"),
+}
+DEFAULT_CHANNELS = ["text", "ocr"]
 
 # flag severities: 'verification' forces REVIEW; 'informational' does not
 FLAG_SEVERITY = {
@@ -98,9 +121,14 @@ FLAG_SEVERITY = {
     "memo_pin_disagreement": "verification",
     "memo_reextraction_failed": "verification",
     "cross_doc_grand_total_differs": "verification",
+    "visual_pin_disagreement": "verification",
+    "visual_pin_not_verifiable": "verification",
     "separators_missing": "informational",
     "memo_pin_corroborated": "informational",
     "ocr_cache_used": "informational",
+    "visual_pin_corroborated": "informational",
+    "text_layer_absent": "informational",
+    "ocr_dual_render_reduced_independence": "informational",
 }
 
 NUMERICISH = re.compile(r"^[\d.,]+$")
@@ -223,26 +251,29 @@ def extract_text_channel_words(pdf_path, page):
     return words
 
 
-def extract_ocr_channel_words(pdf_path, page, cache_path):
-    """Fresh 300-dpi tesseract OCR word boxes (TSV). Cached for iteration."""
+def extract_ocr_channel_words(pdf_path, page, cache_path, dpi=OCR_DPI, psm="3"):
+    """Fresh tesseract OCR word boxes (TSV) at the given rasterization/segmentation.
+
+    Cached for iteration. dpi and psm define the rendering, so two channels with
+    different (dpi, psm) are independent renderings of the same page image."""
     if cache_path.exists():
-        words = parse_tsv(cache_path.read_text())
+        words = parse_tsv(cache_path.read_text(), dpi=dpi)
         return words, True
     with subprocess.Popen(["pdftoppm", "-f", str(page), "-l", str(page),
-                           "-r", str(OCR_DPI), "-png", "-singlefile",
+                           "-r", str(dpi), "-png", "-singlefile",
                            str(pdf_path), str(cache_path.with_suffix(""))],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as p:
         p.wait()
         if p.returncode != 0:
             raise RuntimeError("pdftoppm failed")
     png_path = cache_path.with_suffix(".png")
-    tsv = run(["tesseract", str(png_path), "stdout", "--psm", "3", "tsv"])
+    tsv = run(["tesseract", str(png_path), "stdout", "--psm", str(psm), "tsv"])
     cache_path.write_text(tsv)
     png_path.unlink(missing_ok=True)
-    return parse_tsv(tsv), False
+    return parse_tsv(tsv, dpi=dpi), False
 
 
-def parse_tsv(tsv_text):
+def parse_tsv(tsv_text, dpi=OCR_DPI):
     words = []
     for line in tsv_text.splitlines():
         parts = line.split("\t")
@@ -253,8 +284,8 @@ def parse_tsv(tsv_text):
             continue
         left, top, width, height = (float(parts[6]), float(parts[7]),
                                     float(parts[8]), float(parts[9]))
-        # normalize to PDF-point scale (72 dpi) so both channels share geometry
-        scale = 72.0 / OCR_DPI
+        # normalize to PDF-point scale (72 dpi) so all channels share geometry
+        scale = 72.0 / dpi
         words.append({
             "x0": left * scale, "y0": top * scale,
             "x1": (left + width) * scale, "y1": (top + height) * scale,
@@ -641,6 +672,67 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
     return out
 
 
+# ----------------------------------------------------------- visual pins
+
+def verify_visual_pins(doc_key, manifest, dec_rows, header_stated):
+    """Re-check resolved cells against the manifest's independent visual-review
+    pins (a direct visual read of the page render, independent of all OCR
+    channels). Fail closed: any disagreement or withheld pinned cell raises a
+    verification flag; full agreement is recorded as corroborated. Returns
+    (out_dict, flags)."""
+    pins = manifest.get("visual_review_pins", {}).get(doc_key)
+    if not pins:
+        return {"checked": False}, []
+    flags = []
+    comparisons = []
+    all_ok = True
+    for row_name, row_pins in pins.get("rows", {}).items():
+        cells = dec_rows.get(row_name)
+        for ci, col in enumerate(COLUMNS):
+            pinned = row_pins.get(col)
+            if pinned is None:
+                continue
+            resolved = cells[ci]["value"] if cells else None
+            if resolved is None:
+                status = "not_verifiable"
+                flags.append(flag("visual_pin_not_verifiable",
+                                  f"{row_name}.{col}: cell withheld; visual pin {pinned} cannot be corroborated"))
+                all_ok = False
+            elif resolved != Decimal(pinned):
+                status = "disagreement"
+                flags.append(flag("visual_pin_disagreement",
+                                  f"{row_name}.{col}: resolved {resolved} != visual pin {pinned}"))
+                all_ok = False
+            else:
+                status = "corroborated"
+            comparisons.append({"row": row_name, "column": col, "pinned": str(pinned),
+                                "resolved": (str(resolved) if resolved is not None else None),
+                                "status": status})
+    hp = pins.get("header_stated_total")
+    if hp is not None:
+        if header_stated is None:
+            comparisons.append({"row": "HEADER", "column": "stated_total", "pinned": str(hp),
+                                "resolved": None, "status": "not_verifiable"})
+            flags.append(flag("visual_pin_not_verifiable",
+                              f"header stated total withheld; visual pin {hp} cannot be corroborated"))
+            all_ok = False
+        elif header_stated != Decimal(hp):
+            comparisons.append({"row": "HEADER", "column": "stated_total", "pinned": str(hp),
+                                "resolved": str(header_stated), "status": "disagreement"})
+            flags.append(flag("visual_pin_disagreement",
+                              f"header stated {header_stated} != visual pin {hp}"))
+            all_ok = False
+        else:
+            comparisons.append({"row": "HEADER", "column": "stated_total", "pinned": str(hp),
+                                "resolved": str(header_stated), "status": "corroborated"})
+    if all_ok:
+        flags.append(flag("visual_pin_corroborated",
+                          f"all {len(comparisons)} pinned cells match the independent visual read of the page render"))
+    out = {"checked": True, "method": pins.get("method"), "reviewed_utc": pins.get("reviewed_utc"),
+           "all_corroborated": all_ok, "comparisons": comparisons}
+    return out, flags
+
+
 # ------------------------------------------------------------------ driver
 
 def sha256_file(path):
@@ -681,19 +773,39 @@ def process_document(doc, manifest, data_dir, skip_ocr):
     expected_regions = manifest[doc["expected_regions"]]
     page = doc["annex_page"]
 
-    text_words = extract_text_channel_words(pdf_path, page)
-    text_table = assemble_channel_table(text_words, expected_regions)
-    ocr_table = None
-    if not skip_ocr:
-        cache = data_dir / f"ocr-cache-{key}.tsv"
-        ocr_words, cached = extract_ocr_channel_words(pdf_path, page, cache)
-        if cached:
-            result["flags"].append(flag("ocr_cache_used", str(cache.name)))
-        ocr_table = assemble_channel_table(ocr_words, expected_regions)
-
-    channels = {"text": text_table}
-    if ocr_table is not None:
-        channels["ocr"] = ocr_table
+    # per-document channel configuration (D33): default ["text","ocr"];
+    # pure-image scans configure ["ocr","ocr_b"] (two tesseract renderings).
+    channel_names = list(doc.get("channels") or DEFAULT_CHANNELS)
+    channels = {}
+    for cname in channel_names:
+        if cname == "text":
+            words = extract_text_channel_words(pdf_path, page)
+            channels["text"] = assemble_channel_table(words, expected_regions)
+        elif cname in OCR_CHANNELS:
+            if skip_ocr:
+                continue
+            dpi, psm, cache_tmpl = OCR_CHANNELS[cname]
+            cache = data_dir / cache_tmpl.format(key=key)
+            words, cached = extract_ocr_channel_words(pdf_path, page, cache, dpi=dpi, psm=psm)
+            if cached:
+                result["flags"].append(flag("ocr_cache_used", str(cache.name)))
+            channels[cname] = assemble_channel_table(words, expected_regions)
+        else:
+            result["flags"].append(flag("pin_mismatch", f"unknown channel {cname!r} configured for {key}"))
+            result["status"] = "FAIL"
+            return result, None
+    if not channels:
+        result["flags"].append(flag("pin_mismatch", f"no channels available for {key} (skip_ocr with OCR-only config)"))
+        result["status"] = "FAIL"
+        return result, None
+    if "text" not in channels:
+        result["flags"].append(flag("text_layer_absent",
+                                    "no embedded text layer channel configured/available (pure image scan); extraction relies on OCR renderings only"))
+        ocr_only = [c for c in channels if c in OCR_CHANNELS]
+        if len(ocr_only) >= 2:
+            result["flags"].append(flag("ocr_dual_render_reduced_independence",
+                                        f"channels {ocr_only} are both tesseract renderings (same engine, different dpi/psm); independence reduced vs text-layer+OCR — see source_characterization.channel_independence_note"))
+    result["channels_configured"] = channel_names
     for cname, table in channels.items():
         for f in table["flags"]:
             result["flags"].append(flag(f["code"], f"[{cname}] {f['detail']}"))
@@ -715,25 +827,24 @@ def process_document(doc, manifest, data_dir, skip_ocr):
             header_parsed[cname] = attempts[0]
     header_stated, header_rule, header_raw, header_codes = None, None, None, []
     header_conflict = False
-    if len(header_parsed) == 2:
-        a, b = header_parsed["text"], header_parsed["ocr"]
-        if a["value"] is not None and b["value"] is not None:
-            if a["value"] != b["value"]:
-                header_conflict = True
-                result["flags"].append(flag("header_channel_conflict",
-                                            f"text {a['value']} vs ocr {b['value']} (raw: {a['raw']!r} / {b['raw']!r})"))
-            else:
-                header_stated, header_rule, header_raw = a["value"], a["rule"], a["raw"]
-                header_codes = sorted(set(a["codes"]) | set(b["codes"]))
-        elif a["value"] is not None or b["value"] is not None:
-            pick = a if a["value"] is not None else b
-            header_stated, header_rule, header_raw, header_codes = pick["value"], pick["rule"], pick["raw"], pick["codes"]
-            result["flags"].append(flag("single_channel_cell", "header stated total resolved from one channel only"))
-    elif len(header_parsed) == 1:
-        only = next(iter(header_parsed.values()))
-        if only["value"] is not None:
-            header_stated, header_rule, header_raw, header_codes = only["value"], only["rule"], only["raw"], only["codes"]
-            result["flags"].append(flag("single_channel_cell", "header stated total from one channel only"))
+    resolved_headers = [(c, a) for c, a in header_parsed.items() if a["value"] is not None]
+    if len(resolved_headers) >= 2:
+        values = {a["value"] for _, a in resolved_headers}
+        if len(values) == 1:
+            first_c, first = resolved_headers[0]
+            header_stated, header_rule, header_raw = first["value"], first["rule"], first["raw"]
+            codes = set()
+            for _, a in resolved_headers:
+                codes.update(a["codes"])
+            header_codes = sorted(codes)
+        else:
+            header_conflict = True
+            detail = "; ".join(f"{c} {a['value']} (raw {a['raw']!r})" for c, a in resolved_headers)
+            result["flags"].append(flag("header_channel_conflict", detail))
+    elif len(resolved_headers) == 1:
+        c, pick = resolved_headers[0]
+        header_stated, header_rule, header_raw, header_codes = pick["value"], pick["rule"], pick["raw"], pick["codes"]
+        result["flags"].append(flag("single_channel_cell", f"header stated total resolved from one channel only ({c})"))
     if header_stated is None and not header_conflict:
         result["flags"].append(flag("header_unparsed",
                                     f"no channel parsed a stated total; text header lines: {channels['text']['header_lines'][:4]}"))
@@ -805,6 +916,15 @@ def process_document(doc, manifest, data_dir, skip_ocr):
     idents = compute_identities(dec_rows, expected_regions, header_stated)
     result["identities"] = idents
     result["rows"] = [{"region": n, **rows_by_name[n]} for n in all_names if n in rows_by_name]
+
+    # independent visual-review pins (D33): re-check resolved cells against the
+    # manifest's direct visual read of the page render; fail closed on any
+    # disagreement or withheld pinned cell
+    visual_out, visual_flags = verify_visual_pins(key, manifest, dec_rows, header_stated)
+    if visual_out.get("checked"):
+        result["visual_review"] = visual_out
+        for f in visual_flags:
+            result["flags"].append(f)
 
     # memo control (pinned docs only)
     memo_out = None
@@ -916,26 +1036,108 @@ def main():
                 chain[k] = {"fiscal_year": d["fiscal_year"], "role": d["role"],
                             "region1_cities": cell["value"], "provenance": cell["provenance"]}
     cross["region1_cities_chain"] = chain
-    # memo increase vs annex diff (FY2026 final/indicative GT minus FY2025 GT)
-    fy2025_keys = [d["key"] for d in manifest["documents"] if d["fiscal_year"] == 2025 and d["key"] in dec_by_doc]
-    if fy2025_keys and gt_rows:
-        k25 = fy2025_keys[0]
-        rows25 = dec_by_doc[k25]
-        if rows25 and GRAND_TOTAL in rows25 and rows25[GRAND_TOTAL][4]["value"] is not None:
-            gt25 = rows25[GRAND_TOTAL][4]["value"]
-            for k, vals in gt_rows.items():
-                diff = vals[4] - gt25
-                cross.setdefault("fy2026_minus_fy2025_pool_diff", {})[k] = str(diff)
-            # compare with memo pin if present
-            for k, pin in manifest.get("memo_control_pins", {}).items():
-                if k in gt_rows:
-                    computed = gt_rows[k][4] - gt25
-                    stated = Decimal(pin["increase_stated_php"])
-                    cross["memo_stated_increase_check"] = {
-                        "computed_annex_diff": str(computed),
-                        "memo_stated": str(stated),
-                        "status": "pass" if computed == stated else "fail",
-                    }
+    # Region I full-row chain (all five columns; regional aggregates only)
+    row_chain = {}
+    for d in manifest["documents"]:
+        k = d["key"]
+        if k not in artifact["documents"]:
+            continue
+        for row in artifact["documents"][k].get("rows", []):
+            if row["region"] == "REGION I":
+                row_chain[k] = {"fiscal_year": d["fiscal_year"], "role": d["role"],
+                                "cells": {c["column"]: {"value": c["value"], "provenance": c["provenance"]}
+                                          for c in row["cells"]}}
+    cross["region1_row_chain"] = row_chain
+    # consecutive-fiscal-year GRAND TOTAL pool diffs (observation). For each
+    # fiscal year the LAST document in manifest order with a resolved GT overall
+    # cell is taken as that year's final shares; diffs between consecutive years
+    # are recorded exactly. No memo-stated increase pin exists for these pairs
+    # (memo_control_pins covers only the pairs it names), so these are
+    # observations, never silent passes.
+    gt_by_fy = {}
+    for d in manifest["documents"]:
+        k = d["key"]
+        rows = dec_by_doc.get(k)
+        if rows and GRAND_TOTAL in rows and rows[GRAND_TOTAL][4]["value"] is not None:
+            gt_by_fy[d["fiscal_year"]] = (k, rows[GRAND_TOTAL][4]["value"])
+    pool_diffs = {}
+    fys = sorted(gt_by_fy)
+    memo_increases = {str(pin.get("increase_stated_php")): k
+                      for k, pin in manifest.get("memo_control_pins", {}).items()
+                      if pin.get("increase_stated_php") is not None}
+    for y1, y2 in zip(fys, fys[1:]):
+        k1, v1 = gt_by_fy[y1]
+        k2, v2 = gt_by_fy[y2]
+        diff = v2 - v1
+        entry = {
+            "status": "observation",
+            "from_document": k1, "to_document": k2,
+            "gt_overall_from": str(v1), "gt_overall_to": str(v2),
+            "diff": str(diff),
+        }
+        if str(diff) in memo_increases:
+            entry["memo_corroborated"] = (f"diff equals the memo-stated increase pinned under "
+                                          f"{memo_increases[str(diff)]} (see memo_stated_increase_check)")
+        else:
+            entry["note"] = ("annex-derived grand-total pool diff between consecutive fiscal years' "
+                             "final shares; no memo-stated increase pin declared for this pair")
+        pool_diffs[f"{y1}_to_{y2}"] = entry
+    if pool_diffs:
+        cross["consecutive_fy_pool_diffs"] = pool_diffs
+    # final-per-FY grand totals: the LAST document in manifest order per fiscal
+    # year with a resolved GT overall cell is that year's FINAL shares document
+    final_gt_by_fy = {}
+    for d in manifest["documents"]:
+        k = d["key"]
+        rows = dec_by_doc.get(k)
+        if rows and GRAND_TOTAL in rows and rows[GRAND_TOTAL][4]["value"] is not None:
+            final_gt_by_fy[d["fiscal_year"]] = (k, rows[GRAND_TOTAL][4]["value"])
+    # FY2026 documents minus FY2025 final GT (backward-compatible key)
+    if 2025 in final_gt_by_fy and gt_rows:
+        k25, gt25 = final_gt_by_fy[2025]
+        for k, vals in gt_rows.items():
+            diff = vals[4] - gt25
+            cross.setdefault("fy2026_minus_fy2025_pool_diff", {})[k] = str(diff)
+    # generalized memo-stated increase checks (D33): for every memo_control_pin
+    # carrying an increase statement, computed = pin document's annex GT overall
+    # minus the PREVIOUS fiscal year's final GT overall. Fail closed: an
+    # unresolved side is not_verifiable, never a silent pass.
+    increase_checks = {}
+    for k, pin in manifest.get("memo_control_pins", {}).items():
+        if pin.get("increase_stated_php") is None:
+            continue
+        doc = next((d for d in manifest["documents"] if d["key"] == k), None)
+        if doc is None:
+            continue
+        fy = doc["fiscal_year"]
+        rows = dec_by_doc.get(k)
+        gt_k = rows[GRAND_TOTAL][4]["value"] if (rows and GRAND_TOTAL in rows) else None
+        prev = final_gt_by_fy.get(fy - 1)
+        entry = {"pin_document": k, "fiscal_year": fy,
+                 "memo_stated": str(pin["increase_stated_php"])}
+        if gt_k is None:
+            entry["status"] = "not_verifiable"
+            entry["detail"] = "pin document annex GT overall unresolved"
+        elif prev is None:
+            entry["status"] = "not_verifiable"
+            entry["detail"] = f"no resolved final GT overall for FY{fy - 1}"
+        else:
+            kprev, gt_prev = prev
+            computed = gt_k - gt_prev
+            entry.update({"baseline_document": kprev, "baseline_fiscal_year": fy - 1,
+                          "computed_annex_diff": str(computed),
+                          "status": "pass" if computed == Decimal(pin["increase_stated_php"]) else "fail"})
+        increase_checks[k] = entry
+    if increase_checks:
+        cross["memo_stated_increase_checks_by_document"] = increase_checks
+        # backward-compatible singular key: the FY2026 pin entry
+        for k, entry in increase_checks.items():
+            if entry.get("fiscal_year") == 2026 and "computed_annex_diff" in entry:
+                cross["memo_stated_increase_check"] = {
+                    "computed_annex_diff": entry["computed_annex_diff"],
+                    "memo_stated": entry["memo_stated"],
+                    "status": entry["status"],
+                }
     artifact["cross_document"] = cross
 
     order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
