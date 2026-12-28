@@ -1,0 +1,21 @@
+{
+  "manifest_version": 1,
+  "description": "Reviewed pin for the mPhilGEPS shape-test extract (D29). SEPARATE from scripts/philgeps-source-manifest.json on purpose: the PhilGEPS raw verifier requires the pilot artifact's provenance.sources to equal that manifest EXACTLY, so mPhilGEPS pins must not be added there. The pilot importer (v0.6.8) does not load mPhilGEPS sources; cross-system merge rules do not exist yet, so no mPhilGEPS source may join the pilot config until they do. Source discovered via the PhilGEPS Open Data page (https://philgeps.gov.ph/CmsHomePages/open-data), whose dataset anchors carry data-year/data-system/data-quarter attributes (89 public Drive downloads, 2000-2026, split PhilGEPS 1.5 / mPhilGEPS; mPhilGEPS coverage observed 2022-2026).",
+  "sources": [
+    {
+      "key": "mphilgeps-2026-q3",
+      "period": "2026-Q3",
+      "system": "mPhilGEPS",
+      "file": "mphilgeps-2026-q3.csv",
+      "id": "1JGkYe9wX1Vd426v0TO_5HBnVsNwRYFpl",
+      "url": "https://drive.google.com/uc?export=download&id=1JGkYe9wX1Vd426v0TO_5HBnVsNwRYFpl",
+      "download_url": "https://drive.usercontent.google.com/download?id=1JGkYe9wX1Vd426v0TO_5HBnVsNwRYFpl&export=download&confirm=t",
+      "server_filename": "DATASETS_MPHILGEPS_2026_JULY-SEPT.csv",
+      "sha256": "d67815f0e30e969c6b47db40369ffb4755d2701a721fa66130ab67e4457c7dcc",
+      "bytes": 59876320,
+      "schema": "mphilgeps-schema-v1-positional",
+      "retrieved_utc": "2026-12-28",
+      "rows_total_observed": 81801
+    }
+  ]
+}

@@ -296,3 +296,29 @@ Executed attacks all FAIL the verifier: forged total (contradicted by
 re-derivation), signatory-name injection, `resolution_effect` flip. Full
 evidence: `docs/decisions.md` D27–D28. Requires poppler-utils + tesseract;
 raw snapshots and OCR text are never committed (`.gitignore` enforced).
+
+## import_mphilgeps.py — mPhilGEPS shape-test adapter prototype (D29)
+
+Proves the versioned canonical model accepts the mPhilGEPS schema (a
+contrasting same-provider shape: 45 columns, duplicated 'Item/Lot Name'
+header, different status vocabulary, 'DD-Mon-YYYY' dates) WITHOUT modifying
+the gated PhilGEPS 1.5 importer. Pins live in the separate
+`scripts/mphilgeps-source-manifest.json` (the PhilGEPS raw verifier requires
+the pilot manifest to match exactly). The adapter pins the exact 45-column
+header signature, maps positionally (disambiguating the duplicate column),
+validates an mPhilGEPS-specific status vocabulary per row (raw preserved, no
+cross-system mapping), and keeps the pilot's exact-match scopes.
+
+```bash
+python scripts/import_mphilgeps.py --data-dir /tmp --out /tmp/mphil-report.json
+python scripts/test_import_mphilgeps.py -v                                  # synthetic
+RISE_MPHILGEPS_REAL=1 RISE_MPHILGEPS_DATA_DIR=/tmp \
+  python scripts/test_import_mphilgeps.py -v                                 # real mode
+```
+
+Genuine 2026 Q3 extract: 81,801 rows validated, city_lgu 0 (exact PE match —
+extract-local observation), location 31 (PhilRice Batac Branch, DepEd
+Division of Batac City, MMSU). The pilot importer fails closed on this file
+with a precise missing-columns error. Production integration (dispatch +
+version bump + cross-system dedup rules) is a follow-up slice; the prototype
+deliberately does not join the pilot config. Evidence: `docs/decisions.md` D29.
