@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.3.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, extended D33).
+"""import_dbm_nta.py v0.5.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, D33, D35).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -20,6 +20,27 @@ withheld). Manifest "visual_review_pins" carry an independent direct visual read
 of the page render (agent read, not a second human reviewer); every pinned cell
 is re-checked against the resolved extraction and any disagreement or withheld
 cell fails closed with a verification flag.
+
+D35 EXTENSION (v0.4.0/v0.5.0): LBM No. 87 (FY2024 INDICATIVE, 2023-06-09) joins the
+chain, completing indicative→final pairs for all three fiscal years. Memo pins
+generalized: a pin may declare "total_prose_regex" when the memo states the pool
+total in prose instead of a table TOTAL row (LBM 87 p.3), and the increase
+statement's percentage accepts comma-decimal OCR artifacts ('6,23%' for the
+image-verified '6.23%') with explicit normalization. When no prior-FY document
+exists, the cross-document increase check records the implied prior-FY pool
+total as a LABELED DERIVED OBSERVATION (never an official total).
+
+v0.5.0 FAIL-CLOSED HARDENING (D35): an identity FAIL proves at least one
+resolved value is wrong. Single-channel cells inside the failing rows/columns
+are now WITHHELD (null, never zero; raw channel reads preserved on the cell),
+identities are recomputed, and the original failure is preserved
+(identities_before_withholding + identity_failed_original flag) — so no wrong
+value is ever presented as resolved data. Dual-channel-corroborated cells stay
+resolved; if the failure implicates only those, the document keeps FAIL
+(document-level conflict). Observed on LBM 87 p.14: fresh OCR inserted a
+leading 1 into REGION VIII cities (18,708,595,528 for the image-verified
+8,708,595,528 — the scan carries a stray mark before the digit); the row and
+column identities failed by exactly 10^10 and the suspect cell is now withheld.
 
 EXTRACTION — two independent renderings of the page image, position-aware:
   text channel: pdftotext -bbox word boxes from the embedded (scanner OCR) layer
@@ -80,7 +101,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.3.0"
+GENERATOR = "import_dbm_nta.py v0.5.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300
@@ -123,6 +144,9 @@ FLAG_SEVERITY = {
     "cross_doc_grand_total_differs": "verification",
     "visual_pin_disagreement": "verification",
     "visual_pin_not_verifiable": "verification",
+    "identity_failed_cell_withheld": "verification",
+    "identity_failed_original": "verification",
+    "identity_attribution_recorded": "informational",
     "separators_missing": "informational",
     "memo_pin_corroborated": "informational",
     "ocr_cache_used": "informational",
@@ -501,6 +525,129 @@ def assemble_channel_table(words, expected_regions):
     }
 
 
+# ------------------------------------------------- identity-failure hardening
+
+def find_identity_failures(dec_rows, expected_regions):
+    """Recompute row/column/grand diffs programmatically. Returns
+    (row_diffs, col_diffs, grand_diff): {name: diff} / {col_index: diff} /
+    diff-or-None, where diff = computed_sum - stated_cell (positive means the
+    computed sum EXCEEDS the stated cell). Rows/columns with withheld cells are
+    skipped (not_verifiable, not fail)."""
+    row_diffs = {}
+    for n in expected_regions:
+        if n not in dec_rows:
+            continue
+        vals = [c["value"] for c in dec_rows[n]]
+        if any(v is None for v in vals):
+            continue
+        d = sum(vals[:4]) - vals[4]
+        if d != 0:
+            row_diffs[n] = d
+    gt = dec_rows.get(GRAND_TOTAL)
+    col_diffs = {}
+    grand_diff = None
+    if gt and all(c["value"] is not None for c in gt):
+        gd = sum(c["value"] for c in gt[:4]) - gt[4]["value"]
+        if gd != 0:
+            grand_diff = gd
+        for ci in range(5):
+            vals = [dec_rows[n][ci]["value"] for n in expected_regions if n in dec_rows]
+            if len(vals) == len(expected_regions) and all(v is not None for v in vals):
+                d = sum(vals) - gt[ci]["value"]
+                if d != 0:
+                    col_diffs[ci] = d
+    return row_diffs, col_diffs, grand_diff
+
+
+def withhold_identity_suspects(result, rows_by_name, dec_rows, expected_regions, idents, header_stated):
+    """D35 fail-closed hardening with diff-attribution. An identity FAIL proves
+    at least one resolved value is wrong. Candidate suspects are SINGLE-channel
+    resolved cells inside the failing rows/columns (dual-channel-corroborated
+    cells stay resolved — if the failure implicates only those, the document
+    keeps FAIL as a document-level conflict). Attribution: a candidate is the
+    culprit iff adjusting it by the implicated diff (all implicated diffs must
+    agree on one delta, and the adjusted value must stay positive) makes ALL
+    identities foot. Exactly one culprit -> withhold only it; several ->
+    withhold all attributed; none -> conservative fallback withholds all
+    candidates. Withheld cells are null, never zero; raw channel reads stay on
+    the cell; the original failure is preserved (identities_before_withholding
+    + identity_failed_original flag) so no wrong value is presented as resolved
+    data and the finding remains visible for adjudication."""
+    row_diffs, col_diffs, grand_diff = find_identity_failures(dec_rows, expected_regions)
+    if not (row_diffs or col_diffs or grand_diff is not None):
+        return idents
+    result["identities_before_withholding"] = idents
+    result["flags"].append(flag("identity_failed_original",
+                                f"row failures: { {k: str(v) for k, v in row_diffs.items()} }; "
+                                f"column failures: { {COLUMNS[k]: str(v) for k, v in col_diffs.items()} }; "
+                                f"grand row diff: {grand_diff}"))
+    candidates = set()
+    for n in row_diffs:
+        if n not in rows_by_name:
+            continue
+        for ci in range(5):
+            cell = rows_by_name[n]["cells"][ci]
+            if cell["value"] is not None and str(cell["provenance"]).startswith("single_channel"):
+                candidates.add((n, ci))
+    for ci in col_diffs:
+        for n in list(expected_regions) + [GRAND_TOTAL]:
+            if n not in rows_by_name:
+                continue
+            cell = rows_by_name[n]["cells"][ci]
+            if cell["value"] is not None and str(cell["provenance"]).startswith("single_channel"):
+                candidates.add((n, ci))
+    if grand_diff is not None and GRAND_TOTAL in rows_by_name:
+        for ci in range(5):
+            cell = rows_by_name[GRAND_TOTAL]["cells"][ci]
+            if cell["value"] is not None and str(cell["provenance"]).startswith("single_channel"):
+                candidates.add((GRAND_TOTAL, ci))
+    attributed = []
+    for (n, ci) in sorted(candidates):
+        deltas = set()
+        if n in row_diffs:
+            deltas.add(row_diffs[n])
+        if ci in col_diffs:
+            deltas.add(col_diffs[ci])
+        if n == GRAND_TOTAL and grand_diff is not None:
+            deltas.add(grand_diff)
+        if len(deltas) != 1:
+            continue  # implicated diffs disagree -> cannot attribute cleanly
+        delta = next(iter(deltas))
+        v = dec_rows[n][ci]["value"]
+        v2 = v - delta
+        if v2 <= 0:
+            continue  # implausible adjustment
+        saved = dec_rows[n][ci]["value"]
+        dec_rows[n][ci]["value"] = v2
+        r2, c2, g2 = find_identity_failures(dec_rows, expected_regions)
+        dec_rows[n][ci]["value"] = saved
+        if not (r2 or c2 or g2 is not None):
+            attributed.append((n, ci, delta, v2))
+    if len(attributed) == 1:
+        n, ci, delta, v2 = attributed[0]
+        suspects = {(n, ci)}
+        result["flags"].append(flag("identity_attribution_recorded",
+                                    f"{n}.{COLUMNS[ci]}: diff-attribution identifies this single-channel cell as the "
+                                    f"culprit (adjusting by {delta} makes all identities foot; implied value {v2} — "
+                                    f"DERIVED ARITHMETIC, not an official value; image reads are pinned separately)"))
+    elif len(attributed) > 1:
+        suspects = {(n, ci) for n, ci, _, _ in attributed}
+    else:
+        suspects = candidates  # no clean attribution -> conservative fallback
+    for n, ci in sorted(suspects):
+        cell = rows_by_name[n]["cells"][ci]
+        raw = cell["raw_by_channel"]
+        cell["value"] = None
+        cell["codes"] = sorted(set(cell["codes"]) | {"identity_failed_cell_withheld"})
+        dec_rows[n][ci]["value"] = None
+        result["flags"].append(flag("identity_failed_cell_withheld",
+                                    f"{n}.{COLUMNS[ci]}: single-channel resolved value withheld after identity "
+                                    f"failure; raw channel reads preserved for adjudication: {raw}"))
+    if suspects:
+        return compute_identities(dec_rows, expected_regions, header_stated)
+    return idents
+
+
 # ------------------------------------------------------------- identities
 
 def identity(status, detail, diff=None):
@@ -594,7 +741,15 @@ MEMO_LINE_RX = {
     "other_agencies_btr": re.compile(r"^Other agencies.*?\s+([\d.,]+)\s*$"),
     "total": re.compile(r"^TOTAL\s+([\d.,]+)\s*$"),
 }
-INCREASE_RX = re.compile(r"NTA level is Php\s*([\d.,]+)\s*or\s*([\d.]+)%\s*higher")
+INCREASE_RX = re.compile(r"NTA level is Php\s*([\d.,]+)\s*or\s*([\d.,]+)%\s*higher")
+
+
+def norm_pct(raw):
+    """Normalize a captured percentage string: scanner OCR sometimes renders
+    the decimal period as a comma ('6,23%' for '6.23%' — observed on LBM 87
+    p.3; the page image shows the period). Comma-decimal is normalized, never
+    silently dropped."""
+    return raw.replace(",", ".")
 
 
 def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
@@ -610,12 +765,25 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
         return out
     lines = [" ".join(w["text"] for w in sorted(r, key=xcenter)) for r in cluster_rows(words)]
     found = {}
+    prose_total_rx = re.compile(pin["total_prose_regex"]) if pin.get("total_prose_regex") else None
     for line in lines:
         for key, rx in MEMO_LINE_RX.items():
+            if key == "total" and prose_total_rx is not None:
+                continue  # total is declared to come from prose, not a table row
             m = rx.match(line.strip())
             if m:
                 val, status, codes = parse_number(m.group(1))
                 found[key] = {"raw": m.group(1), "value": val, "status": status}
+    if prose_total_rx is not None:
+        # some memos state the pool total in prose rather than as a table TOTAL
+        # row (observed on LBM 87 p.3: '... shall be Php 871,375,199,000');
+        # the pin declares the exact prose pattern, re-extraction stays strict
+        for line in lines:
+            m = prose_total_rx.search(line.strip())
+            if m:
+                val, status, codes = parse_number(m.group(1))
+                found["total"] = {"raw": m.group(1), "value": val, "status": status, "source": "prose"}
+                break
     out["reextracted"] = {k: (str(v["value"]) if v["value"] is not None else None) for k, v in found.items()}
     pins = pin["source_table"]
     problems = []
@@ -643,7 +811,7 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
         if m:
             v1, s1, _ = parse_number(m.group(1))
             inc_php = v1
-            inc_pct = m.group(2)
+            inc_pct = norm_pct(m.group(2))
             break
     if inc_php is None:
         out["identities"]["memo_increase_statement"] = identity("not_verifiable", "increase statement not re-extracted")
@@ -914,6 +1082,9 @@ def process_document(doc, manifest, data_dir, skip_ocr):
     dec_rows = {n: [{"value": (Decimal(c["value"]) if c["value"] is not None else None)} for c in r["cells"]]
                 for n, r in rows_by_name.items()}
     idents = compute_identities(dec_rows, expected_regions, header_stated)
+    # D35 fail-closed hardening: withhold suspect single-channel cells inside
+    # identity-failing rows/columns, recompute, preserve the original failure
+    idents = withhold_identity_suspects(result, rows_by_name, dec_rows, expected_regions, idents, header_stated)
     result["identities"] = idents
     result["rows"] = [{"region": n, **rows_by_name[n]} for n in all_names if n in rows_by_name]
 
@@ -1121,6 +1292,13 @@ def main():
         elif prev is None:
             entry["status"] = "not_verifiable"
             entry["detail"] = f"no resolved final GT overall for FY{fy - 1}"
+            # derived observation (labeled): the memo-stated increase implies a
+            # prior-FY pool total; a future FY{fy-1} document can be checked
+            # against it. Never presented as an official total of that year.
+            entry["implied_prior_fy_gt_overall"] = str(gt_k - Decimal(pin["increase_stated_php"]))
+            entry["implied_note"] = (f"derived observation: pin document GT overall minus the memo-stated increase; "
+                                     f"a future FY{fy - 1} document can be checked against this value — "
+                                     f"not an official FY{fy - 1} total")
         else:
             kprev, gt_prev = prev
             computed = gt_k - gt_prev

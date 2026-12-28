@@ -1,6 +1,6 @@
 {
   "artifact": "dbm-nta-regional-shares",
-  "generator": "import_dbm_nta.py v0.3.0",
+  "generator": "import_dbm_nta.py v0.5.0",
   "scope_note": "Posted DBM LBM Annex A tables carry region x LGU-level AGGREGATES only; per-LGU shares are NOT published in these documents (open item D30). No cross-LGU comparison is made or implied. Values are observations from scanner-product PDFs extracted via dual-channel position-aware OCR with strict parsing and identity arbiters; withheld cells are null, never zero.",
   "source_characterization": {
     "producer": "Kodak Capture Pro Software",
@@ -20,6 +20,1530 @@
     "channel_independence_note": "For documents with an embedded text layer, the two channels are independent in kind (scanner's own OCR layer vs fresh tesseract render). For pure-image scans (LBM 87-A) both channels are tesseract renderings at different DPI/PSM \u2014 same engine, reduced independence; this is recorded on the document artifact and mitigated by identity arbiters plus visual-review pins, never by silent normalization."
   },
   "documents": {
+    "lbm-87-fy2024-indicative": {
+      "key": "lbm-87-fy2024-indicative",
+      "lbm_number": "87",
+      "role": "FY2024 INDICATIVE NTA shares (computed on 2020 POPCEN per Proclamation No. 1179 and the 2001 LMB Master List of Land Area; basis for FY2024 budget preparation; adjusted by LBM 87-A)",
+      "fiscal_year": 2024,
+      "memo_date": "2023-06-09",
+      "source": {
+        "article_url": "https://www.dbm.gov.ph/index.php?view=article&id=1360:local-budget-memorandum-no-87&catid=85",
+        "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2023/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-87-DATED-JUNE-9-2023.pdf",
+        "file": "dbm-lbm-87.pdf",
+        "sha256_pin": "7a33c872d22c3d34e671fbfc9b0b45e11c56a84ad799e0f290638f60832812c1",
+        "bytes_pin": 1976219,
+        "annex_page": 14,
+        "retrieved_utc": "2026-12-28",
+        "sha256_observed": "7a33c872d22c3d34e671fbfc9b0b45e11c56a84ad799e0f290638f60832812c1",
+        "bytes_observed": 1976219
+      },
+      "flags": [
+        {
+          "code": "ocr_cache_used",
+          "severity": "informational",
+          "detail": "ocr-cache-lbm-87-fy2024-indicative.tsv"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 2: observed name 'REGION |' assigned positionally to 'REGION I'"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 3: observed name 'REGION I}' assigned positionally to 'REGION II'"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 4: observed name 'REGION Il' assigned positionally to 'REGION III'"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 11: observed name 'REGICN IX' assigned positionally to 'REGION IX'"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 14: observed name 'REGION Xl' assigned positionally to 'REGION XII'"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 15: observed name 'REGION XIlI' assigned positionally to 'REGION XIII'"
+        },
+        {
+          "code": "row_name_positional_inferred",
+          "severity": "verification",
+          "detail": "[ocr] row 16: observed name 'BANGSAMORQ AUTONOMOUS REGION IN MUSLIM MINDANAO' assigned positionally to 'BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO'"
+        },
+        {
+          "code": "single_channel_cell",
+          "severity": "verification",
+          "detail": "header stated total resolved from one channel only (ocr)"
+        },
+        {
+          "code": "identity_failed_original",
+          "severity": "verification",
+          "detail": "row failures: {'REGION VIII': '10000000000'}; column failures: {'cities': '10000000000'}; grand row diff: None"
+        },
+        {
+          "code": "identity_attribution_recorded",
+          "severity": "informational",
+          "detail": "REGION VIII.cities: diff-attribution identifies this single-channel cell as the culprit (adjusting by 10000000000 makes all identities foot; implied value 8708595528 \u2014 DERIVED ARITHMETIC, not an official value; image reads are pinned separately)"
+        },
+        {
+          "code": "identity_failed_cell_withheld",
+          "severity": "verification",
+          "detail": "REGION VIII.cities: single-channel resolved value withheld after identity failure; raw channel reads preserved for adjudication: {'ocr': '18,708,595,528', 'text': None}"
+        },
+        {
+          "code": "visual_pin_not_verifiable",
+          "severity": "verification",
+          "detail": "REGION IV.A.municipalities: cell withheld; visual pin 29426729028 cannot be corroborated"
+        },
+        {
+          "code": "visual_pin_not_verifiable",
+          "severity": "verification",
+          "detail": "REGION VII.grand_total: cell withheld; visual pin 61579886761 cannot be corroborated"
+        },
+        {
+          "code": "visual_pin_not_verifiable",
+          "severity": "verification",
+          "detail": "REGION VIII.cities: cell withheld; visual pin 8708595528 cannot be corroborated"
+        }
+      ],
+      "status": "REVIEW",
+      "pin_verified": true,
+      "pdf_metadata": {
+        "producer": "Kodak Capture Pro Software",
+        "creator": "Kodak Capture Pro Software",
+        "creation_date": "Tue Jun 13 11:32:41 2023 PST",
+        "pages": "43",
+        "page_size": "595.8 x 851.7 pts"
+      },
+      "channels_configured": [
+        "text",
+        "ocr"
+      ],
+      "header": {
+        "raw_line": "NTA P871,375,199,000",
+        "stated_total": "871375199000",
+        "parse_rule": "direct_P"
+      },
+      "identities_before_withholding": {
+        "rows_present": {
+          "status": "pass",
+          "detail": "all 17 region rows present",
+          "diff": null
+        },
+        "row_identities": {
+          "status": "fail",
+          "detail": "1 rows do not foot: [('REGION VIII', Decimal('10000000000'))]",
+          "diff": null
+        },
+        "column_identities": {
+          "status": "fail",
+          "detail": "columns do not foot: [('cities', Decimal('10000000000'))]",
+          "diff": null
+        },
+        "grand_row_identity": {
+          "status": "pass",
+          "detail": "GRAND TOTAL row foots exactly",
+          "diff": null
+        },
+        "header_stated_identity": {
+          "status": "pass",
+          "detail": "header stated 871,375,199,000 == GRAND TOTAL overall",
+          "diff": null
+        }
+      },
+      "identities": {
+        "rows_present": {
+          "status": "pass",
+          "detail": "all 17 region rows present",
+          "diff": null
+        },
+        "row_identities": {
+          "status": "not_verifiable",
+          "detail": "14 rows foot; 3 not verifiable (withheld cells): ['REGION IV.A', 'REGION VII', 'REGION VIII']",
+          "diff": null
+        },
+        "column_identities": {
+          "status": "not_verifiable",
+          "detail": "2 columns foot; not verifiable: ['cities', 'municipalities', 'grand_total']",
+          "diff": null
+        },
+        "grand_row_identity": {
+          "status": "pass",
+          "detail": "GRAND TOTAL row foots exactly",
+          "diff": null
+        },
+        "header_stated_identity": {
+          "status": "pass",
+          "detail": "header stated 871,375,199,000 == GRAND TOTAL overall",
+          "diff": null
+        },
+        "memo:memo_source_table_foots": {
+          "status": "pass",
+          "detail": "BIR+BOC+Other == TOTAL (memo p.3)",
+          "diff": null
+        },
+        "memo:memo_total_eq_annex_gt": {
+          "status": "pass",
+          "detail": "memo TOTAL == annex GRAND TOTAL overall",
+          "diff": null
+        }
+      },
+      "rows": [
+        {
+          "region": "NATIONAL CAPITAL REGION",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "682344994",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "682,344,994",
+                "ocr": "682,344,994"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "36307933179",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "36,307,933,179",
+                "ocr": "36,307,933,179"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "202437883",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "202,437,883",
+                "ocr": "202,437,883"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "15353502587",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "15,353,502,587",
+                "ocr": "15,353,502,587"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "52546218643",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "52,546,218,643",
+                "ocr": "52,546,218,643"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "NATIONAL CAPITAL REGION",
+            "ocr": "NATIONAL CAPITAL REGION"
+          }
+        },
+        {
+          "region": "CORDILLERA ADMINISTRATIVE REGION",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "8290015001",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "8,290,015,001",
+                "ocr": "8,290,015,001"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "2740644864",
+              "provenance": "single_channel_ocr",
+              "raw_by_channel": {
+                "ocr": "2,740,644,864",
+                "text": "2,740.644,864"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "municipalities",
+              "value": "11351238525",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "11,351,238,525",
+                "ocr": "11,351,238,525"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "3708181412",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "3,708,181,412",
+                "ocr": "3,708,181,412"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "26090079802",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "26,090,079,802",
+                "ocr": "26,090,079,802"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "CORDILLERA ADMINISTRATIVE REGION",
+            "ocr": "CORDILLERA ADMINISTRATIVE REGION"
+          }
+        },
+        {
+          "region": "REGION I",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "10477223014",
+              "provenance": "single_channel_ocr",
+              "raw_by_channel": {
+                "ocr": "10,477,223,014",
+                "text": "10,477.223,014"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "cities",
+              "value": "6605378429",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "6,605,378,429",
+                "ocr": "6,605,378,429"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "18583288958",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "18,583,288,958",
+                "ocr": "18,583,288,958"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "10591751894",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "10,591,751,894",
+                "ocr": "10,591,751,894"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "46257642295",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "46,257,642,295",
+                "ocr": "46,257,642,295"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION I",
+            "ocr": "REGION |"
+          }
+        },
+        {
+          "region": "REGION II",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "11806923548",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "11,806,923,548",
+                "ocr": "11,806,923,548"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "6406971059",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "6,406,971,059",
+                "ocr": "6,406,971,059"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "18482929855",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "18,482,929,855",
+                "ocr": "18,482,929,855"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "7432718739",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "7,432,718,739",
+                "ocr": "7,432,718,739"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "44129543201",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "44,129,543,201",
+                "ocr": "44,129,543,201"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION II",
+            "ocr": "REGION I}"
+          }
+        },
+        {
+          "region": "REGION III",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "21329219209",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "21,329,219,209",
+                "ocr": "21,329,219,209"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "16307263435",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "16,307,263,435",
+                "ocr": "16,307,263,435"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "30186471073",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "30,186,471,073",
+                "ocr": "30,186,471,073"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "17008803260",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "17,008,803,260",
+                "ocr": "17,008,803,260"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "84831756977",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "84,831,756,977",
+                "ocr": "84,831,756,977"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION III",
+            "ocr": "REGION Il"
+          }
+        },
+        {
+          "region": "REGION IV.A",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "24363426888",
+              "provenance": "single_channel_ocr",
+              "raw_by_channel": {
+                "ocr": "24,363,426,888",
+                "text": "24,363,426.888"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "cities",
+              "value": "27145072068",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "27,145,072,068",
+                "ocr": "27,145,072,068"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": null,
+              "provenance": null,
+              "raw_by_channel": {
+                "text": "29,426,729,028",
+                "ocr": "29,426,723,028"
+              },
+              "codes": [
+                "channel_conflict_cell_withheld"
+              ]
+            },
+            {
+              "column": "barangays",
+              "value": "22163935498",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "22,163,935,498",
+                "ocr": "22,163,935,498"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "103099163482",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "103,099,163,482",
+                "ocr": "103,099,163,482"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION IV.A",
+            "ocr": "REGION IV.A"
+          }
+        },
+        {
+          "region": "REGION IV.B",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "10664209038",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "10,664,209,038",
+                "ocr": "10,664,209,038"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "5055708624",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "5,055,708,624",
+                "ocr": "5,055,708,624"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "16591289655",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "16,591,289,655",
+                "ocr": "16,591,289,655"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "5543561353",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "5,543,561,353",
+                "ocr": "5,543,561,353"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "37854768670",
+              "provenance": "single_channel_text",
+              "raw_by_channel": {
+                "text": "37,854,768,670",
+                "ocr": "37.854,768,670"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION IV.B",
+            "ocr": "REGION IV.B"
+          }
+        },
+        {
+          "region": "REGION V",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "13337854688",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "13,337,854,688",
+                "ocr": "13,337,854,688"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "6336193574",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "6,336,193,574",
+                "ocr": "6,336,193,574"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "21017015380",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "21,017,015,380",
+                "ocr": "21,017,015,380"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "11671317740",
+              "provenance": "single_channel_ocr",
+              "raw_by_channel": {
+                "ocr": "11,671,317,740",
+                "text": "11.671.317.740"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "grand_total",
+              "value": "52362381382",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "52,362,381,382",
+                "ocr": "52,362,381,382"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION V",
+            "ocr": "REGION V"
+          }
+        },
+        {
+          "region": "REGION VI",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "14909204163",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "14,909,204,163",
+                "ocr": "14,909,204,163"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "17694601825",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "17,694,601,825",
+                "ocr": "17,694,601,825"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "21548725143",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "21,548,725,143",
+                "ocr": "21,548,725,143"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "14432329626",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "14,432,329,626",
+                "ocr": "14,432,329,626"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "68584860757",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "68,584,860,757",
+                "ocr": "68,584,860,757"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION VI",
+            "ocr": "REGION VI"
+          }
+        },
+        {
+          "region": "REGION VII",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "12190252712",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "12,190,252,712",
+                "ocr": "12,190,252,712"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "17133011804",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "17,133,011,804",
+                "ocr": "17,133,011,804"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "19491991628",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "19,491,991,628",
+                "ocr": "19,491,991,628"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "12764630617",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "12,764,630,617",
+                "ocr": "12,764,630,617"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": null,
+              "provenance": null,
+              "raw_by_channel": {
+                "text": "61,579,886,761",
+                "ocr": "61,679,886,761"
+              },
+              "codes": [
+                "channel_conflict_cell_withheld"
+              ]
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION VII",
+            "ocr": "REGION VII"
+          }
+        },
+        {
+          "region": "REGION VIII",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "11875511596",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "11,875,511,596",
+                "ocr": "11,875,511,596"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": null,
+              "provenance": "single_channel_ocr",
+              "raw_by_channel": {
+                "ocr": "18,708,595,528",
+                "text": null
+              },
+              "codes": [
+                "cell_missing_in_channel",
+                "identity_failed_cell_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "municipalities",
+              "value": "19789036596",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "19,789,036,596",
+                "ocr": "19,789,036,596"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "11798360741",
+              "provenance": "single_channel_ocr",
+              "raw_by_channel": {
+                "ocr": "11,798,360,741",
+                "text": "11.798.360.741"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "grand_total",
+              "value": "52171504461",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "52,171,504,461",
+                "ocr": "52,171,504,461"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION VIII",
+            "ocr": "REGION VIII"
+          }
+        },
+        {
+          "region": "REGION IX",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "7454017354",
+              "provenance": "single_channel_text",
+              "raw_by_channel": {
+                "text": "7,454,017,354",
+                "ocr": "7.454,017,354"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "cities",
+              "value": "8539452361",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "8,539,452,361",
+                "ocr": "8,539,452,361"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "12263172118",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "12,263,172,118",
+                "ocr": "12,263,172,118"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "6911954823",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "6,911,954,823",
+                "ocr": "6,911,954,823"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "35168596656",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "35,168,596,656",
+                "ocr": "35,168,596,656"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION IX",
+            "ocr": "REGICN IX"
+          }
+        },
+        {
+          "region": "REGION X",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "10574519531",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "10,574,519,531",
+                "ocr": "10,574,519,531"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "12608897172",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "12,608,897,172",
+                "ocr": "12,608,897,172"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "15176970250",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "15,176,970,250",
+                "ocr": "15,176,970,250"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "8195860387",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "8,195,860,387",
+                "ocr": "8,195,860,387"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "46556247340",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "46,556,247,340",
+                "ocr": "46,556,247,340"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION X",
+            "ocr": "REGION X"
+          }
+        },
+        {
+          "region": "REGION XI",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "9855176131",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "9,855,176,131",
+                "ocr": "9,855,176,131"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "13445514888",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "13,445,514,888",
+                "ocr": "13,445,514,888"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "11896130423",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "11,896,130,423",
+                "ocr": "11,896,130,423"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "6904421888",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "6,904,421,888",
+                "ocr": "6,904,421,888"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "42101243330",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "42,101,243,330",
+                "ocr": "42,101,243,330"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION XI",
+            "ocr": "REGION XI"
+          }
+        },
+        {
+          "region": "REGION XII",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "10354335887",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "10,354,335,887",
+                "ocr": "10,354,335,887"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "5604433545",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "5,604,433,545",
+                "ocr": "5,604,433,545"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "15288746938",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "15,288,746,938",
+                "ocr": "15,288,746,938"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "5960685260",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "5,960,685,260",
+                "ocr": "5,960,685,260"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "37208201630",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "37,208,201,630",
+                "ocr": "37,208,201,630"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION XII",
+            "ocr": "REGION Xl"
+          }
+        },
+        {
+          "region": "REGION XIII",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "9071792617",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "9,071,792,617",
+                "ocr": "9,071,792,617"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "7477904206",
+              "provenance": "single_channel_text",
+              "raw_by_channel": {
+                "text": "7,477,904,206",
+                "ocr": "7.477,904,206"
+              },
+              "codes": [
+                "separator_artifact_withheld",
+                "single_channel_cell"
+              ]
+            },
+            {
+              "column": "municipalities",
+              "value": "12369011722",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "12,369,011,722",
+                "ocr": "12,369,011,722"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "4883540820",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "4,883,540,820",
+                "ocr": "4,883,540,820"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "33802249365",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "33,802,249,365",
+                "ocr": "33,802,249,365"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "REGION XIII",
+            "ocr": "REGION XIlI"
+          }
+        },
+        {
+          "region": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "13180269399",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "13,180,269,399",
+                "ocr": "13,180,269,399"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "3099186678",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "3,099,186,678",
+                "ocr": "3,099,186,678"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "21801915016",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "21,801,915,016",
+                "ocr": "21,801,915,016"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "8949483155",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "8,949,483,155",
+                "ocr": "8,949,483,155"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "47030854248",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "47,030,854,248",
+                "ocr": "47,030,854,248"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO",
+            "ocr": "BANGSAMORQ AUTONOMOUS REGION IN MUSLIM MINDANAO"
+          }
+        },
+        {
+          "region": "GRAND TOTAL",
+          "cells": [
+            {
+              "column": "provinces",
+              "value": "200416295770",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "200,416,295,770",
+                "ocr": "200,416,295,770"
+              },
+              "codes": []
+            },
+            {
+              "column": "cities",
+              "value": "201216763239",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "201,216,763,239",
+                "ocr": "201,216,763,239"
+              },
+              "codes": []
+            },
+            {
+              "column": "municipalities",
+              "value": "295467100191",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "295,467,100,191",
+                "ocr": "295,467,100,191"
+              },
+              "codes": []
+            },
+            {
+              "column": "barangays",
+              "value": "174275039800",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "174,275,039,800",
+                "ocr": "174,275,039,800"
+              },
+              "codes": []
+            },
+            {
+              "column": "grand_total",
+              "value": "871375199000",
+              "provenance": "dual_channel_agreement",
+              "raw_by_channel": {
+                "text": "871,375,199,000",
+                "ocr": "871,375,199,000"
+              },
+              "codes": []
+            }
+          ],
+          "present_in": [
+            "ocr",
+            "text"
+          ],
+          "name_observed": {
+            "text": "GRAND TOTAL",
+            "ocr": "GRAND TOTAL"
+          }
+        }
+      ],
+      "visual_review": {
+        "checked": true,
+        "method": "Direct visual read of the 300-dpi pdftoppm render of annex page 14 by the preparing agent, independent of both OCR channels. This is an agent visual read, NOT a second human reviewer; it corroborates but does not replace dual-channel extraction and never auto-resolves a withheld or conflicting cell. Render command: pdftoppm -f 14 -l 14 -r 300 -png -singlefile dbm-lbm-87.pdf (page renders landscape 3543x2484 px after rotation).",
+        "reviewed_utc": "2026-12-28",
+        "all_corroborated": false,
+        "comparisons": [
+          {
+            "row": "REGION I",
+            "column": "provinces",
+            "pinned": "10477223014",
+            "resolved": "10477223014",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION I",
+            "column": "cities",
+            "pinned": "6605378429",
+            "resolved": "6605378429",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION I",
+            "column": "municipalities",
+            "pinned": "18583288958",
+            "resolved": "18583288958",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION I",
+            "column": "barangays",
+            "pinned": "10591751894",
+            "resolved": "10591751894",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION I",
+            "column": "grand_total",
+            "pinned": "46257642295",
+            "resolved": "46257642295",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION IV.A",
+            "column": "provinces",
+            "pinned": "24363426888",
+            "resolved": "24363426888",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION IV.A",
+            "column": "cities",
+            "pinned": "27145072068",
+            "resolved": "27145072068",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION IV.A",
+            "column": "municipalities",
+            "pinned": "29426729028",
+            "resolved": null,
+            "status": "not_verifiable"
+          },
+          {
+            "row": "REGION IV.A",
+            "column": "barangays",
+            "pinned": "22163935498",
+            "resolved": "22163935498",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION IV.A",
+            "column": "grand_total",
+            "pinned": "103099163482",
+            "resolved": "103099163482",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VII",
+            "column": "provinces",
+            "pinned": "12190252712",
+            "resolved": "12190252712",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VII",
+            "column": "cities",
+            "pinned": "17133011804",
+            "resolved": "17133011804",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VII",
+            "column": "municipalities",
+            "pinned": "19491991628",
+            "resolved": "19491991628",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VII",
+            "column": "barangays",
+            "pinned": "12764630617",
+            "resolved": "12764630617",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VII",
+            "column": "grand_total",
+            "pinned": "61579886761",
+            "resolved": null,
+            "status": "not_verifiable"
+          },
+          {
+            "row": "REGION VIII",
+            "column": "provinces",
+            "pinned": "11875511596",
+            "resolved": "11875511596",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VIII",
+            "column": "cities",
+            "pinned": "8708595528",
+            "resolved": null,
+            "status": "not_verifiable"
+          },
+          {
+            "row": "REGION VIII",
+            "column": "municipalities",
+            "pinned": "19789036596",
+            "resolved": "19789036596",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VIII",
+            "column": "barangays",
+            "pinned": "11798360741",
+            "resolved": "11798360741",
+            "status": "corroborated"
+          },
+          {
+            "row": "REGION VIII",
+            "column": "grand_total",
+            "pinned": "52171504461",
+            "resolved": "52171504461",
+            "status": "corroborated"
+          },
+          {
+            "row": "HEADER",
+            "column": "stated_total",
+            "pinned": "871375199000",
+            "resolved": "871375199000",
+            "status": "corroborated"
+          }
+        ]
+      },
+      "memo_control": {
+        "identities": {
+          "memo_source_table_foots": {
+            "status": "pass",
+            "detail": "BIR+BOC+Other == TOTAL (memo p.3)",
+            "diff": null
+          },
+          "memo_total_eq_annex_gt": {
+            "status": "pass",
+            "detail": "memo TOTAL == annex GRAND TOTAL overall",
+            "diff": null
+          }
+        },
+        "flags": [],
+        "reextracted": {
+          "bir": "687998360000",
+          "boc": "183357236000",
+          "other_agencies_btr": "19603000",
+          "total": "871375199000",
+          "increase_stated_php": "51106271000",
+          "increase_stated_pct": "6.23"
+        }
+      },
+      "withheld_cell_count": 3
+    },
     "lbm-87a-fy2024-final": {
       "key": "lbm-87a-fy2024-final",
       "lbm_number": "87-A",
@@ -1436,6 +2960,11 @@
         "bytes_observed": 10156454
       },
       "flags": [
+        {
+          "code": "ocr_cache_used",
+          "severity": "informational",
+          "detail": "ocr-cache-lbm-90-fy2025-indicative.tsv"
+        },
         {
           "code": "row_name_positional_inferred",
           "severity": "verification",
@@ -8043,6 +9572,12 @@
       }
     },
     "region1_cities_chain": {
+      "lbm-87-fy2024-indicative": {
+        "fiscal_year": 2024,
+        "role": "FY2024 INDICATIVE NTA shares (computed on 2020 POPCEN per Proclamation No. 1179 and the 2001 LMB Master List of Land Area; basis for FY2024 budget preparation; adjusted by LBM 87-A)",
+        "region1_cities": "6605378429",
+        "provenance": "dual_channel_agreement"
+      },
       "lbm-87a-fy2024-final": {
         "fiscal_year": 2024,
         "role": "FY2024 FINAL NTA shares (adjusts the indicative shares of LBM No. 87 dated 2023-06-09 for FY2023 GAA Section 95 factors: Carmona municipality-to-city conversion per RA No. 11938, final boundary-dispute decisions, barangay redistrictings; supersedes LBM 87 for FY2024)",
@@ -8081,6 +9616,32 @@
       }
     },
     "region1_row_chain": {
+      "lbm-87-fy2024-indicative": {
+        "fiscal_year": 2024,
+        "role": "FY2024 INDICATIVE NTA shares (computed on 2020 POPCEN per Proclamation No. 1179 and the 2001 LMB Master List of Land Area; basis for FY2024 budget preparation; adjusted by LBM 87-A)",
+        "cells": {
+          "provinces": {
+            "value": "10477223014",
+            "provenance": "single_channel_ocr"
+          },
+          "cities": {
+            "value": "6605378429",
+            "provenance": "dual_channel_agreement"
+          },
+          "municipalities": {
+            "value": "18583288958",
+            "provenance": "dual_channel_agreement"
+          },
+          "barangays": {
+            "value": "10591751894",
+            "provenance": "dual_channel_agreement"
+          },
+          "grand_total": {
+            "value": "46257642295",
+            "provenance": "dual_channel_agreement"
+          }
+        }
+      },
       "lbm-87a-fy2024-final": {
         "fiscal_year": 2024,
         "role": "FY2024 FINAL NTA shares (adjusts the indicative shares of LBM No. 87 dated 2023-06-09 for FY2023 GAA Section 95 factors: Carmona municipality-to-city conversion per RA No. 11938, final boundary-dispute decisions, barangay redistrictings; supersedes LBM 87 for FY2024)",
@@ -8264,6 +9825,15 @@
       "lbm-92b-fy2026-final": "155904803000"
     },
     "memo_stated_increase_checks_by_document": {
+      "lbm-87-fy2024-indicative": {
+        "pin_document": "lbm-87-fy2024-indicative",
+        "fiscal_year": 2024,
+        "memo_stated": "51106271000",
+        "status": "not_verifiable",
+        "detail": "no resolved final GT overall for FY2023",
+        "implied_prior_fy_gt_overall": "820268928000",
+        "implied_note": "derived observation: pin document GT overall minus the memo-stated increase; a future FY2023 document can be checked against this value \u2014 not an official FY2023 total"
+      },
       "lbm-90-fy2025-indicative": {
         "pin_document": "lbm-90-fy2025-indicative",
         "fiscal_year": 2025,

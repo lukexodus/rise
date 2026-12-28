@@ -55,7 +55,7 @@ rise/
 
 ## Docs & data pipeline (added 2026-12-27)
 
-- `docs/decisions.md` — locked product decisions (D1–D34) and repo state
+- `docs/decisions.md` — locked product decisions (D1–D35) and repo state
 - `docs/data-sources.md` — hands-on recon of PH data sources, with reconciliation verified directly against DBM's own published annex PDFs
 - `docs/adr/0001-stack.md` — stack proposal (pending ratification + external second opinion)
 - `docs/interview-questions.md` — informal interview guide for Batac OJT contacts & citizens
@@ -64,7 +64,7 @@ rise/
 - `scripts/import_philgeps.py` (v0.6.8, gated) + `scripts/verify_philgeps_independent.py` + `scripts/verify_philgeps_raw.py` — PhilGEPS v18 pilot slice with independent release gate (D26); artifact status FAIL/withheld intentionally
 - `scripts/import_batac_portal.py` + `scripts/verify_batac_portal_independent.py` — Batac procurement-portal thin slice over signed NOA/NTP/PO PDFs, OCR-primary with fail-closed withholding (D27–D28)
 - `scripts/import_mphilgeps.py` — mPhilGEPS shape-test adapter prototype (D29); production integration is a follow-up slice
-- `scripts/import_dbm_nta.py` (v0.3.0) — DBM LBM NTA Annex A chain (87-A → 90 → 90-A → 92 → 92A → 92B, FY2024–FY2026): dual-channel position-aware extraction from scanner-product PDFs (incl. pure-image scans via dual OCR renderings) with identity arbiters and visual-review pins (D30, D33); regional aggregates only — per-LGU shares are not published in the posted documents; pool invariance indicative→final verified in all three fiscal years
+- `scripts/import_dbm_nta.py` (v0.5.0) — DBM LBM NTA Annex A chain (87 → 87-A → 90 → 90-A → 92 → 92A → 92B, FY2024–FY2026, indicative→final pairs complete): dual-channel position-aware extraction from scanner-product PDFs (incl. pure-image scans via dual OCR renderings) with identity arbiters, visual-review pins, and identity-failure hardening with diff-attribution (suspect single-channel cells withheld, never displayed wrong) (D30, D33, D35); regional aggregates only — per-LGU shares are not published in the posted documents; pool invariance indicative→final verified in all three fiscal years
 - `scripts/import_blgf_sre.py` (v0.2.0) — BLGF By-LGU SRE slice (D31, D33): stdlib-only xlsx parsing, Batac scope row with 18-identity verification, cross-year continuity, multi-year cross-provider reconciliation of BLGF Region I NTA actuals vs pinned DBM shares under a declared grain rule (FY2025 exact at all grains; **FY2024 municipalities material mismatch −₱5,857,153.54 surfaced FAIL-closed**, artifact status FAIL intentionally), and a YoY per-LGU NTA growth outlier scan naming the review target (Gregorio Del Pilar, Ilocos Sur)
 - `scripts/verify_lgu_batac_independent.py` + `scripts/test_verify_lgu_attacks.py` — independent re-derivation verifier for the Batac own-funds artifact (D32): 70 gated checks, signature-block hygiene, three adversarial attacks that all fail
 - `/budget` route — displays the real, reconciled figures with a reconciliation badge

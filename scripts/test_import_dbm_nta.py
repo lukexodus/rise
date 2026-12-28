@@ -486,6 +486,128 @@ class TestVisualPinsAndChannels(unittest.TestCase):
         self.assertAlmostEqual(w600["x0"], 36.0)   # 300 * 72/600
 
 
+# ------------------------------------------- D35: identity-failure hardening
+
+class TestIdentityHardening(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_doc(self, words_text, words_ocr, **kw):
+        return run_synthetic(make_doc(), {}, words_text, words_ocr, self.tmp.name, **kw)
+
+    def _leading_one_fixture(self):
+        """Mimics the real LBM 87 p.14 REGION VIII cities case: the text channel
+        cannot parse the cell (stray-mark artifact) and fresh OCR inserts a
+        leading 1. REGION I cities: text '&apos;2,000' (unparseable), ocr '12,000'."""
+        rows_t = [list(r) for r in good_rows()]
+        rows_t[0][1][1] = "&apos;2,000"          # text channel: unparseable token
+        words_t = table_words([(n, c) for n, c in rows_t])
+        rows_o = [list(r) for r in good_rows()]
+        rows_o[0][1][1] = "12,000"               # ocr channel: leading-1 insertion
+        words_o = table_words([(n, c) for n, c in rows_o])
+        return words_t, words_o
+
+    def test_single_channel_culprit_withheld_with_attribution(self):
+        words_t, words_o = self._leading_one_fixture()
+        result, _ = self.run_doc(words_t, words_o)
+        c = cell(result, "REGION I", "cities")
+        # the wrong single-channel value is NOT presented as resolved data
+        self.assertIsNone(c["value"])
+        self.assertIn("identity_failed_cell_withheld", c["codes"])
+        self.assertEqual(c["raw_by_channel"].get("ocr"), "12,000")
+        codes = [f["code"] for f in result["flags"]]
+        self.assertIn("identity_failed_original", codes)
+        self.assertIn("identity_attribution_recorded", codes)
+        self.assertIn("identity_failed_cell_withheld", codes)
+        # original failure preserved
+        before = result["identities_before_withholding"]
+        self.assertEqual(before["row_identities"]["status"], "fail")
+        self.assertEqual(before["column_identities"]["status"], "fail")
+        # recomputed identities are not_verifiable, never a silent pass
+        self.assertEqual(result["identities"]["row_identities"]["status"], "not_verifiable")
+        self.assertEqual(result["identities"]["column_identities"]["status"], "not_verifiable")
+        self.assertEqual(result["status"], "REVIEW")
+        # unimplicated cells stay resolved
+        self.assertEqual(cell(result, "REGION II", "cities")["value"], "6000")
+        self.assertEqual(cell(result, "REGION I", "provinces")["value"], "1000")
+
+    def test_dual_channel_failure_keeps_fail_no_withholding(self):
+        rows = [list(r) for r in good_rows()]
+        rows[2][1][4] = "36,001"  # GT overall wrong in BOTH channels
+        words = table_words([(n, c) for n, c in rows], header="NTAP36,001")
+        result, _ = self.run_doc(words, [dict(x) for x in words])
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(result["identities"]["grand_row_identity"]["status"], "fail")
+        codes = [f["code"] for f in result["flags"]]
+        self.assertNotIn("identity_failed_cell_withheld", codes)
+        # dual-channel-corroborated cells are never nulled by the hardening
+        self.assertEqual(cell(result, "GRAND TOTAL", "grand_total")["value"], "36001")
+
+    def test_ambiguous_attribution_conservative_fallback(self):
+        """Two independent single-channel errors: no single adjustment fixes all
+        identities -> no clean attribution -> conservative fallback withholds all
+        candidate single-channel cells in the failing scopes."""
+        rows_t = [list(r) for r in good_rows()]
+        rows_t[0][1][1] = "&apos;2,000"   # REGION I cities unparseable in text
+        rows_t[1][1][2] = "&apos;7,000"   # REGION II municipalities unparseable in text
+        words_t = table_words([(n, c) for n, c in rows_t])
+        rows_o = [list(r) for r in good_rows()]
+        rows_o[0][1][1] = "12,000"        # +10,000 error
+        rows_o[1][1][2] = "12,000"       # +5,000 error
+        words_o = table_words([(n, c) for n, c in rows_o])
+        result, _ = self.run_doc(words_t, words_o)
+        codes = [f["code"] for f in result["flags"]]
+        self.assertNotIn("identity_attribution_recorded", codes)
+        self.assertIsNone(cell(result, "REGION I", "cities")["value"])
+        self.assertIsNone(cell(result, "REGION II", "municipalities")["value"])
+        self.assertEqual(result["status"], "REVIEW")
+
+    def test_prose_total_pin_reextracted(self):
+        """A memo that states the pool total in prose (no table TOTAL row) is
+        pinned via total_prose_regex and re-extracted strictly."""
+        memo_words = [
+            w("BIR", 100.0, 100.0), w("30,000", 300.0, 100.0),
+            w("BOC", 100.0, 120.0), w("5,000", 300.0, 120.0),
+            w("Other", 100.0, 140.0), w("agencies", 160.0, 140.0), w("(as", 220.0, 140.0),
+            w("certified", 280.0, 140.0), w("by", 340.0, 140.0), w("the", 380.0, 140.0),
+            w("BTr)", 420.0, 140.0), w("1,000", 500.0, 140.0),
+            w("LGUs,", 100.0, 170.0), w("the", 160.0, 170.0), w("total", 200.0, 170.0),
+            w("NTA", 250.0, 170.0), w("shares", 300.0, 170.0), w("of", 360.0, 170.0),
+            w("LGUs", 400.0, 170.0), w("shall", 450.0, 170.0), w("be", 500.0, 170.0),
+            w("Php", 540.0, 170.0), w("36,000", 600.0, 170.0),
+            w("The", 100.0, 200.0), w("FY", 140.0, 200.0), w("2026", 180.0, 200.0),
+            w("NTA", 230.0, 200.0), w("level", 280.0, 200.0), w("is", 330.0, 200.0),
+            w("Php", 370.0, 200.0), w("1,000", 420.0, 200.0), w("or", 480.0, 200.0),
+            w("2.5%", 520.0, 200.0), w("higher", 570.0, 200.0),
+        ]
+        pin = {
+            "page": 99,
+            "source_table": {"bir": 30000, "boc": 5000, "other_agencies_btr": 1000, "total": 36000},
+            "total_prose_regex": r"shall be Php\s*([\d.,]+)",
+            "increase_stated_php": 1000,
+            "increase_stated_pct": "2.5",
+        }
+        words = table_words(good_rows())
+        result, _ = self.run_doc(words, [dict(x) for x in words], memo_words=memo_words, memo_pin=pin)
+        re = result["memo_control"]["reextracted"]
+        self.assertEqual(re["bir"], "30000")
+        self.assertEqual(re["boc"], "5000")
+        self.assertEqual(re["other_agencies_btr"], "1000")
+        self.assertEqual(re["total"], "36000")
+        self.assertEqual(re["increase_stated_php"], "1000")
+        self.assertEqual(result["identities"]["memo:memo_source_table_foots"]["status"], "pass")
+        self.assertEqual(result["identities"]["memo:memo_total_eq_annex_gt"]["status"], "pass")
+
+    def test_comma_decimal_pct_normalized(self):
+        self.assertEqual(m.norm_pct("6,23"), "6.23")
+        self.assertEqual(m.norm_pct("18.73"), "18.73")
+        m_line = m.INCREASE_RX.search("The FY 2024 NTA level is Php 51,106,271,000 or 6,23% higher")
+        self.assertIsNotNone(m_line)
+        self.assertEqual(m.norm_pct(m_line.group(2)), "6.23")
+        self.assertEqual(m_line.group(1), "51,106,271,000")
+
+
 # ---------------------------------------------------------------- real mode
 
 @unittest.skipUnless(REAL, "real mode requires RISE_DBM_NTA_REAL=1 + RISE_DBM_NTA_DATA_DIR")
@@ -668,8 +790,72 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(diffs["2025_to_2026"]["diff"], "155904803000")
         self.assertIn("memo_corroborated", diffs["2025_to_2026"])
 
+    # ---- D35: FY2024 indicative (LBM 87) with identity-failure hardening
+
+    def test_fy2024_indicative_document(self):
+        d = self.docs["lbm-87-fy2024-indicative"]
+        self.assertTrue(d["pin_verified"])
+        self.assertEqual(d["fiscal_year"], 2024)
+        # memo control: prose total re-extracted strictly, table foots, increase normalized
+        re = d["memo_control"]["reextracted"]
+        self.assertEqual(re["bir"], "687998360000")
+        self.assertEqual(re["boc"], "183357236000")
+        self.assertEqual(re["other_agencies_btr"], "19603000")
+        self.assertEqual(re["total"], "871375199000")
+        self.assertEqual(re["increase_stated_php"], "51106271000")
+        self.assertEqual(re["increase_stated_pct"], "6.23")  # comma-decimal artifact normalized
+        self.assertEqual(d["identities"]["memo:memo_source_table_foots"]["status"], "pass")
+        self.assertEqual(d["identities"]["memo:memo_total_eq_annex_gt"]["status"], "pass")
+        # identity-failure hardening: the leading-1-insertion cell is withheld,
+        # NOT presented as resolved data; original failure preserved
+        codes = [f["code"] for f in d["flags"]]
+        self.assertIn("identity_failed_original", codes)
+        self.assertIn("identity_attribution_recorded", codes)
+        self.assertIn("identity_failed_cell_withheld", codes)
+        before = d["identities_before_withholding"]
+        self.assertEqual(before["row_identities"]["status"], "fail")
+        self.assertEqual(before["column_identities"]["status"], "fail")
+        r8 = {c["column"]: c for r in d["rows"] if r["region"] == "REGION VIII" for c in r["cells"]}
+        self.assertIsNone(r8["cities"]["value"])
+        self.assertIn("identity_failed_cell_withheld", r8["cities"]["codes"])
+        self.assertEqual(r8["cities"]["raw_by_channel"].get("ocr"), "18,708,595,528")
+        # the two channel-conflict cells stay withheld with raw reads preserved
+        r4a = {c["column"]: c for r in d["rows"] if r["region"] == "REGION IV.A" for c in r["cells"]}
+        self.assertIsNone(r4a["municipalities"]["value"])
+        self.assertEqual(r4a["municipalities"]["raw_by_channel"].get("text"), "29,426,729,028")
+        r7 = {c["column"]: c for r in d["rows"] if r["region"] == "REGION VII" for c in r["cells"]}
+        self.assertIsNone(r7["grand_total"]["value"])
+        self.assertEqual(r7["grand_total"]["raw_by_channel"].get("text"), "61,579,886,761")
+        # unimplicated single-channel cells stay resolved (existing posture)
+        car = {c["column"]: c for r in d["rows"] if r["region"] == "CORDILLERA ADMINISTRATIVE REGION" for c in r["cells"]}
+        self.assertEqual(car["cities"]["value"], "2740644864")
+        # Region I row (FY2024 INDICATIVE values — distinct from the 87-A final row)
+        r1 = {c["column"]: c["value"] for r in d["rows"] if r["region"] == "REGION I" for c in r["cells"]}
+        self.assertEqual(r1["provinces"], "10477223014")
+        self.assertEqual(r1["cities"], "6605378429")
+        self.assertEqual(r1["municipalities"], "18583288958")
+        self.assertEqual(r1["grand_total"], "46257642295")
+        # visual-review pins present; withheld pinned cells are not_verifiable
+        self.assertIn("visual_review", d)
+        vr_status = {(c["row"], c["column"]): c["status"] for c in d["visual_review"]["comparisons"]}
+        self.assertEqual(vr_status[("REGION VIII", "cities")], "not_verifiable")
+        self.assertEqual(vr_status[("REGION I", "cities")], "corroborated")
+        self.assertEqual(d["status"], "REVIEW")
+        self.assertEqual(d["header"]["stated_total"], "871375199000")
+
+    def test_implied_prior_fy_observation(self):
+        checks = self.artifact["cross_document"]["memo_stated_increase_checks_by_document"]
+        c87 = checks["lbm-87-fy2024-indicative"]
+        self.assertEqual(c87["status"], "not_verifiable")
+        self.assertIn("FY2023", c87["detail"])
+        # labeled derived observation, never an official FY2023 total
+        self.assertEqual(c87["implied_prior_fy_gt_overall"], "820268928000")
+        self.assertIn("not an official FY2023 total", c87["implied_note"])
+
     def test_region1_row_chain(self):
         chain = self.artifact["cross_document"]["region1_row_chain"]
+        self.assertEqual(chain["lbm-87-fy2024-indicative"]["cells"]["cities"]["value"], "6605378429")
+        self.assertEqual(chain["lbm-87-fy2024-indicative"]["cells"]["municipalities"]["value"], "18583288958")
         self.assertEqual(chain["lbm-87a-fy2024-final"]["cells"]["municipalities"]["value"], "18585843452")
         self.assertEqual(chain["lbm-90-fy2025-indicative"]["fiscal_year"], 2025)
         self.assertEqual(chain["lbm-90a-fy2025-final"]["cells"]["municipalities"]["value"], "22052682434")
