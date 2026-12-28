@@ -1,0 +1,320 @@
+{
+  "manifest_version": 1,
+  "description": "Reviewed pins for the BLGF By-LGU SRE slice (D31): Bureau of Local Government Finance (DOF) Statement of Receipts and Expenditures, one row per LGU (province/city/municipality grain; barangay grain NOT present in this workbook). Published on blgf.gov.ph. Retrieved 2026-12-28 via plain HTTP/1.1 GET with browser UA (the WAF returns empty bodies to HTTP/2 curl). SOURCE STABILITY: both re-downloaded files match EXACTLY the SHA-256 hashes recorded in the committed rise-frontend/public/data/lgu-batac.json provenance (2026-12-27 session) \u2014 the primary sources are stable and independently re-verifiable across sessions. Schema pin 'blgf-by-lgu-sre-v1': sheet name, header block rows 7-11, data start row 12, positional column map with per-column header keywords (merged-cell-aware header paths), LGU-type vocabulary, Batac scope (exact 4-field match), centavo grain with float-noise tolerance. Cross-provider expectations pin the DBM LBM 90-A FY2025 Region I aggregates from the D30 artifact (dbm-nta-regional.json) for the BLGF-actuals vs DBM-shares reconciliation. Raw workbooks stay local (data dir); the artifact carries the Batac scope row + observations + URL/hash provenance only. Metadata contact phone/email are deliberately NOT propagated (division name only).",
+  "schema": "blgf-by-lgu-sre-v1",
+  "common": {
+    "header_block_rows": [
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "data_start_row": 12,
+    "title_rows": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "unit_label_cell": "B5",
+    "lgu_type_vocabulary": [
+      "City",
+      "Municipality",
+      "Province"
+    ],
+    "scope": {
+      "lgu_name": "Batac City",
+      "province": "Ilocos Norte",
+      "region": "Region I",
+      "lgu_type": "City"
+    },
+    "centavo_grain": {
+      "round_to": 2,
+      "float_noise_tolerance": "max(1e-6 absolute, 1e-15 relative) \u2014 double-precision representation noise (observed up to 6e-7 on billion-scale cells)",
+      "policy": "noise within tolerance is rounded silently (informational flag); any larger sub-centavo precision is ambiguous and the cell is WITHHELD (null, never zero)"
+    },
+    "metadata_sheet_name": "Metadata",
+    "metadata_fields": [
+      "Title",
+      "Originator",
+      "Extraction date",
+      "Abstract",
+      "Process/Progress",
+      "Use constraints",
+      "Disclaimer",
+      "Primary Contact"
+    ],
+    "column_map": {
+      "1": {
+        "key": "region",
+        "header_contains": "REGION"
+      },
+      "2": {
+        "key": "province",
+        "header_contains": "PROVINCE"
+      },
+      "3": {
+        "key": "lgu_name",
+        "header_contains": "LGU NAME"
+      },
+      "4": {
+        "key": "lgu_type",
+        "header_contains": "LGU TYPE"
+      },
+      "5": {
+        "key": "rpt_general_fund",
+        "header_contains": "General Fund"
+      },
+      "6": {
+        "key": "rpt_special_education_fund",
+        "header_contains": "Special Education Fund"
+      },
+      "7": {
+        "key": "rpt_total",
+        "header_contains": "Real Property Tax"
+      },
+      "8": {
+        "key": "tax_on_business",
+        "header_contains": "Tax on Business"
+      },
+      "9": {
+        "key": "other_taxes",
+        "header_contains": "Other Taxes"
+      },
+      "10": {
+        "key": "total_tax_revenue",
+        "header_contains": "Total Tax Revenue"
+      },
+      "11": {
+        "key": "regulatory_fees",
+        "header_contains": "Regulatory Fees"
+      },
+      "12": {
+        "key": "service_user_charges",
+        "header_contains": "Service/ User Charges"
+      },
+      "13": {
+        "key": "receipts_economic_enterprises",
+        "header_contains": "Receipts from Economic Enterprises"
+      },
+      "14": {
+        "key": "other_receipts",
+        "header_contains": "Other Receipts"
+      },
+      "15": {
+        "key": "total_non_tax_revenue",
+        "header_contains": "Total Non-Tax Revenue"
+      },
+      "16": {
+        "key": "total_local_sources",
+        "header_contains": "TOTAL LOCAL SOURCES"
+      },
+      "17": {
+        "key": "nta",
+        "header_contains": "National Tax Allotment"
+      },
+      "18": {
+        "key": "other_shares_national_tax",
+        "header_contains": "Other Shares from National Tax"
+      },
+      "19": {
+        "key": "inter_local_transfers",
+        "header_contains": "Inter-Local Transfers"
+      },
+      "20": {
+        "key": "extraordinary_receipts",
+        "header_contains": "Extraordinary Receipts"
+      },
+      "21": {
+        "key": "total_external_sources",
+        "header_contains": "TOTAL EXTERNAL SOURCES"
+      },
+      "22": {
+        "key": "total_current_operating_income",
+        "header_contains": "TOTAL CURRENT OPERATING INCOME"
+      },
+      "23": {
+        "key": "general_public_services",
+        "header_contains": "GENERAL PUBLIC SERVICES"
+      },
+      "24": {
+        "key": "education_culture_sports",
+        "header_contains": "Education, Culture"
+      },
+      "25": {
+        "key": "health_nutrition",
+        "header_contains": "Health, Nutrition"
+      },
+      "26": {
+        "key": "labor_employment",
+        "header_contains": "Labor and Employment"
+      },
+      "27": {
+        "key": "housing_community_development",
+        "header_contains": "Housing and Community Development"
+      },
+      "28": {
+        "key": "social_welfare",
+        "header_contains": "Social Services and Social Welfare"
+      },
+      "29": {
+        "key": "total_social_services",
+        "header_contains": "TOTAL SOCIAL SERVICES"
+      },
+      "30": {
+        "key": "economic_services",
+        "header_contains": "ECONOMIC SERVICES"
+      },
+      "31": {
+        "key": "debt_service_interest",
+        "header_contains": "DEBT SERVICE (Interest"
+      },
+      "32": {
+        "key": "total_current_operating_expenditures",
+        "header_contains": "TOTAL CURRENT OPERATING EXPENDITURES"
+      },
+      "33": {
+        "key": "net_operating_income",
+        "header_contains": "NET OPERATING INCOME"
+      },
+      "34": {
+        "key": "proceeds_sale_of_assets",
+        "header_contains": "Proceeds from Sale of Assets"
+      },
+      "35": {
+        "key": "proceeds_sale_debt_securities",
+        "header_contains": "Proceeds from Sale of Debt Securities"
+      },
+      "36": {
+        "key": "collection_loans_receivable",
+        "header_contains": "Collection of Loans Receivables"
+      },
+      "37": {
+        "key": "total_capital_investment_receipts",
+        "header_contains": "TOTAL CAPITAL/INVESTMENT RECEIPTS"
+      },
+      "38": {
+        "key": "acquisition_of_loans",
+        "header_contains": "Acquisition of Loans"
+      },
+      "39": {
+        "key": "issuance_of_bonds",
+        "header_contains": "Issuance of Bonds"
+      },
+      "40": {
+        "key": "total_receipts_loans_borrowings",
+        "header_contains": "TOTAL RECEIPTS FROM LOANS AND BORROWINGS"
+      },
+      "41": {
+        "key": "other_non_income_receipts",
+        "header_contains": "Other Non-Income Receipts"
+      },
+      "42": {
+        "key": "total_non_income_receipts",
+        "header_contains": "TOTAL NON-INCOME RECEIPTS"
+      },
+      "43": {
+        "key": "purchase_property_plant_equipment",
+        "header_contains": "Property Plant and Equipment"
+      },
+      "44": {
+        "key": "purchase_debt_securities_investment",
+        "header_contains": "Purchase of Debt Securities"
+      },
+      "45": {
+        "key": "grants_loans_to_other_entities",
+        "header_contains": "Grant/ Make Loan"
+      },
+      "46": {
+        "key": "total_capital_investment_expenditures",
+        "header_contains": "TOTAL CAPITAL/ INVESTMENT EXPENDITURES"
+      },
+      "47": {
+        "key": "payment_loan_amortization",
+        "header_contains": "Payment of Loan Amortization"
+      },
+      "48": {
+        "key": "retirement_redemption_bonds",
+        "header_contains": "Retirement/ Redemption of Bonds"
+      },
+      "49": {
+        "key": "total_debt_service_principal",
+        "header_contains": "TOTAL DEBT SERVICE (Principal Cost)"
+      },
+      "50": {
+        "key": "other_non_operating_expenditures",
+        "header_contains": "Other Non-Operating Expenditures"
+      },
+      "51": {
+        "key": "total_non_operating_expenditures",
+        "header_contains": "TOTAL NON-OPERATING EXPENDITURES"
+      },
+      "52": {
+        "key": "net_increase_decrease_in_funds",
+        "header_contains": "NET INCREASE"
+      },
+      "53": {
+        "key": "cash_balance_beginning",
+        "header_contains": "CASH BALANCE, BEGINNING"
+      },
+      "54": {
+        "key": "fund_cash_available",
+        "header_contains": "FUND/ CASH AVAILABLE"
+      },
+      "55": {
+        "key": "prior_year_accounts_payable",
+        "header_contains": "Prior Year"
+      },
+      "56": {
+        "key": "continuing_appropriation",
+        "header_contains": "CONTINUING"
+      },
+      "57": {
+        "key": "fund_cash_balance_end",
+        "header_contains": "FUND/ CASH BALANCE, END"
+      }
+    }
+  },
+  "documents": [
+    {
+      "key": "blgf-sre-2025",
+      "fiscal_year": 2025,
+      "report_status": "Preliminary",
+      "file": "By-LGU-SRE-2025.xlsx",
+      "url": "https://blgf.gov.ph/wp-content/uploads/2026/05/By-LGU-SRE-2025.xlsx",
+      "sha256": "c505299a14f26e73face1c975d027c9e164508e60ff5cbc069b9c36f3fef3e32",
+      "bytes": 994307,
+      "sheet_name": "SRE",
+      "title_observed": "FY 2025 (Preliminary)",
+      "extraction_date_observed": "March 03, 2026",
+      "retrieved_utc": "2026-12-28"
+    },
+    {
+      "key": "blgf-sre-2024",
+      "fiscal_year": 2024,
+      "report_status": "Final",
+      "file": "By-LGU-SRE-2024.xlsx",
+      "url": "https://blgf.gov.ph/wp-content/uploads/2026/01/By-LGU-SRE-2024.xlsx",
+      "sha256": "52332546bc0cd0b46e7534495a308e7c38a925baef70cee9071c587f30997158",
+      "bytes": 926739,
+      "sheet_name": "By LGU SRE 2024",
+      "title_observed": "FY 2024 (Final)",
+      "extraction_date_observed": "November 27, 2025 (Final)",
+      "retrieved_utc": "2026-12-28"
+    }
+  ],
+  "cross_provider_expectations": {
+    "description": "DBM LBM No. 90-A (FY2025 FINAL NTA shares) Annex A Region I row, LGU-level aggregates, as extracted and identity-verified in the D30 slice (artifact rise-frontend/public/data/dbm-nta-regional.json, document lbm-90a-fy2025-final). The BLGF FY2025 workbook's Region I NTA actuals are summed by LGU type and compared against these pinned DBM shares. Barangays are NOT a row grain in the BLGF By-LGU workbook, so the DBM barangays column has no BLGF counterpart (grain fact, recorded not forced).",
+    "source_artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+    "source_document": "lbm-90a-fy2025-final",
+    "fiscal_year": 2025,
+    "region": "Region I",
+    "column": "nta",
+    "expectations": {
+      "Province": "12439860529",
+      "City": "7814823499",
+      "Municipality": "22052682434"
+    }
+  }
+}

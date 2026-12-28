@@ -1,0 +1,2056 @@
+{
+  "artifact": "blgf-sre-batac",
+  "generator": "import_blgf_sre.py v0.1.0",
+  "schema": "blgf-by-lgu-sre-v1",
+  "scope_note": "Batac City scope row only (exact 4-field match), extracted from BLGF By-LGU SRE workbooks with field-level provenance (column, raw stored value, centavo-grain value, merged-cell-aware header path). Grain fact: one row per LGU at province/city/municipality level; barangay grain is NOT present in these workbooks. All-row identity scans and Region I sums are extract-local observations over these workbooks only \u2014 the FY2024 workbook itself notes some LGUs' data was not captured, so NO national or all-LGU totals are claimed. Blank cells are null, never zero. Unit label observed in the workbooks is 'In Php Million' but values are pesos \u2014 the unit determination is an INFERENCE (recorded with its basis), kept distinct from the observed label. Metadata contact phone/email are not propagated.",
+  "source_characterization": {
+    "originator": "Bureau of Local Government Finance (BLGF), Department of Finance",
+    "submission_chain_observed": "SRE reports submitted by LGUs through local treasurers using the BLGF LIFT System (per workbook Metadata abstract)",
+    "grain": "one row per LGU (Province/City/Municipality); barangay grain absent",
+    "unit_label_cell": "B5 (title row)",
+    "unit_label_observed": [
+      "In Php Million"
+    ],
+    "unit_determination": {
+      "status": "inference",
+      "value": "PHP (pesos)",
+      "basis": [
+        "magnitude plausibility: Batac City NTA 792,683,507 read as millions would exceed the entire national NTA pool (1,190,509,672,000 pesos, DBM D30)",
+        "exact cross-provider match: BLGF FY2025 Region I NTA actuals equal DBM LBM 90-A FY2025 Region I shares to the peso at province/city/municipality grains (DBM values are peso-denominated)",
+        "workbook-internal consistency: all 18 accounting identities foot at centavo grain on peso-scale values"
+      ]
+    }
+  },
+  "documents": {
+    "blgf-sre-2025": {
+      "key": "blgf-sre-2025",
+      "fiscal_year": 2025,
+      "report_status": "Preliminary",
+      "source": {
+        "url": "https://blgf.gov.ph/wp-content/uploads/2026/05/By-LGU-SRE-2025.xlsx",
+        "file": "By-LGU-SRE-2025.xlsx",
+        "sha256_pin": "c505299a14f26e73face1c975d027c9e164508e60ff5cbc069b9c36f3fef3e32",
+        "bytes_pin": 994307,
+        "sheet_name_pin": "SRE",
+        "retrieved_utc": "2026-12-28",
+        "sha256_observed": "c505299a14f26e73face1c975d027c9e164508e60ff5cbc069b9c36f3fef3e32",
+        "bytes_observed": 994307,
+        "sheet_name_observed": "SRE",
+        "sheets_present": [
+          "Metadata",
+          "SRE"
+        ]
+      },
+      "flags": [
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "rpt_total col H raw='36010456.420000002'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "tax_on_business col I raw='63269469.579999998'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_tax_revenue col K raw='102753332.48999999'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "regulatory_fees col L raw='19794860.260000002'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "service_user_charges col M raw='46664141.520000003'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_non_tax_revenue col P raw='76709855.599999994'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_local_sources col Q raw='179463188.08999997'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_external_sources col V raw='793062803.19999993'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_current_operating_income col W raw='972525991.28999996'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "education_culture_sports col Y raw='67012819.460000001'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "social_welfare col AC raw='64706429.979999997'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_social_services col AD raw='200134959.97999999'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_current_operating_expenditures col AG raw='618643320.41999996'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "cash_balance_beginning col BB raw='2721893465.3299999'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "fund_cash_available col BC raw='3062138286.1999998'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "prior_year_accounts_payable col BD raw='397447162.97000003'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "fund_cash_balance_end col BF raw='2598240767.9099994'"
+        },
+        {
+          "code": "source_preliminary",
+          "severity": "verification",
+          "detail": "BLGF labels this report Preliminary; figures are subject to revision"
+        }
+      ],
+      "status": "REVIEW",
+      "pin_verified": true,
+      "title_rows_observed": {
+        "2": "STATEMENT OF RECEIPTS AND EXPENDITURES",
+        "3": "by LGU",
+        "4": "FY 2025 (Preliminary)",
+        "5": "In Php Million"
+      },
+      "unit_label_observed": "In Php Million",
+      "header_paths": {
+        "region": {
+          "column": "B",
+          "path": "REGION"
+        },
+        "province": {
+          "column": "C",
+          "path": "PROVINCE"
+        },
+        "lgu_name": {
+          "column": "D",
+          "path": "LGU NAME"
+        },
+        "lgu_type": {
+          "column": "E",
+          "path": "LGU TYPE"
+        },
+        "rpt_general_fund": {
+          "column": "F",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / General Fund"
+        },
+        "rpt_special_education_fund": {
+          "column": "G",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Special Education Fund"
+        },
+        "rpt_total": {
+          "column": "H",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Total"
+        },
+        "tax_on_business": {
+          "column": "I",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Tax on Business"
+        },
+        "other_taxes": {
+          "column": "J",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Other Taxes"
+        },
+        "total_tax_revenue": {
+          "column": "K",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Total Tax Revenue"
+        },
+        "regulatory_fees": {
+          "column": "L",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Regulatory Fees"
+        },
+        "service_user_charges": {
+          "column": "M",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Service/ User Charges"
+        },
+        "receipts_economic_enterprises": {
+          "column": "N",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Receipts from Economic Enterprises"
+        },
+        "other_receipts": {
+          "column": "O",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Other Receipts"
+        },
+        "total_non_tax_revenue": {
+          "column": "P",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Total Non-Tax Revenue"
+        },
+        "total_local_sources": {
+          "column": "Q",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TOTAL LOCAL SOURCES"
+        },
+        "nta": {
+          "column": "R",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / National Tax Allotment"
+        },
+        "other_shares_national_tax": {
+          "column": "S",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Other Shares from National Tax Collection"
+        },
+        "inter_local_transfers": {
+          "column": "T",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Inter-Local Transfers"
+        },
+        "extraordinary_receipts": {
+          "column": "U",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Extraordinary Receipts/ Grants/ Donations/ Aids"
+        },
+        "total_external_sources": {
+          "column": "V",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / TOTAL EXTERNAL SOURCES"
+        },
+        "total_current_operating_income": {
+          "column": "W",
+          "path": "CURRENT OPERATING INCOME / TOTAL CURRENT OPERATING INCOME"
+        },
+        "general_public_services": {
+          "column": "X",
+          "path": "GENERAL PUBLIC SERVICES"
+        },
+        "education_culture_sports": {
+          "column": "Y",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Education, Culture & Sports/ Manpower Development"
+        },
+        "health_nutrition": {
+          "column": "Z",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Health, Nutrition & Population Control"
+        },
+        "labor_employment": {
+          "column": "AA",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Labor and Employment"
+        },
+        "housing_community_development": {
+          "column": "AB",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Housing and Community Development"
+        },
+        "social_welfare": {
+          "column": "AC",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Social Services and Social Welfare"
+        },
+        "total_social_services": {
+          "column": "AD",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / TOTAL SOCIAL SERVICES"
+        },
+        "economic_services": {
+          "column": "AE",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / ECONOMIC SERVICES"
+        },
+        "debt_service_interest": {
+          "column": "AF",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / DEBT SERVICE (Interest Expense & Other Charges)"
+        },
+        "total_current_operating_expenditures": {
+          "column": "AG",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES"
+        },
+        "net_operating_income": {
+          "column": "AH",
+          "path": "NET OPERATING INCOME/ (LOSS) FROM CURRENT OPERATIONS"
+        },
+        "proceeds_sale_of_assets": {
+          "column": "AI",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Assets"
+        },
+        "proceeds_sale_debt_securities": {
+          "column": "AJ",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Debt Securities of Other Entities"
+        },
+        "collection_loans_receivable": {
+          "column": "AK",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Collection of Loans Receivables"
+        },
+        "total_capital_investment_receipts": {
+          "column": "AL",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / TOTAL CAPITAL/INVESTMENT RECEIPTS"
+        },
+        "acquisition_of_loans": {
+          "column": "AM",
+          "path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Acquisition of Loans"
+        },
+        "issuance_of_bonds": {
+          "column": "AN",
+          "path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Issuance of Bonds"
+        },
+        "total_receipts_loans_borrowings": {
+          "column": "AO",
+          "path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / TOTAL RECEIPTS FROM LOANS AND BORROWINGS"
+        },
+        "other_non_income_receipts": {
+          "column": "AP",
+          "path": "NON-INCOME RECEIPTS / Other Non-Income Receipts"
+        },
+        "total_non_income_receipts": {
+          "column": "AQ",
+          "path": "NON-INCOME RECEIPTS / TOTAL NON-INCOME RECEIPTS"
+        },
+        "purchase_property_plant_equipment": {
+          "column": "AR",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase/ Construct of Property Plant and Equipment  (Assets/ Capital Outlay)"
+        },
+        "purchase_debt_securities_investment": {
+          "column": "AS",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase of Debt Securities of Other Entities (Investment Outlay)"
+        },
+        "grants_loans_to_other_entities": {
+          "column": "AT",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Grant/ Make Loan to Other Entities (Investment Outlay)"
+        },
+        "total_capital_investment_expenditures": {
+          "column": "AU",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / TOTAL CAPITAL/ INVESTMENT EXPENDITURES"
+        },
+        "payment_loan_amortization": {
+          "column": "AV",
+          "path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Payment of Loan Amortization"
+        },
+        "retirement_redemption_bonds": {
+          "column": "AW",
+          "path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Retirement/ Redemption of Bonds/ Debt Securities"
+        },
+        "total_debt_service_principal": {
+          "column": "AX",
+          "path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / TOTAL DEBT SERVICE (Principal Cost)"
+        },
+        "other_non_operating_expenditures": {
+          "column": "AY",
+          "path": "NON-OPERATING EXPENDITURES / Other Non-Operating Expenditures"
+        },
+        "total_non_operating_expenditures": {
+          "column": "AZ",
+          "path": "NON-OPERATING EXPENDITURES / TOTAL NON-OPERATING EXPENDITURES"
+        },
+        "net_increase_decrease_in_funds": {
+          "column": "BA",
+          "path": "NET INCREASE/ (DECREASE) IN FUNDS"
+        },
+        "cash_balance_beginning": {
+          "column": "BB",
+          "path": "ADD: CASH BALANCE, BEGINNING"
+        },
+        "fund_cash_available": {
+          "column": "BC",
+          "path": "FUND/ CASH AVAILABLE"
+        },
+        "prior_year_accounts_payable": {
+          "column": "BD",
+          "path": "Less: Payment of Prior Year/s Accounts Payable"
+        },
+        "continuing_appropriation": {
+          "column": "BE",
+          "path": "CONTINUING  APPROPRIATION"
+        },
+        "fund_cash_balance_end": {
+          "column": "BF",
+          "path": "FUND/ CASH BALANCE, END"
+        }
+      },
+      "lgu_row_count": 1716,
+      "excluded_row_count": 0,
+      "scope_row": {
+        "row": 112,
+        "region": "Region I",
+        "province": "Ilocos Norte",
+        "lgu_name": "Batac City",
+        "lgu_type": "City"
+      },
+      "scope_fields": {
+        "rpt_general_fund": {
+          "column": "F",
+          "raw": "20730264.02",
+          "value": "20730264.02",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / General Fund"
+        },
+        "rpt_special_education_fund": {
+          "column": "G",
+          "raw": "15280192.4",
+          "value": "15280192.40",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Special Education Fund"
+        },
+        "rpt_total": {
+          "column": "H",
+          "raw": "36010456.420000002",
+          "value": "36010456.42",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Total",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "tax_on_business": {
+          "column": "I",
+          "raw": "63269469.579999998",
+          "value": "63269469.58",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Tax on Business",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "other_taxes": {
+          "column": "J",
+          "raw": "3473406.49",
+          "value": "3473406.49",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Other Taxes"
+        },
+        "total_tax_revenue": {
+          "column": "K",
+          "raw": "102753332.48999999",
+          "value": "102753332.49",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Total Tax Revenue",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "regulatory_fees": {
+          "column": "L",
+          "raw": "19794860.260000002",
+          "value": "19794860.26",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Regulatory Fees",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "service_user_charges": {
+          "column": "M",
+          "raw": "46664141.520000003",
+          "value": "46664141.52",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Service/ User Charges",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "receipts_economic_enterprises": {
+          "column": "N",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Receipts from Economic Enterprises"
+        },
+        "other_receipts": {
+          "column": "O",
+          "raw": "10250853.82",
+          "value": "10250853.82",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Other Receipts"
+        },
+        "total_non_tax_revenue": {
+          "column": "P",
+          "raw": "76709855.599999994",
+          "value": "76709855.60",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Total Non-Tax Revenue",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "total_local_sources": {
+          "column": "Q",
+          "raw": "179463188.08999997",
+          "value": "179463188.09",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TOTAL LOCAL SOURCES",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "nta": {
+          "column": "R",
+          "raw": "792683507",
+          "value": "792683507.00",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / National Tax Allotment"
+        },
+        "other_shares_national_tax": {
+          "column": "S",
+          "raw": "270315.8",
+          "value": "270315.80",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Other Shares from National Tax Collection"
+        },
+        "inter_local_transfers": {
+          "column": "T",
+          "raw": "108980.4",
+          "value": "108980.40",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Inter-Local Transfers"
+        },
+        "extraordinary_receipts": {
+          "column": "U",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Extraordinary Receipts/ Grants/ Donations/ Aids"
+        },
+        "total_external_sources": {
+          "column": "V",
+          "raw": "793062803.19999993",
+          "value": "793062803.20",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / TOTAL EXTERNAL SOURCES",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "total_current_operating_income": {
+          "column": "W",
+          "raw": "972525991.28999996",
+          "value": "972525991.29",
+          "header_path": "CURRENT OPERATING INCOME / TOTAL CURRENT OPERATING INCOME",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "general_public_services": {
+          "column": "X",
+          "raw": "227438943.16",
+          "value": "227438943.16",
+          "header_path": "GENERAL PUBLIC SERVICES"
+        },
+        "education_culture_sports": {
+          "column": "Y",
+          "raw": "67012819.460000001",
+          "value": "67012819.46",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Education, Culture & Sports/ Manpower Development",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "health_nutrition": {
+          "column": "Z",
+          "raw": "64952849.18",
+          "value": "64952849.18",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Health, Nutrition & Population Control"
+        },
+        "labor_employment": {
+          "column": "AA",
+          "raw": "3462861.36",
+          "value": "3462861.36",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Labor and Employment"
+        },
+        "housing_community_development": {
+          "column": "AB",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Housing and Community Development"
+        },
+        "social_welfare": {
+          "column": "AC",
+          "raw": "64706429.979999997",
+          "value": "64706429.98",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Social Services and Social Welfare",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "total_social_services": {
+          "column": "AD",
+          "raw": "200134959.97999999",
+          "value": "200134959.98",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / TOTAL SOCIAL SERVICES",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "economic_services": {
+          "column": "AE",
+          "raw": "191069417.28",
+          "value": "191069417.28",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / ECONOMIC SERVICES"
+        },
+        "debt_service_interest": {
+          "column": "AF",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / DEBT SERVICE (Interest Expense & Other Charges)"
+        },
+        "total_current_operating_expenditures": {
+          "column": "AG",
+          "raw": "618643320.41999996",
+          "value": "618643320.42",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "net_operating_income": {
+          "column": "AH",
+          "raw": "353882670.87",
+          "value": "353882670.87",
+          "header_path": "NET OPERATING INCOME/ (LOSS) FROM CURRENT OPERATIONS"
+        },
+        "proceeds_sale_of_assets": {
+          "column": "AI",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Assets"
+        },
+        "proceeds_sale_debt_securities": {
+          "column": "AJ",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Debt Securities of Other Entities"
+        },
+        "collection_loans_receivable": {
+          "column": "AK",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Collection of Loans Receivables"
+        },
+        "total_capital_investment_receipts": {
+          "column": "AL",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / TOTAL CAPITAL/INVESTMENT RECEIPTS"
+        },
+        "acquisition_of_loans": {
+          "column": "AM",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Acquisition of Loans"
+        },
+        "issuance_of_bonds": {
+          "column": "AN",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Issuance of Bonds"
+        },
+        "total_receipts_loans_borrowings": {
+          "column": "AO",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / TOTAL RECEIPTS FROM LOANS AND BORROWINGS"
+        },
+        "other_non_income_receipts": {
+          "column": "AP",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / Other Non-Income Receipts"
+        },
+        "total_non_income_receipts": {
+          "column": "AQ",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / TOTAL NON-INCOME RECEIPTS"
+        },
+        "purchase_property_plant_equipment": {
+          "column": "AR",
+          "raw": "13637850",
+          "value": "13637850.00",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase/ Construct of Property Plant and Equipment  (Assets/ Capital Outlay)"
+        },
+        "purchase_debt_securities_investment": {
+          "column": "AS",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase of Debt Securities of Other Entities (Investment Outlay)"
+        },
+        "grants_loans_to_other_entities": {
+          "column": "AT",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Grant/ Make Loan to Other Entities (Investment Outlay)"
+        },
+        "total_capital_investment_expenditures": {
+          "column": "AU",
+          "raw": "13637850",
+          "value": "13637850.00",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / TOTAL CAPITAL/ INVESTMENT EXPENDITURES"
+        },
+        "payment_loan_amortization": {
+          "column": "AV",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Payment of Loan Amortization"
+        },
+        "retirement_redemption_bonds": {
+          "column": "AW",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Retirement/ Redemption of Bonds/ Debt Securities"
+        },
+        "total_debt_service_principal": {
+          "column": "AX",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / TOTAL DEBT SERVICE (Principal Cost)"
+        },
+        "other_non_operating_expenditures": {
+          "column": "AY",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / Other Non-Operating Expenditures"
+        },
+        "total_non_operating_expenditures": {
+          "column": "AZ",
+          "raw": "13637850",
+          "value": "13637850.00",
+          "header_path": "NON-OPERATING EXPENDITURES / TOTAL NON-OPERATING EXPENDITURES"
+        },
+        "net_increase_decrease_in_funds": {
+          "column": "BA",
+          "raw": "340244820.87",
+          "value": "340244820.87",
+          "header_path": "NET INCREASE/ (DECREASE) IN FUNDS"
+        },
+        "cash_balance_beginning": {
+          "column": "BB",
+          "raw": "2721893465.3299999",
+          "value": "2721893465.33",
+          "header_path": "ADD: CASH BALANCE, BEGINNING",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "fund_cash_available": {
+          "column": "BC",
+          "raw": "3062138286.1999998",
+          "value": "3062138286.20",
+          "header_path": "FUND/ CASH AVAILABLE",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "prior_year_accounts_payable": {
+          "column": "BD",
+          "raw": "397447162.97000003",
+          "value": "397447162.97",
+          "header_path": "Less: Payment of Prior Year/s Accounts Payable",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "continuing_appropriation": {
+          "column": "BE",
+          "raw": "66450355.32",
+          "value": "66450355.32",
+          "header_path": "CONTINUING  APPROPRIATION"
+        },
+        "fund_cash_balance_end": {
+          "column": "BF",
+          "raw": "2598240767.9099994",
+          "value": "2598240767.91",
+          "header_path": "FUND/ CASH BALANCE, END",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        }
+      },
+      "identities": {
+        "rpt_total": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "rpt_total=36010456.42 vs components sum=36010456.42"
+        },
+        "total_tax_revenue": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_tax_revenue=102753332.49 vs components sum=102753332.49"
+        },
+        "total_non_tax_revenue": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_non_tax_revenue=76709855.60 vs components sum=76709855.60"
+        },
+        "total_local_sources": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_local_sources=179463188.09 vs components sum=179463188.09"
+        },
+        "total_external_sources": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_external_sources=793062803.20 vs components sum=793062803.20"
+        },
+        "total_current_operating_income": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_current_operating_income=972525991.29 vs components sum=972525991.29"
+        },
+        "total_social_services": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_social_services=200134959.98 vs components sum=200134959.98"
+        },
+        "total_current_operating_expenditures": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_current_operating_expenditures=618643320.42 vs components sum=618643320.42"
+        },
+        "net_operating_income": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "net_operating_income=353882670.87 vs components sum=353882670.87"
+        },
+        "total_capital_investment_receipts": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_capital_investment_receipts=0.00 vs components sum=0.00"
+        },
+        "total_receipts_loans_borrowings": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_receipts_loans_borrowings=0.00 vs components sum=0.00"
+        },
+        "total_non_income_receipts": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_non_income_receipts=0.00 vs components sum=0.00"
+        },
+        "total_capital_investment_expenditures": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_capital_investment_expenditures=13637850.00 vs components sum=13637850.00"
+        },
+        "total_debt_service_principal": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_debt_service_principal=0.00 vs components sum=0.00"
+        },
+        "total_non_operating_expenditures": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_non_operating_expenditures=13637850.00 vs components sum=13637850.00"
+        },
+        "net_increase_decrease_in_funds": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "net_increase_decrease_in_funds=340244820.87 vs components sum=340244820.87"
+        },
+        "fund_cash_available": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "fund_cash_available=3062138286.20 vs components sum=3062138286.20"
+        },
+        "fund_cash_balance_end": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "fund_cash_balance_end=2598240767.91 vs components sum=2598240767.91"
+        }
+      },
+      "all_row_identity_scan": {
+        "note": "extract-local observation over this workbook's LGU rows only; not a universal claim. Withheld cells are named so a human reviewer can adjudicate them (corrections/errata input); the pipeline does not auto-resolve them.",
+        "lgu_rows_scanned": 1716,
+        "identities": {
+          "rpt_total": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_tax_revenue": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_non_tax_revenue": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_local_sources": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_external_sources": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_current_operating_income": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_social_services": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_current_operating_expenditures": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "net_operating_income": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_capital_investment_receipts": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_receipts_loans_borrowings": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_non_income_receipts": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_capital_investment_expenditures": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_debt_service_principal": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_non_operating_expenditures": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "net_increase_decrease_in_funds": {
+            "pass": 1713,
+            "fail": 0,
+            "not_verifiable": 3
+          },
+          "fund_cash_available": {
+            "pass": 1713,
+            "fail": 0,
+            "not_verifiable": 3
+          },
+          "fund_cash_balance_end": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          }
+        },
+        "withheld_cell_count": 3,
+        "withheld_cells": [
+          {
+            "row": 100,
+            "lgu_name": "Mandaluyong City",
+            "lgu_type": "City",
+            "column": "net_increase_decrease_in_funds",
+            "column_letter": "BA",
+            "raw": "755726154.59000134",
+            "codes": [
+              "sub_centavo_value_withheld"
+            ]
+          },
+          {
+            "row": 108,
+            "lgu_name": "Quezon City",
+            "lgu_type": "City",
+            "column": "net_increase_decrease_in_funds",
+            "column_letter": "BA",
+            "raw": "-615762977.08000183",
+            "codes": [
+              "sub_centavo_value_withheld"
+            ]
+          },
+          {
+            "row": 111,
+            "lgu_name": "Valenzuela City",
+            "lgu_type": "City",
+            "column": "net_increase_decrease_in_funds",
+            "column_letter": "BA",
+            "raw": "1001187627.5199987",
+            "codes": [
+              "sub_centavo_value_withheld"
+            ]
+          }
+        ]
+      },
+      "region1_nta_sums": {
+        "City": {
+          "sum": "7814823499.00",
+          "lgu_count": 9,
+          "withheld_cells": 0
+        },
+        "Municipality": {
+          "sum": "22052682434.00",
+          "lgu_count": 116,
+          "withheld_cells": 0
+        },
+        "Province": {
+          "sum": "12439860529.00",
+          "lgu_count": 4,
+          "withheld_cells": 0
+        }
+      },
+      "metadata": {
+        "Title": "Statement of Receipts and Expenditures (SRE)",
+        "Originator": "Bureau of Local Government Finance (BLGF)",
+        "Extraction date": "March 03, 2026",
+        "Abstract": "The Statement of Receipts and Expenditures report is the basic financial statement prescribed by the Department of Finance to monitor the local government units\u2019 (LGUs) financial performance. This report is system generated through the LGU Integrated Financial Tools (LIFT) System of the Bureau of Local Government Finance.",
+        "Process/Progress": "Updated Annually",
+        "Use constraints": "Acknowledgement of the Bureau of Local Government Finance as the source.",
+        "Disclaimer": "The data presented were based on the SRE reports submitted by the LGUs, through the local treasurers, using the LIFT System of the BLGF. The BLGF takes reasonable measures to ensure the accuracy and timeliness of the financial data available. However, the BLGF assumes no responsibility for consequences, including direct, indirect, special, or consequential damages arising out of or in connection with the use or misuse of any information that is available. The user shall have the sole responsibility for assessing the relevance and accuracy of the data. The BLGF uses its official website as the main medium of disclosing official information to the public. Such information includes, but not limited to, quarterly and annual financial and physical data sets and reports, annual reports, opinion and rulings, circulars, directives, and other information related to local assessment and treasury operations, statement of revenues and expenditures, and press/media releases, which are considered by the Bureau as material information. The data may be cited or reproduced in whole or in part provided that the BLGF is duly informed and/or recognized. Users are restricted from reselling, redistributing, or creating plagiaristic works for viable purposes without the expressed or written permission of BLGF.",
+        "Primary Contact": "Local Financial Data Analysis Division (LFDAD)"
+      }
+    },
+    "blgf-sre-2024": {
+      "key": "blgf-sre-2024",
+      "fiscal_year": 2024,
+      "report_status": "Final",
+      "source": {
+        "url": "https://blgf.gov.ph/wp-content/uploads/2026/01/By-LGU-SRE-2024.xlsx",
+        "file": "By-LGU-SRE-2024.xlsx",
+        "sha256_pin": "52332546bc0cd0b46e7534495a308e7c38a925baef70cee9071c587f30997158",
+        "bytes_pin": 926739,
+        "sheet_name_pin": "By LGU SRE 2024",
+        "retrieved_utc": "2026-12-28",
+        "sha256_observed": "52332546bc0cd0b46e7534495a308e7c38a925baef70cee9071c587f30997158",
+        "bytes_observed": 926739,
+        "sheet_name_observed": "By LGU SRE 2024",
+        "sheets_present": [
+          "By LGU SRE 2024",
+          "Metadata"
+        ]
+      },
+      "flags": [
+        {
+          "code": "excluded_rows_observed",
+          "severity": "informational",
+          "detail": "2 non-LGU rows excluded (footnotes/notes); first: {'row': 1730, 'reason': 'incomplete or out-of-vocabulary identity cells', 'observed': ['Note:', None, None, None]}"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "tax_on_business col I raw='57224870.710000001'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_tax_revenue col K raw='94130396.549999997'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "receipts_economic_enterprises col N raw='34615781.219999999'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_non_tax_revenue col P raw='69447370.040000007'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "other_shares_national_tax col S raw='443808623.54000002'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "extraordinary_receipts col U raw='8931495.4000000004'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_current_operating_income col W raw='1297127644.3799999'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "health_nutrition col Z raw='42590615.009999998'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "social_welfare col AC raw='44696645.530000001'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "total_social_services col AD raw='114932380.54000001'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "economic_services col AE raw='156580529.05000001'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "net_operating_income col AH raw='865869596.50999987'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "net_increase_decrease_in_funds col BA raw='861099058.62999988'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "cash_balance_beginning col BB raw='2240686369.5799999'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "prior_year_accounts_payable col BD raw='305181342.52999997'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "continuing_appropriation col BE raw='74710620.349999994'"
+        },
+        {
+          "code": "float_noise_rounded",
+          "severity": "informational",
+          "detail": "fund_cash_balance_end col BF raw='2721893465.3300004'"
+        }
+      ],
+      "status": "PASS",
+      "pin_verified": true,
+      "title_rows_observed": {
+        "2": "STATEMENT OF RECEIPTS AND EXPENDITURES",
+        "3": "by LGU",
+        "4": "FY 2024 (Final)",
+        "5": "In Php Million"
+      },
+      "unit_label_observed": "In Php Million",
+      "header_paths": {
+        "region": {
+          "column": "B",
+          "path": "REGION"
+        },
+        "province": {
+          "column": "C",
+          "path": "PROVINCE"
+        },
+        "lgu_name": {
+          "column": "D",
+          "path": "LGU NAME"
+        },
+        "lgu_type": {
+          "column": "E",
+          "path": "LGU TYPE"
+        },
+        "rpt_general_fund": {
+          "column": "F",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / General Fund"
+        },
+        "rpt_special_education_fund": {
+          "column": "G",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Special Education Fund"
+        },
+        "rpt_total": {
+          "column": "H",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Total"
+        },
+        "tax_on_business": {
+          "column": "I",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Tax on Business"
+        },
+        "other_taxes": {
+          "column": "J",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Other Taxes"
+        },
+        "total_tax_revenue": {
+          "column": "K",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Total Tax Revenue"
+        },
+        "regulatory_fees": {
+          "column": "L",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Regulatory Fees"
+        },
+        "service_user_charges": {
+          "column": "M",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Service/ User Charges"
+        },
+        "receipts_economic_enterprises": {
+          "column": "N",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Receipts from Economic Enterprises"
+        },
+        "other_receipts": {
+          "column": "O",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Other Receipts"
+        },
+        "total_non_tax_revenue": {
+          "column": "P",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Total Non-Tax Revenue"
+        },
+        "total_local_sources": {
+          "column": "Q",
+          "path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TOTAL LOCAL SOURCES"
+        },
+        "nta": {
+          "column": "R",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / National Tax Allotment"
+        },
+        "other_shares_national_tax": {
+          "column": "S",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Other Shares from National Tax Collection"
+        },
+        "inter_local_transfers": {
+          "column": "T",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Inter-Local Transfers"
+        },
+        "extraordinary_receipts": {
+          "column": "U",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Extraordinary Receipts/ Grants/ Donations/ Aids"
+        },
+        "total_external_sources": {
+          "column": "V",
+          "path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / TOTAL EXTERNAL SOURCES"
+        },
+        "total_current_operating_income": {
+          "column": "W",
+          "path": "CURRENT OPERATING INCOME / TOTAL CURRENT OPERATING INCOME"
+        },
+        "general_public_services": {
+          "column": "X",
+          "path": "GENERAL PUBLIC SERVICES"
+        },
+        "education_culture_sports": {
+          "column": "Y",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Education, Culture & Sports/ Manpower Development"
+        },
+        "health_nutrition": {
+          "column": "Z",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Health, Nutrition & Population Control"
+        },
+        "labor_employment": {
+          "column": "AA",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Labor and Employment"
+        },
+        "housing_community_development": {
+          "column": "AB",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Housing and Community Development"
+        },
+        "social_welfare": {
+          "column": "AC",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Social Services and Social Welfare"
+        },
+        "total_social_services": {
+          "column": "AD",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / TOTAL SOCIAL SERVICES"
+        },
+        "economic_services": {
+          "column": "AE",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / ECONOMIC SERVICES"
+        },
+        "debt_service_interest": {
+          "column": "AF",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES / DEBT SERVICE (Interest Expense & Other Charges)"
+        },
+        "total_current_operating_expenditures": {
+          "column": "AG",
+          "path": "TOTAL CURRENT OPERATING EXPENDITURES"
+        },
+        "net_operating_income": {
+          "column": "AH",
+          "path": "NET OPERATING INCOME/ (LOSS) FROM CURRENT OPERATIONS"
+        },
+        "proceeds_sale_of_assets": {
+          "column": "AI",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Assets"
+        },
+        "proceeds_sale_debt_securities": {
+          "column": "AJ",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Debt Securities of Other Entities"
+        },
+        "collection_loans_receivable": {
+          "column": "AK",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Collection of Loans Receivables"
+        },
+        "total_capital_investment_receipts": {
+          "column": "AL",
+          "path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / TOTAL CAPITAL/INVESTMENT RECEIPTS"
+        },
+        "acquisition_of_loans": {
+          "column": "AM",
+          "path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Acquisition of Loans"
+        },
+        "issuance_of_bonds": {
+          "column": "AN",
+          "path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Issuance of Bonds"
+        },
+        "total_receipts_loans_borrowings": {
+          "column": "AO",
+          "path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / TOTAL RECEIPTS FROM LOANS AND BORROWINGS"
+        },
+        "other_non_income_receipts": {
+          "column": "AP",
+          "path": "NON-INCOME RECEIPTS / Other Non-Income Receipts"
+        },
+        "total_non_income_receipts": {
+          "column": "AQ",
+          "path": "NON-INCOME RECEIPTS / TOTAL NON-INCOME RECEIPTS"
+        },
+        "purchase_property_plant_equipment": {
+          "column": "AR",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase/ Construct of Property Plant and Equipment  (Assets/ Capital Outlay)"
+        },
+        "purchase_debt_securities_investment": {
+          "column": "AS",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase of Debt Securities of Other Entities (Investment Outlay)"
+        },
+        "grants_loans_to_other_entities": {
+          "column": "AT",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Grant/ Make Loan to Other Entities (Investment Outlay)"
+        },
+        "total_capital_investment_expenditures": {
+          "column": "AU",
+          "path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / TOTAL CAPITAL/ INVESTMENT EXPENDITURES"
+        },
+        "payment_loan_amortization": {
+          "column": "AV",
+          "path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Payment of Loan Amortization"
+        },
+        "retirement_redemption_bonds": {
+          "column": "AW",
+          "path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Retirement/ Redemption of Bonds/ Debt Securities"
+        },
+        "total_debt_service_principal": {
+          "column": "AX",
+          "path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / TOTAL DEBT SERVICE (Principal Cost)"
+        },
+        "other_non_operating_expenditures": {
+          "column": "AY",
+          "path": "NON-OPERATING EXPENDITURES / Other Non-Operating Expenditures"
+        },
+        "total_non_operating_expenditures": {
+          "column": "AZ",
+          "path": "NON-OPERATING EXPENDITURES / TOTAL NON-OPERATING EXPENDITURES"
+        },
+        "net_increase_decrease_in_funds": {
+          "column": "BA",
+          "path": "NET INCREASE/ (DECREASE) IN FUNDS"
+        },
+        "cash_balance_beginning": {
+          "column": "BB",
+          "path": "ADD: CASH BALANCE, BEGINNING"
+        },
+        "fund_cash_available": {
+          "column": "BC",
+          "path": "FUND/ CASH AVAILABLE"
+        },
+        "prior_year_accounts_payable": {
+          "column": "BD",
+          "path": "Less: Payment of Prior Year/s Accounts Payable"
+        },
+        "continuing_appropriation": {
+          "column": "BE",
+          "path": "CONTINUING  APPROPRIATION"
+        },
+        "fund_cash_balance_end": {
+          "column": "BF",
+          "path": "FUND/ CASH BALANCE, END"
+        }
+      },
+      "lgu_row_count": 1716,
+      "excluded_row_count": 2,
+      "excluded_rows_sample": [
+        {
+          "row": 1730,
+          "reason": "incomplete or out-of-vocabulary identity cells",
+          "observed": [
+            "Note:",
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "row": 1731,
+          "reason": "incomplete or out-of-vocabulary identity cells",
+          "observed": [
+            "Data of the highlighted LGUs were not ca",
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "scope_row": {
+        "row": 113,
+        "region": "Region I",
+        "province": "Ilocos Norte",
+        "lgu_name": "Batac City",
+        "lgu_type": "City"
+      },
+      "scope_fields": {
+        "rpt_general_fund": {
+          "column": "F",
+          "raw": "19018892.82",
+          "value": "19018892.82",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / General Fund"
+        },
+        "rpt_special_education_fund": {
+          "column": "G",
+          "raw": "14149048.66",
+          "value": "14149048.66",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Special Education Fund"
+        },
+        "rpt_total": {
+          "column": "H",
+          "raw": "33167941.48",
+          "value": "33167941.48",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Real Property Tax / Total"
+        },
+        "tax_on_business": {
+          "column": "I",
+          "raw": "57224870.710000001",
+          "value": "57224870.71",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Tax on Business",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "other_taxes": {
+          "column": "J",
+          "raw": "3737584.36",
+          "value": "3737584.36",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Other Taxes"
+        },
+        "total_tax_revenue": {
+          "column": "K",
+          "raw": "94130396.549999997",
+          "value": "94130396.55",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TAX REVENUE / Total Tax Revenue",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "regulatory_fees": {
+          "column": "L",
+          "raw": "19139550.32",
+          "value": "19139550.32",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Regulatory Fees"
+        },
+        "service_user_charges": {
+          "column": "M",
+          "raw": "12140914.74",
+          "value": "12140914.74",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Service/ User Charges"
+        },
+        "receipts_economic_enterprises": {
+          "column": "N",
+          "raw": "34615781.219999999",
+          "value": "34615781.22",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Receipts from Economic Enterprises",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "other_receipts": {
+          "column": "O",
+          "raw": "3551123.76",
+          "value": "3551123.76",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Other Receipts"
+        },
+        "total_non_tax_revenue": {
+          "column": "P",
+          "raw": "69447370.040000007",
+          "value": "69447370.04",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / NON-TAX REVENUE / Total Non-Tax Revenue",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "total_local_sources": {
+          "column": "Q",
+          "raw": "163577766.59",
+          "value": "163577766.59",
+          "header_path": "CURRENT OPERATING INCOME / LOCAL SOURCES / TOTAL LOCAL SOURCES"
+        },
+        "nta": {
+          "column": "R",
+          "raw": "668190387",
+          "value": "668190387.00",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / National Tax Allotment"
+        },
+        "other_shares_national_tax": {
+          "column": "S",
+          "raw": "443808623.54000002",
+          "value": "443808623.54",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Other Shares from National Tax Collection",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "inter_local_transfers": {
+          "column": "T",
+          "raw": "12619371.85",
+          "value": "12619371.85",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Inter-Local Transfers"
+        },
+        "extraordinary_receipts": {
+          "column": "U",
+          "raw": "8931495.4000000004",
+          "value": "8931495.40",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / Extraordinary Receipts/ Grants/ Donations/ Aids",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "total_external_sources": {
+          "column": "V",
+          "raw": "1133549877.79",
+          "value": "1133549877.79",
+          "header_path": "CURRENT OPERATING INCOME / EXTERNAL SOURCES / TOTAL EXTERNAL SOURCES"
+        },
+        "total_current_operating_income": {
+          "column": "W",
+          "raw": "1297127644.3799999",
+          "value": "1297127644.38",
+          "header_path": "CURRENT OPERATING INCOME / TOTAL CURRENT OPERATING INCOME",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "general_public_services": {
+          "column": "X",
+          "raw": "159745138.28",
+          "value": "159745138.28",
+          "header_path": "GENERAL PUBLIC SERVICES"
+        },
+        "education_culture_sports": {
+          "column": "Y",
+          "raw": "25387996.02",
+          "value": "25387996.02",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Education, Culture & Sports/ Manpower Development"
+        },
+        "health_nutrition": {
+          "column": "Z",
+          "raw": "42590615.009999998",
+          "value": "42590615.01",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Health, Nutrition & Population Control",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "labor_employment": {
+          "column": "AA",
+          "raw": "2257123.98",
+          "value": "2257123.98",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Labor and Employment"
+        },
+        "housing_community_development": {
+          "column": "AB",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Housing and Community Development"
+        },
+        "social_welfare": {
+          "column": "AC",
+          "raw": "44696645.530000001",
+          "value": "44696645.53",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / Social Services and Social Welfare",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "total_social_services": {
+          "column": "AD",
+          "raw": "114932380.54000001",
+          "value": "114932380.54",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / SOCIAL SERVICES / TOTAL SOCIAL SERVICES",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "economic_services": {
+          "column": "AE",
+          "raw": "156580529.05000001",
+          "value": "156580529.05",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / ECONOMIC SERVICES",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "debt_service_interest": {
+          "column": "AF",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES / DEBT SERVICE (Interest Expense & Other Charges)"
+        },
+        "total_current_operating_expenditures": {
+          "column": "AG",
+          "raw": "431258047.87",
+          "value": "431258047.87",
+          "header_path": "TOTAL CURRENT OPERATING EXPENDITURES"
+        },
+        "net_operating_income": {
+          "column": "AH",
+          "raw": "865869596.50999987",
+          "value": "865869596.51",
+          "header_path": "NET OPERATING INCOME/ (LOSS) FROM CURRENT OPERATIONS",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "proceeds_sale_of_assets": {
+          "column": "AI",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Assets"
+        },
+        "proceeds_sale_debt_securities": {
+          "column": "AJ",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Proceeds from Sale of Debt Securities of Other Entities"
+        },
+        "collection_loans_receivable": {
+          "column": "AK",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / Collection of Loans Receivables"
+        },
+        "total_capital_investment_receipts": {
+          "column": "AL",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / CAPITAL/ INVESTMENT RECEIPTS / TOTAL CAPITAL/INVESTMENT RECEIPTS"
+        },
+        "acquisition_of_loans": {
+          "column": "AM",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Acquisition of Loans"
+        },
+        "issuance_of_bonds": {
+          "column": "AN",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / Issuance of Bonds"
+        },
+        "total_receipts_loans_borrowings": {
+          "column": "AO",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / RECEIPTS FROM LOANS AND BORROWINGS / TOTAL RECEIPTS FROM LOANS AND BORROWINGS"
+        },
+        "other_non_income_receipts": {
+          "column": "AP",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / Other Non-Income Receipts"
+        },
+        "total_non_income_receipts": {
+          "column": "AQ",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-INCOME RECEIPTS / TOTAL NON-INCOME RECEIPTS"
+        },
+        "purchase_property_plant_equipment": {
+          "column": "AR",
+          "raw": "4770537.88",
+          "value": "4770537.88",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase/ Construct of Property Plant and Equipment  (Assets/ Capital Outlay)"
+        },
+        "purchase_debt_securities_investment": {
+          "column": "AS",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Purchase of Debt Securities of Other Entities (Investment Outlay)"
+        },
+        "grants_loans_to_other_entities": {
+          "column": "AT",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / Grant/ Make Loan to Other Entities (Investment Outlay)"
+        },
+        "total_capital_investment_expenditures": {
+          "column": "AU",
+          "raw": "4770537.88",
+          "value": "4770537.88",
+          "header_path": "NON-OPERATING EXPENDITURES / CAPITAL/ INVESTMENT EXPENDITURES / TOTAL CAPITAL/ INVESTMENT EXPENDITURES"
+        },
+        "payment_loan_amortization": {
+          "column": "AV",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Payment of Loan Amortization"
+        },
+        "retirement_redemption_bonds": {
+          "column": "AW",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / Retirement/ Redemption of Bonds/ Debt Securities"
+        },
+        "total_debt_service_principal": {
+          "column": "AX",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / DEBT SERVICE (Principal Cost) / TOTAL DEBT SERVICE (Principal Cost)"
+        },
+        "other_non_operating_expenditures": {
+          "column": "AY",
+          "raw": "0",
+          "value": "0.00",
+          "header_path": "NON-OPERATING EXPENDITURES / Other Non-Operating Expenditures"
+        },
+        "total_non_operating_expenditures": {
+          "column": "AZ",
+          "raw": "4770537.88",
+          "value": "4770537.88",
+          "header_path": "NON-OPERATING EXPENDITURES / TOTAL NON-OPERATING EXPENDITURES"
+        },
+        "net_increase_decrease_in_funds": {
+          "column": "BA",
+          "raw": "861099058.62999988",
+          "value": "861099058.63",
+          "header_path": "NET INCREASE/ (DECREASE) IN FUNDS",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "cash_balance_beginning": {
+          "column": "BB",
+          "raw": "2240686369.5799999",
+          "value": "2240686369.58",
+          "header_path": "ADD: CASH BALANCE, BEGINNING",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "fund_cash_available": {
+          "column": "BC",
+          "raw": "3101785428.21",
+          "value": "3101785428.21",
+          "header_path": "FUND/ CASH AVAILABLE"
+        },
+        "prior_year_accounts_payable": {
+          "column": "BD",
+          "raw": "305181342.52999997",
+          "value": "305181342.53",
+          "header_path": "Less: Payment of Prior Year/s Accounts Payable",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "continuing_appropriation": {
+          "column": "BE",
+          "raw": "74710620.349999994",
+          "value": "74710620.35",
+          "header_path": "CONTINUING  APPROPRIATION",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        },
+        "fund_cash_balance_end": {
+          "column": "BF",
+          "raw": "2721893465.3300004",
+          "value": "2721893465.33",
+          "header_path": "FUND/ CASH BALANCE, END",
+          "codes": [
+            "float_noise_rounded"
+          ]
+        }
+      },
+      "identities": {
+        "rpt_total": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "rpt_total=33167941.48 vs components sum=33167941.48"
+        },
+        "total_tax_revenue": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_tax_revenue=94130396.55 vs components sum=94130396.55"
+        },
+        "total_non_tax_revenue": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_non_tax_revenue=69447370.04 vs components sum=69447370.04"
+        },
+        "total_local_sources": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_local_sources=163577766.59 vs components sum=163577766.59"
+        },
+        "total_external_sources": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_external_sources=1133549877.79 vs components sum=1133549877.79"
+        },
+        "total_current_operating_income": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_current_operating_income=1297127644.38 vs components sum=1297127644.38"
+        },
+        "total_social_services": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_social_services=114932380.54 vs components sum=114932380.54"
+        },
+        "total_current_operating_expenditures": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_current_operating_expenditures=431258047.87 vs components sum=431258047.87"
+        },
+        "net_operating_income": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "net_operating_income=865869596.51 vs components sum=865869596.51"
+        },
+        "total_capital_investment_receipts": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_capital_investment_receipts=0.00 vs components sum=0.00"
+        },
+        "total_receipts_loans_borrowings": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_receipts_loans_borrowings=0.00 vs components sum=0.00"
+        },
+        "total_non_income_receipts": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_non_income_receipts=0.00 vs components sum=0.00"
+        },
+        "total_capital_investment_expenditures": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_capital_investment_expenditures=4770537.88 vs components sum=4770537.88"
+        },
+        "total_debt_service_principal": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_debt_service_principal=0.00 vs components sum=0.00"
+        },
+        "total_non_operating_expenditures": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "total_non_operating_expenditures=4770537.88 vs components sum=4770537.88"
+        },
+        "net_increase_decrease_in_funds": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "net_increase_decrease_in_funds=861099058.63 vs components sum=861099058.63"
+        },
+        "fund_cash_available": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "fund_cash_available=3101785428.21 vs components sum=3101785428.21"
+        },
+        "fund_cash_balance_end": {
+          "status": "pass",
+          "diff": "0.00",
+          "detail": "fund_cash_balance_end=2721893465.33 vs components sum=2721893465.33"
+        }
+      },
+      "all_row_identity_scan": {
+        "note": "extract-local observation over this workbook's LGU rows only; not a universal claim. Withheld cells are named so a human reviewer can adjudicate them (corrections/errata input); the pipeline does not auto-resolve them.",
+        "lgu_rows_scanned": 1716,
+        "identities": {
+          "rpt_total": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_tax_revenue": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_non_tax_revenue": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_local_sources": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_external_sources": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_current_operating_income": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_social_services": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_current_operating_expenditures": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "net_operating_income": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_capital_investment_receipts": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_receipts_loans_borrowings": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_non_income_receipts": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_capital_investment_expenditures": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_debt_service_principal": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "total_non_operating_expenditures": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          },
+          "net_increase_decrease_in_funds": {
+            "pass": 1715,
+            "fail": 0,
+            "not_verifiable": 1
+          },
+          "fund_cash_available": {
+            "pass": 1715,
+            "fail": 0,
+            "not_verifiable": 1
+          },
+          "fund_cash_balance_end": {
+            "pass": 1716,
+            "fail": 0,
+            "not_verifiable": 0
+          }
+        },
+        "withheld_cell_count": 1,
+        "withheld_cells": [
+          {
+            "row": 96,
+            "lgu_name": "Makati City",
+            "lgu_type": "City",
+            "column": "net_increase_decrease_in_funds",
+            "column_letter": "BA",
+            "raw": "269984489.05000257",
+            "codes": [
+              "sub_centavo_value_withheld"
+            ]
+          }
+        ]
+      },
+      "region1_nta_sums": {
+        "City": {
+          "sum": "6587484024.00",
+          "lgu_count": 9,
+          "withheld_cells": 0
+        },
+        "Municipality": {
+          "sum": "18579986298.46",
+          "lgu_count": 116,
+          "withheld_cells": 0
+        },
+        "Province": {
+          "sum": "10477223014.08",
+          "lgu_count": 4,
+          "withheld_cells": 0
+        }
+      },
+      "metadata": {
+        "Title": "Statement of Receipts and Expenditures (SRE)",
+        "Originator": "Bureau of Local Government Finance (BLGF)",
+        "Extraction date": "November 27, 2025 (Final)",
+        "Abstract": "The Statement of Receipts and Expenditures report is the basic financial statement prescribed by the Department of Finance to monitor the local government units\u2019 (LGUs) financial performance. This report is system generated through the LGU Integrated Financial Tools (LIFT) System of the Bureau of Local Government Finance.",
+        "Process/Progress": "Updated Annually",
+        "Use constraints": "Acknowledgement of the Bureau of Local Government Finance as the source.",
+        "Disclaimer": "The data presented were based on the SRE reports submitted by the LGUs, through the        local treasurers, using the LIFT System of the BLGF. The BLGF takes reasonable measures to ensure the accuracy and timeliness of the financial data available. However, the BLGF assumes no responsibility for consequences, including direct, indirect, special, or consequential damages arising out of or in connection with the use or misuse of any information that is available. The user shall have the sole responsibility for assessing the relevance and accuracy of the data. The BLGF uses its official website as the main medium of disclosing official information to the public. Such information includes, but not limited to, quarterly and annual financial and physical data sets and reports, annual reports, opinion and rulings, circulars, directives, and other information related to local assessment and treasury operations, statement of revenues and expenditures, and press/media releases, which are considered by the Bureau as material information. The data may be cited or reproduced in whole or in part provided that the BLGF is duly informed and/or recognized. Users are restricted from reselling, redistributing, or creating plagiaristic works for viable purposes without the expressed or written permission of BLGF.",
+        "Primary Contact": "Local Financial Data Analysis Division (LFDAD)"
+      }
+    }
+  },
+  "cross_document": {
+    "fund_balance_continuity": {
+      "description": "Batac City fund/cash balance END (earlier year) == cash balance BEGINNING (later year), across two independent BLGF workbooks",
+      "2024_to_2025": {
+        "status": "pass",
+        "fy2024_balance_end": "2721893465.33",
+        "fy2025_cash_beginning": "2721893465.33",
+        "diff": "0.00"
+      }
+    },
+    "cross_provider_nta": {
+      "description": "BLGF FY2025 Region I NTA actuals (summed by LGU type from the scope workbook) vs pinned DBM LBM 90-A FY2025 Region I shares (D30 artifact). Barangays: no BLGF row grain \u2014 not compared (grain fact).",
+      "fiscal_year": 2025,
+      "region": "Region I",
+      "dbm_source": {
+        "artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+        "document": "lbm-90a-fy2025-final"
+      },
+      "checks": {
+        "Province": {
+          "status": "pass",
+          "blgf_actuals_sum": "12439860529.00",
+          "lgu_count": 4,
+          "dbm_share_pinned": "12439860529",
+          "diff": "0.00"
+        },
+        "City": {
+          "status": "pass",
+          "blgf_actuals_sum": "7814823499.00",
+          "lgu_count": 9,
+          "dbm_share_pinned": "7814823499",
+          "diff": "0.00"
+        },
+        "Municipality": {
+          "status": "pass",
+          "blgf_actuals_sum": "22052682434.00",
+          "lgu_count": 116,
+          "dbm_share_pinned": "22052682434",
+          "diff": "0.00"
+        }
+      }
+    },
+    "region1_nta_sums_observation": {
+      "2024": {
+        "note": "extract-local observation; no DBM counterpart pinned for this year yet",
+        "sums": {
+          "City": {
+            "sum": "6587484024.00",
+            "lgu_count": 9,
+            "withheld_cells": 0
+          },
+          "Municipality": {
+            "sum": "18579986298.46",
+            "lgu_count": 116,
+            "withheld_cells": 0
+          },
+          "Province": {
+            "sum": "10477223014.08",
+            "lgu_count": 4,
+            "withheld_cells": 0
+          }
+        }
+      }
+    }
+  },
+  "status": "REVIEW"
+}

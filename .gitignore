@@ -21,3 +21,6 @@ batac-portal-raw/
 ocr-cache-*.tsv
 dbm-nta-raw/
 
+
+# BLGF SRE slice raw workbooks — NEVER committed
+blgf-raw/
