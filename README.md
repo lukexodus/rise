@@ -55,12 +55,16 @@ rise/
 
 ## Docs & data pipeline (added 2026-12-27)
 
-- `docs/decisions.md` — locked product decisions (D1–D9) and repo state
+- `docs/decisions.md` — locked product decisions (D1–D30) and repo state
 - `docs/data-sources.md` — hands-on recon of PH data sources, with reconciliation verified directly against DBM's own published annex PDFs
 - `docs/adr/0001-stack.md` — stack proposal (pending ratification + external second opinion)
 - `docs/interview-questions.md` — informal interview guide for Batac OJT contacts & citizens
 - `docs/legal-issues.md` — issue list for a PH lawyer consult **before** real citizen reports (RA 10173 / RA 10175)
 - `scripts/import_gaa.py` — GAA import pipeline: provenance (URL, sha256, timestamp) + reconciliation gate (exit 2 on mismatch) + aggregated JSON → `rise-frontend/public/data/`
+- `scripts/import_philgeps.py` (v0.6.8, gated) + `scripts/verify_philgeps_independent.py` + `scripts/verify_philgeps_raw.py` — PhilGEPS v18 pilot slice with independent release gate (D26); artifact status FAIL/withheld intentionally
+- `scripts/import_batac_portal.py` + `scripts/verify_batac_portal_independent.py` — Batac procurement-portal thin slice over signed NOA/NTP/PO PDFs, OCR-primary with fail-closed withholding (D27–D28)
+- `scripts/import_mphilgeps.py` — mPhilGEPS shape-test adapter prototype (D29); production integration is a follow-up slice
+- `scripts/import_dbm_nta.py` — DBM LBM NTA Annex A chain (90-A → 92 → 92A → 92B): dual-channel position-aware extraction from scanner-product PDFs with identity arbiters (D30); regional aggregates only — per-LGU shares are not published in the posted documents
 - `/budget` route — displays the real, reconciled figures with a reconciliation badge
 
 ## Building from source

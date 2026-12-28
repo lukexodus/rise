@@ -16,3 +16,8 @@ ocr-cache-*.txt
 wp-post-*.json
 batac-portal-raw/
 *.part
+
+# DBM NTA slice OCR derivatives — NEVER committed
+ocr-cache-*.tsv
+dbm-nta-raw/
+

@@ -1,0 +1,141 @@
+{
+  "manifest_version": 2,
+  "description": "Reviewed pins for the DBM NTA slice (D30): Local Budget Memoranda carrying the official CY NTA-of-LGUs Annex A tables (region x LGU-level aggregates). Published on dbm.gov.ph (Department of Budget and Management, Republic of the Philippines). SOURCE CHARACTERIZATION (verified 2026-12-28): these are SCANNER PRODUCTS, not born-digital PDFs (Producer: Kodak Capture Pro Software; landscape pages ~853.65 x 592.4 pt). The embedded text layer is the scanner's own OCR and is UNTRUSTWORTHY: peso-sign/leading-one artifacts ('NTAP1,034,604,869,000', 'NTA PI,190,509,672,000', 'NTA Pl.190,509,672,000') and separator artifacts ('11.266.846,178', '13,115,412.171', '239,045,960.732') were observed across the four documents. Ground truth is the page image; extraction uses two independent renderings (embedded text layer via pdftotext -bbox; fresh 300-dpi tesseract OCR via TSV) with position-aware column assignment, strict number parsing, and the documents' own accounting identities as arbiters. The posted annexes carry regional/level AGGREGATES only - per-LGU shares are NOT in the posted documents (open item, D30; DBM RO/FOI follow-up is authorization-gated). Pins: article URL, PDF URL, local file, SHA-256, bytes, annex page, fiscal year, role in the adjustment chain, per-document expected region list. Retrieval date 2026-12-28 (UTC). Raw PDFs stay local (data dir); the artifact carries structured cells + URL/hash provenance only. No signatory names are extracted or emitted.",
+  "source_characterization": {
+    "producer": "Kodak Capture Pro Software",
+    "text_layer_nature": "scanner OCR (untrusted)",
+    "ground_truth": "page image",
+    "verified_utc": "2026-12-28",
+    "observed_artifacts": [
+      "NTAP1,034,604,869,000 (LBM 90-A annex header; peso sign rendered as P)",
+      "NTA PI,190,509,672,000 (LBM 92A/92B annex headers; leading 1 rendered as capital I)",
+      "NTA Pl.190,509,672,000 (LBM 92 annex header; leading 1 rendered as lowercase l + period)",
+      "CY2026 NTAOF LGUs (LBM 92/92B annex labels; missing spaces)",
+      "11.266.846,178 and 13,115,412.171 (LBM 92B annex cells; period/comma separator swaps)",
+      "239,045,960.732 (LBM 90-A GRAND TOTAL cities cell; period artifact)",
+      "REGION 1 / REGION | / REGION Il / REGION 11l (OCR roman-numeral mangling)"
+    ]
+  },
+  "regions_fy2025_pre_nir": [
+    "NATIONAL CAPITAL REGION",
+    "CORDILLERA ADMINISTRATIVE REGION",
+    "REGION I",
+    "REGION II",
+    "REGION III",
+    "REGION IV.A",
+    "REGION IV.B",
+    "REGION V",
+    "REGION VI",
+    "REGION VII",
+    "REGION VIII",
+    "REGION IX",
+    "REGION X",
+    "REGION XI",
+    "REGION XII",
+    "REGION XIII",
+    "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
+  ],
+  "regions_fy2026_with_nir": [
+    "NATIONAL CAPITAL REGION",
+    "CORDILLERA ADMINISTRATIVE REGION",
+    "REGION I",
+    "REGION II",
+    "REGION III",
+    "REGION IV.A",
+    "REGION IV.B",
+    "REGION V",
+    "REGION VI",
+    "NEGROS ISLAND REGION",
+    "REGION VII",
+    "REGION VIII",
+    "REGION IX",
+    "REGION X",
+    "REGION XI",
+    "REGION XII",
+    "REGION XIII",
+    "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
+  ],
+  "documents": [
+    {
+      "key": "lbm-90a-fy2025-final",
+      "lbm_number": "90-A",
+      "role": "FY2025 FINAL NTA shares (baseline of the chain)",
+      "fiscal_year": 2025,
+      "memo_date": "2024-12-26",
+      "article_url": "https://www.dbm.gov.ph/index.php/local-budget-memorandum?view=article&id=3153:local-budget-memorandum-no-90-a&catid=355",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2024/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO.-90A.pdf",
+      "file": "dbm-lbm-90a.pdf",
+      "sha256": "52b834f3f7287f94145876cd0afd26262b1e85f375bf9d573437a56039de86ca",
+      "bytes": 975809,
+      "annex_page": 4,
+      "annex_label_observed": "CY 2025 NTA OF LGUs",
+      "expected_regions": "regions_fy2025_pre_nir",
+      "retrieved_utc": "2026-12-28"
+    },
+    {
+      "key": "lbm-92-fy2026-indicative",
+      "lbm_number": "92",
+      "role": "FY2026 INDICATIVE NTA shares (computed on 2020 POPCEN per Proclamation No. 1179; superseded by 92A)",
+      "fiscal_year": 2026,
+      "memo_date": "2025-06-09",
+      "article_url": "https://www.dbm.gov.ph/index.php/local-budget-memorandum?view=article&id=3434:local-budget-memorandum-no-92&catid=402",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO.-92-DATED-JUNE-9,-2025.pdf",
+      "file": "dbm-lbm-92.pdf",
+      "sha256": "e6d099bf0fda6878bee1e25901e7c6f552e5f07b73e89277048125f3844c9aee",
+      "bytes": 11245326,
+      "annex_page": 16,
+      "annex_label_observed": "CY2026 NTAOF LGUs",
+      "expected_regions": "regions_fy2026_with_nir",
+      "retrieved_utc": "2026-12-28"
+    },
+    {
+      "key": "lbm-92a-fy2026-adjusted",
+      "lbm_number": "92A",
+      "role": "FY2026 ADJUSTED NTA shares (2024 POPCEN adoption per Presidential Proclamation No. 973 dated 2025-07-11; superseded by 92B)",
+      "fiscal_year": 2026,
+      "memo_date": "2025-08-27",
+      "article_url": "https://www.dbm.gov.ph/index.php/local-budget-memorandum?view=article&id=3563:local-budget-memorandum-no-92a&catid=402",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO.-92A.pdf",
+      "file": "dbm-lbm-92a.pdf",
+      "sha256": "c10f5938dec55aaa0ca6dff622fb6e88d4b8826db71d37edb70ae07047900f13",
+      "bytes": 824658,
+      "annex_page": 3,
+      "annex_label_observed": "CY 2026 NTA OF LGUs",
+      "expected_regions": "regions_fy2026_with_nir",
+      "retrieved_utc": "2026-12-28"
+    },
+    {
+      "key": "lbm-92b-fy2026-final",
+      "lbm_number": "92B",
+      "role": "FY2026 FINAL NTA shares (supersedes 92A; further adjustments per its memo)",
+      "fiscal_year": 2026,
+      "memo_date": "2025-12-26",
+      "article_url": "https://www.dbm.gov.ph/index.php?catid=402&id=3765:local-budget-memorandum-no-92b&view=article",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf",
+      "file": "dbm-lbm-92b.pdf",
+      "sha256": "2b6628d235ed0b3e7e767b06eb15d67fc47689dae2e255133a68dda469bb21d1",
+      "bytes": 1282319,
+      "annex_page": 4,
+      "annex_label_observed": "CY2026 NTAOF LGUs",
+      "expected_regions": "regions_fy2026_with_nir",
+      "retrieved_utc": "2026-12-28"
+    }
+  ],
+  "memo_control_pins": {
+    "lbm-92-fy2026-indicative": {
+      "page": 3,
+      "section": "2.2.1",
+      "source_table": {
+        "bir": 868654499000,
+        "boc": 321788965000,
+        "other_agencies_btr": 66208000,
+        "total": 1190509672000
+      },
+      "source_basis_observed": "certifications of the BIR, BOC, and BTr on the actual collections of national taxes in FY 2023",
+      "increase_stated_php": 155904803000,
+      "increase_stated_pct": "15.07",
+      "increase_statement_observed": "The FY 2026 NTA level is Php 155,904,803,000 or 15.07% higher than the FY 2025 NTA shares of LGUs.",
+      "provenance": "LBM 92 p.3 embedded text layer (scanner OCR, untrusted in principle); the pinned increase 155,904,803,000 was corroborated EXACTLY by the annex-derived FY2026 minus FY2025 grand-total diff (1,190,509,672,000 - 1,034,604,869,000) computed 2026-12-28, and the pinned source table foots exactly. The module re-extracts these values from the page and fails closed (not_verifiable) if re-extraction disagrees with the pins."
+    }
+  }
+}
