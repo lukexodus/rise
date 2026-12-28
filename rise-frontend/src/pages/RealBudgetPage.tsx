@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 type Group = { name: string; amount_php: number };
 type OperatingUnit = { department: string; operating_unit: string; amount_php: number };
@@ -317,6 +318,11 @@ export function RealBudgetPage() {
               FY{y}
             </button>
           ))}
+        </div>
+        <div className="mt-3">
+          <Link to="/procurement" className="text-sm text-[#1A3E73] underline font-medium">
+            View PhilGEPS procurement notices →
+          </Link>
         </div>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-4 text-xs text-gray-500">
           <div>

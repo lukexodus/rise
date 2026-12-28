@@ -32,6 +32,11 @@ jobs:
           assert d['national']['total_php'] > 0
           print('data JSON OK — reconciliation', r['status'], '| national total PHP', d['national']['total_php'])
           "
+      - name: Guard PhilGEPS artifact against stale or contradictory data
+        # SKIPs while no reviewed artifact is committed; once present it runs
+        # the full independent audit (findings recomputed from raw rows, gates
+        # and unresolved counts derived for both scopes) and fails loudly.
+        run: python3 scripts/check_procurement_artifact.py
 
   pipeline:
     runs-on: ubuntu-latest
@@ -41,7 +46,31 @@ jobs:
         with:
           python-version: "3.12"
       - name: Syntax-check the import pipeline
-        run: python -m py_compile scripts/import_gaa.py
+        run: |
+          python -m py_compile scripts/import_gaa.py
+          python -m py_compile scripts/import_philgeps.py
+          python -m py_compile scripts/verify_philgeps_independent.py
+          python -m py_compile scripts/verify_philgeps_raw.py
+          python -m py_compile scripts/check_procurement_artifact.py
+      - name: Require the reviewed PhilGEPS artifact on release branches
+        # Fail closed: master may not go green while the reviewed artifact is
+        # missing, so the auditor fixtures cannot silently skip on a runner.
+        if: github.ref == 'refs/heads/master'
+        run: test -f rise-frontend/public/data/philgeps-batac.json
+      - name: Run importer and independent-auditor test suites
+        # RISE_PHILGEPS_JSON is set explicitly, so a missing artifact FAILS the
+        # suites instead of skipping them (raw extracts are not committed).
+        env:
+          RISE_PHILGEPS_JSON: rise-frontend/public/data/philgeps-batac.json
+        run: |
+          python3 scripts/test_import_philgeps.py
+          python3 scripts/test_verify_philgeps_independent.py
+          python3 scripts/test_check_procurement_artifact.py
+      - name: Run raw-verifier synthetic tests (no raw extracts needed)
+        # Real-artifact/raw-CSV tests are opt-in via RISE_PHILGEPS_RAW_REAL=1
+        # and run only in the manually provisioned philgeps-raw-gate workflow;
+        # this step must pass on a clean ubuntu-latest runner.
+        run: python3 scripts/test_verify_philgeps_raw.py
       - name: Validate all workflow YAML files
         run: |
           pip install pyyaml

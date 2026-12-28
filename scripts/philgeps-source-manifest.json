@@ -1,0 +1,178 @@
+{
+  "manifest_version": 2,
+  "description": "Reviewed pin for the RISE Batac PhilGEPS pilot (turn 4, importer v0.6.7). (1) sources: the exact seven configured extracts (2025 Q1-Q4, 2026 Q1-Q3). Each entry pins the COMPLETE reviewed source metadata — key, period, system, file, id (public Google Drive file id), url, download_url, sha256, bytes — taken from the importer's reviewed SOURCES list. scripts/verify_philgeps_raw.py requires an artifact's provenance.sources to equal this list EXACTLY: same keys in the same order, and every published source object presence-compared field-by-field (missing / extra / mismatched reported separately) against these pins plus the independently re-parsed delimiter/schema/row-count metadata. url and download_url must be HTTPS and embed the pinned id; system and url are UI-rendered strings verified by exact equality. An artifact regenerated from a subset (the importer's --only flag) can never match this pin. (2) identity_evidence: reviewed primary-source narrative. The artifact's provenance.identity_evidence must match these entries EXACTLY (canonical JSON SHA-256 below); observation/conclusion/effect/document labels are human-written curated content rendered by the UI, and every entry must carry an amount_provenance present in allowed_amount_provenance (per-entry amount provenance rendered by the UI since v0.6.7: 'signed_lgu_documents' for the Batac food-assistance entry with signed NOA/PO/NTP PDFs, 'philgeps_notice_review' for the MMSU entry with curated PhilGEPS notice review and no signed documents). Any tampering fails closed until a human re-reviews and updates this manifest. (3) scope_publication_pins: reviewed publication-shape invariants. location_context.notices is pinned to the importer v0.6.8 output (review turn 11) — the key is PRESENT with value null (aggregate() always emits result[\"notices\"] = notices if include_notices else None; no location notice list is published by design and the UI reads only city_lgu.notices). The verifier enforces the pinned shape presence-aware: under the \"null\" pin a deleted key is a missing-field violation and any non-null value (list, amount-bearing payload, scalar) is a mismatch; under an \"absent\" pin any presence of the key is an extra-field violation. City notices remain fully published and field-for-field verified.",
+  "sources": [
+    {
+      "key": "2025-q1",
+      "period": "2025-Q1",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2025-q1.csv",
+      "id": "1bmgOnlLeP0MO3IHzXSTmu9NSM7cAQL8x",
+      "url": "https://drive.google.com/uc?export=download&id=1bmgOnlLeP0MO3IHzXSTmu9NSM7cAQL8x",
+      "download_url": "https://drive.usercontent.google.com/download?id=1bmgOnlLeP0MO3IHzXSTmu9NSM7cAQL8x&export=download&confirm=t",
+      "sha256": "c9ef533d330d509de0fef405848c23c087de03affd357797279a5a5601cb5ec7",
+      "bytes": 337089273
+    },
+    {
+      "key": "2025-q2",
+      "period": "2025-Q2",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2025-q2.csv",
+      "id": "1CCL2BhNg88rqHZmYvaFLuHBHF-GML6lX",
+      "url": "https://drive.google.com/uc?export=download&id=1CCL2BhNg88rqHZmYvaFLuHBHF-GML6lX",
+      "download_url": "https://drive.usercontent.google.com/download?id=1CCL2BhNg88rqHZmYvaFLuHBHF-GML6lX&export=download&confirm=t",
+      "sha256": "9108892e7d23b948992bfe1976654f679930bd99f101ca4ebe0d1ae8355fecbf",
+      "bytes": 263928282
+    },
+    {
+      "key": "2025-q3",
+      "period": "2025-Q3",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2025-q3.csv",
+      "id": "1WEgvYwaVEZei1Mf0s9BdQk3G1OtTVYvg",
+      "url": "https://drive.google.com/uc?export=download&id=1WEgvYwaVEZei1Mf0s9BdQk3G1OtTVYvg",
+      "download_url": "https://drive.usercontent.google.com/download?id=1WEgvYwaVEZei1Mf0s9BdQk3G1OtTVYvg&export=download&confirm=t",
+      "sha256": "f195e9153cd82a326aac3008f9993b1efbe6a737a4d744f652440fcbcc0a4ec9",
+      "bytes": 240116147
+    },
+    {
+      "key": "2025-q4",
+      "period": "2025-Q4",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2025-q4.csv",
+      "id": "1UGxG0X6CB2Z7Zi3r5zJOwwpRq2CTQx0o",
+      "url": "https://drive.google.com/uc?export=download&id=1UGxG0X6CB2Z7Zi3r5zJOwwpRq2CTQx0o",
+      "download_url": "https://drive.usercontent.google.com/download?id=1UGxG0X6CB2Z7Zi3r5zJOwwpRq2CTQx0o&export=download&confirm=t",
+      "sha256": "abffbf5eccdb2ad9ffdd79ec6f63681bccc1a3bba87b82a0779b9ce30eeb5b67",
+      "bytes": 220548076
+    },
+    {
+      "key": "2026-q1",
+      "period": "2026-Q1",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2026-q1.csv",
+      "id": "1Rk-4nFLpfioQKAS0gBXXY9MwdS-1P9yE",
+      "url": "https://drive.google.com/uc?export=download&id=1Rk-4nFLpfioQKAS0gBXXY9MwdS-1P9yE",
+      "download_url": "https://drive.usercontent.google.com/download?id=1Rk-4nFLpfioQKAS0gBXXY9MwdS-1P9yE&export=download&confirm=t",
+      "sha256": "9f4bc8b945396745f0fb8cb0ff376c2d86ebb3d52cf0d9661f3fe755402b2cef",
+      "bytes": 159729871
+    },
+    {
+      "key": "2026-q2",
+      "period": "2026-Q2",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2026-q2.csv",
+      "id": "1uh4sS9PH76A583ZHwT5SrEC6XpIf4QPm",
+      "url": "https://drive.google.com/uc?export=download&id=1uh4sS9PH76A583ZHwT5SrEC6XpIf4QPm",
+      "download_url": "https://drive.usercontent.google.com/download?id=1uh4sS9PH76A583ZHwT5SrEC6XpIf4QPm&export=download&confirm=t",
+      "sha256": "1a97caeef98b2bb0ea6a3e10defc2ee46521b5bdf0562064894cc701f8001c94",
+      "bytes": 176136888
+    },
+    {
+      "key": "2026-q3",
+      "period": "2026-Q3",
+      "system": "PhilGEPS 1.5",
+      "file": "philgeps-2026-q3.csv",
+      "id": "1enMAqo1VWFwnf01iHPPw9sjNnwjlTWbt",
+      "url": "https://drive.google.com/uc?export=download&id=1enMAqo1VWFwnf01iHPPw9sjNnwjlTWbt",
+      "download_url": "https://drive.usercontent.google.com/download?id=1enMAqo1VWFwnf01iHPPw9sjNnwjlTWbt&export=download&confirm=t",
+      "sha256": "12b6a9d1da51720e950f734a1aed2f14644b3aae022e4cf04c1f4ccb0c1bcd1d",
+      "bytes": 124793223
+    }
+  ],
+  "identity_evidence": {
+    "policy": "Reviewed primary-source narrative. The artifact's provenance.identity_evidence must match these entries EXACTLY (canonical JSON SHA-256 below). observation/conclusion/effect/document labels are human-written curated content rendered by the UI; any tampering fails closed until a human re-reviews and updates this manifest. Since importer v0.6.7 every entry also carries amount_provenance, which the UI renders per entry instead of a blanket signed-document claim; the verifier requires it to be present and one of allowed_amount_provenance for every entry, in both the pinned entries and the artifact copy.",
+    "canonical_json_sha256": "d4be0a0c638196d14f408b7981d95c100ebcd4452b6272592a1413bba1e32993",
+    "canonicalization": "json.dumps(entries, sort_keys=True, ensure_ascii=False) encoded as UTF-8",
+    "allowed_amount_provenance": [
+      "philgeps_notice_review",
+      "signed_lgu_documents"
+    ],
+    "entries": [
+      {
+        "references": [
+          "12353011",
+          "12353557"
+        ],
+        "notice_ids": [
+          "philgeps-03bc2207552638f0564ba39d",
+          "philgeps-5ae8fbc82e65861636afacc5"
+        ],
+        "amount_provenance": "philgeps_notice_review",
+        "pe": "MARIANO MARCOS STATE UNIVERSITY",
+        "checked_at_utc": "2026-12-27",
+        "urls": [
+          "https://notices.philgeps.gov.ph/GEPSNONPILOT/Tender/PrintableBidNoticeAbstractUI.aspx?refid=12353011",
+          "https://notices.philgeps.gov.ph/GEPSNONPILOT/Tender/PrintableBidNoticeAbstractUI.aspx?refid=12353557"
+        ],
+        "observation": "Same title/date/ABC (PHP 370,000), but different solicitation numbers: 2025-06-181(06207512) versus 2025-06-166(07308603).",
+        "conclusion": "Distinct notices; different real bid references are not merged by metadata alone.",
+        "resolution": "resolved_distinct"
+      },
+      {
+        "references": [
+          "5303156",
+          "5303164",
+          "5322924",
+          "5301351",
+          "5303037"
+        ],
+        "amount_provenance": "signed_lgu_documents",
+        "pe": "CITY OF BATAC, ILOCOS NORTE",
+        "checked_at_utc": "2026-12-27",
+        "notice_ids": [
+          "philgeps-b3abb0196605a1dfc9727015",
+          "philgeps-cec3f3ccee3037339ddb924d",
+          "philgeps-c81ba58ba5b4448ccbe2bbfe",
+          "philgeps-2f2520c8c073e9495ac434bc"
+        ],
+        "urls": [
+          "https://procurement.batac.gov.ph/bids-and-awards/2024/noa-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice/",
+          "https://procurement.batac.gov.ph/bids-and-awards/2024/po-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice/",
+          "https://procurement.batac.gov.ph/bids-and-awards/2024/noa-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods/",
+          "https://procurement.batac.gov.ph/bids-and-awards/2024/po-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods/"
+        ],
+        "documents": [
+          {
+            "label": "NOA — Well-Milled Rice (2 Oct 2024)",
+            "url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+            "sha256": "59bb52c33db23174b7aadc9d346e4d62037904172cf8234abd107c2028815213"
+          },
+          {
+            "label": "PO — Well-Milled Rice (2 Oct 2024)",
+            "url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+            "sha256": "53483038e10f004990a3afb2ca3c74c93b4b2f515a85e1771544f70b188956cb"
+          },
+          {
+            "label": "NTP — Well-Milled Rice (2 Oct 2024)",
+            "url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
+            "sha256": "ff83b8946710fbb45777064a7f7f8457116d9faec2a38c212db3b3dfd78bf488"
+          },
+          {
+            "label": "NOA — Canned Goods (2 Oct 2024)",
+            "url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+            "sha256": "3f2377d40332dbd2f80fbd31132a5a7c45b580b1d24d677e020d5c390622d0c2"
+          },
+          {
+            "label": "PO — Canned Goods (2 Oct 2024)",
+            "url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+            "sha256": "67637ecf5938eeb5af9b79d8a3f81171598c8715ef4b3ee89d9e101ae24b6bf9"
+          },
+          {
+            "label": "NTP — Canned Goods (2 Oct 2024)",
+            "url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
+            "sha256": "bd8f4eb6f6fe01f2dd6ba53c524ec36becacb69ae1658f72fe410051b56b2965"
+          }
+        ],
+        "observation": "Signed LGU documents dated 2 Oct 2024 show exactly two emergency purchases. (1) Well-Milled Rice: NOA/PO/NTP to COUNTRY RICEMILL AND TRADING CORPORATION, Vintar Road, Laoag City — 21,000 bags of 10kg rice at PHP 530.00, total PHP 11,130,000.00, PO dated October 2 2024, mode NP-Emergency Purchase. (2) Canned Goods: NOA/PO/NTP to NEW JAVIER TRADING CORPORATION, Bantay, Ilocos Sur — 126,000 cans sardines 155g at PHP 23.00 (PHP 2,898,000.00) plus 63,000 cans corned beef 175g at PHP 44.00 (PHP 2,772,000.00), total PHP 5,670,000.00. Both quotes are dated October 1 2024 and the posts state 'PhilGEPS Reference No.: Emergency'. Signed PDFs are referenced by public URL and SHA-256, not committed to this repository.",
+        "conclusion": "The five PhilGEPS award records 5303156/5303164/5322924 (rice, PHP 11,130,000 each) and 5301351/5303037 (canned goods, PHP 5,670,000 each) cannot be five independent purchases: the LGU documents show one rice award and one canned-goods award. Record 5303156 names New Javier for rice at PHP 11,130,000, conflicting with the signed documents (Country Ricemill for rice; New Javier for canned goods). The records stay gated and totals withheld until the LGU/BAC confirms which PhilGEPS records are erroneous; no adjusted total is inferred from these documents.",
+        "effect": "Evidence only. No gate is overridden, no record is merged or deleted, and no amount is changed. Cross-title amount-signature findings were added because same-title matching missed the canned-goods pair.",
+        "resolution": "unresolved"
+      }
+    ]
+  },
+  "scope_publication_pins": {
+    "location_context.notices": "null",
+    "policy": "Reviewed publication-shape invariant for location_context.notices. \"null\" pins the importer v0.6.8 output (review turn 11): aggregate() always emits the key — result[\"notices\"] = notices if include_notices else None — so location_context publishes notices present with value null (no location notice list by design; the UI reads only city_lgu.notices). \"absent\" would pin the older v0.6.7 shape where the key was omitted. The verifier enforces the pinned shape presence-aware and rejects any deviation: under \"null\", a missing key is a missing-field violation and any non-null value (list, amount-bearing payload, scalar) is a mismatch; under \"absent\", any presence of the key is an extra-field violation. Change this pin only together with a reviewed importer change and a regenerated artifact."
+  }
+}

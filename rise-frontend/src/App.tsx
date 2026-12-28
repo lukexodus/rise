@@ -11,6 +11,7 @@ import { CommunityLayout } from "./pages/CommunityLayout";
 import { ReportPostPage } from "./pages/ReportPostPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { RealBudgetPage } from "./pages/RealBudgetPage";
+import { RealProcurementPage } from "./pages/RealProcurementPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { ProjectListPage } from "./pages/ProjectListPage";
 import { NotificationsPage } from "./components/NotificationsPage";
@@ -50,6 +51,11 @@ function AppLayout() {
             <Route path="budget" element={
               <ErrorBoundary>
                 <RealBudgetPage />
+              </ErrorBoundary>
+            } />
+            <Route path="procurement" element={
+              <ErrorBoundary>
+                <RealProcurementPage />
               </ErrorBoundary>
             } />
             

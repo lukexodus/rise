@@ -44,33 +44,10 @@ export function Layout() {
                        !location.pathname.startsWith('/profile');
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Mobile Layout */}
-      <div className="lg:hidden">
-        <div className="mx-auto bg-gray-50 min-h-screen relative">
-          {/* Header - only show on home page */}
-          {showHeader && (
-            <Header
-              onNotificationsClick={() => handleMobileNavigation('/notifications')}
-              onProfileClick={() => handleMobileNavigation('/profile')}
-            />
-          )}
-          
-          {/* Main Content */}
-          <div className={showBottomNav ? "pb-20" : ""}>
-            <Outlet />
-          </div>
-          
-          {/* Bottom Navigation - hide on certain pages */}
-          {showBottomNav && <BottomNavigation />}
-        </div>
-      </div>
-
-      {/* Desktop/Tablet Layout */}
-      <div className="hidden lg:block">
-        <div className="flex h-screen bg-gray-50">
-          {/* Sidebar Navigation */}
-          <div className="w-64 bg-white border-r border-gray-200 flex flex-col">
+    <div className="min-h-screen bg-gray-50 relative">
+      <div className="flex min-h-screen lg:h-screen bg-gray-50">
+          {/* Sidebar Navigation — desktop/tablet only */}
+          <div className="hidden lg:flex w-64 bg-white border-r border-gray-200 flex-col">
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center gap-2">
                 {/* RISE Logo */}
@@ -131,6 +108,12 @@ export function Layout() {
                     icon: "💰",
                     path: "/budget"
                   },
+                  {
+                    id: "procurement",
+                    label: "Procurement",
+                    icon: "🧾",
+                    path: "/procurement"
+                  },
                 ].map((item) => {
                   const isActive = location.pathname === item.path || 
                                  (item.id === 'home' && location.pathname === '/') ||
@@ -178,14 +161,36 @@ export function Layout() {
             </div>
           </div>
 
-          {/* Main Content */}
-          <div className="flex-1 overflow-hidden">
-            <div className="h-full overflow-y-auto bg-gray-50 pb-8 desktop-main-content">
+        {/* Main column — ONE Outlet instance for every breakpoint. The previous
+            scaffold mounted <Outlet /> twice (mobile + desktop), which doubled
+            data fetches, duplicated element IDs and split component state
+            between two mounted copies of every page. */}
+        <div className="flex-1 min-w-0 flex flex-col min-h-0">
+          {/* Header - only show on home page, mobile only */}
+          {showHeader && (
+            <div className="lg:hidden">
+              <Header
+                onNotificationsClick={() => handleMobileNavigation('/notifications')}
+                onProfileClick={() => handleMobileNavigation('/profile')}
+              />
+            </div>
+          )}
+
+          {/* Main Content: desktop scrolls inside this container; mobile scrolls the window */}
+          <div className="flex-1 min-h-0 lg:overflow-hidden">
+            <div className={`bg-gray-50 desktop-main-content lg:h-full lg:overflow-y-auto lg:pb-8 ${showBottomNav ? "pb-20" : ""}`}>
               <Outlet />
             </div>
           </div>
         </div>
       </div>
+
+      {/* Bottom Navigation - mobile only, hide on certain pages */}
+      {showBottomNav && (
+        <div className="lg:hidden">
+          <BottomNavigation />
+        </div>
+      )}
     </div>
   );
 }

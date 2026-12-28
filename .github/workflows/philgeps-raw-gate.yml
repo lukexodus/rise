@@ -1,0 +1,70 @@
+# Manual PhilGEPS raw-data release gate (provisioned, not automatic CI).
+#
+# The ordinary build runs only the raw verifier's SYNTHETIC tests, because the
+# 1.5 GB public extracts are not committed. This workflow is the explicitly
+# provisioned real-data gate: it downloads the exact pinned extracts from
+# scripts/philgeps-source-manifest.json, verifies their SHA-256/bytes, then
+# independently re-derives every finding, notice amount, aggregate and gate
+# from those raw files and compares them to the committed artifact.
+#
+# Run it manually (Actions -> "PhilGEPS raw data release gate" -> Run workflow)
+# before every release commit of the procurement slice. It fails loudly on any
+# missing, extra, or altered source, finding, amount, or gate.
+name: PhilGEPS raw data release gate
+
+on:
+  workflow_dispatch:
+
+jobs:
+  raw-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require the reviewed artifact
+        run: test -f rise-frontend/public/data/philgeps-batac.json
+      - name: Provision the pinned raw extracts (about 1.5 GB)
+        run: python3 scripts/download_philgeps_sources.py --data-dir /tmp/philgeps-raw
+      - name: Independent raw-CSV re-derivation gate
+        run: python3 scripts/verify_philgeps_raw.py --json rise-frontend/public/data/philgeps-batac.json --data-dir /tmp/philgeps-raw
+      - name: Full raw-verifier suite including real-artifact tests
+        env:
+          RISE_PHILGEPS_RAW_REAL: "1"
+          RISE_PHILGEPS_JSON: rise-frontend/public/data/philgeps-batac.json
+          RISE_PHILGEPS_DATA_DIR: /tmp/philgeps-raw
+        run: python3 scripts/test_verify_philgeps_raw.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: rise-frontend/package-lock.json
+      - name: Build the frontend with the reviewed artifact
+        working-directory: rise-frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Install Playwright chromium
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: UI fail-closed smoke gate (desktop + mobile, explicit artifact)
+        # Fails closed: a missing artifact, a single leaked amount on a flagged
+        # card, an altered verified string, a broken queue hand-off, a non-HTTPS
+        # source href, or mobile overflow all fail this step.
+        env:
+          RISE_PHILGEPS_JSON: ${{ github.workspace }}/rise-frontend/public/data/philgeps-batac.json
+          RISE_PREVIEW_URL: http://127.0.0.1:4173/procurement
+        run: |
+          cd rise-frontend
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 &
+          PREVIEW_PID=$!
+          trap 'kill $PREVIEW_PID' EXIT
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/procurement > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = "1"
+          python3 ${{ github.workspace }}/scripts/test_procurement_ui_smoke.py
