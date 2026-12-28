@@ -1,0 +1,81 @@
+{
+  "description": "Human-declared errata/review entries for the RISE errata queue (D36). These entries are sourced from reviewed decision records (docs/decisions.md) and re-runnable verification commands — NOT machine-derived from artifacts. The generator (scripts/build_errata_queue.py) merges them with machine-derived entries and labels every entry's evidence_source explicitly ('decision_record' vs 'artifact'). Declared entries are observations/records, never auto-resolved; resolutions require the authorization gates named in each entry.",
+  "entries": [
+    {
+      "id": "ERR-DECL-D32-BALANCE-TENSION",
+      "class": "cross_source_tension",
+      "severity": "review",
+      "status": "open",
+      "title": "Batac cash-balance tension across two official sources: ₱23,108,443.76",
+      "detail": "The city SRE Q1-2026 beginning cash (₱2,621,349,211.67) differs from the BLGF FY2025 fund/cash balance END (₱2,598,240,767.91) by ₱23,108,443.76. Definitions or fund scope may differ between the city-prepared SRE and the BLGF-collected workbook. Recorded as an observation in D32; NOT resolved by assumption and NOT gated. Do not net, average, or pick a preferred value.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D32; scripts/verify_lgu_batac_independent.py (cross_source_balance_tension observation)",
+        "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json",
+        "values": {
+          "city_sre_q1_2026_beginning_cash_php": "2621349211.67",
+          "blgf_fy2025_balance_end_php": "2598240767.91",
+          "diff_php": "23108443.76"
+        }
+      },
+      "adjudication": "Accounting review: determine whether the difference is definitional (fund scope, accrual vs cash, reporting date) or an error in one source; requires the city treasurer's records and possibly BLGF clarification. External communication is authorization-gated."
+    },
+    {
+      "id": "ERR-DECL-D32-REF-CELL",
+      "class": "data_quality_flag",
+      "severity": "review",
+      "status": "open",
+      "title": "#REF! error cell in the Batac FY2026 budget GRAND TOTAL row (column M)",
+      "detail": "The FY2026 LBP Form 2 consolidation GRAND TOTAL row contains a #REF! spreadsheet error in column M alongside two agreeing numeric columns (N, P). Error values are never propagated by the pipeline; the agreeing columns were used with the discrepancy recorded.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D32; scripts/verify_lgu_batac_independent.py",
+        "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json"
+      },
+      "adjudication": "City budget office should repair the broken cell reference in the source workbook and reissue; until then the column-M value remains unknown (null), never zero."
+    },
+    {
+      "id": "ERR-DECL-D30-PERLGU-SHARES",
+      "class": "open_item",
+      "severity": "observation",
+      "status": "open",
+      "title": "Per-LGU NTA shares are not published in the posted DBM LBM annexes",
+      "detail": "All posted LBM Annex A tables carry region × LGU-level aggregates only. Per-LGU shares (needed to confirm cross-provider diffs at LGU grain, e.g. the FY2024 Region I municipalities conflict) are notified to LGUs by DBM Regional Offices and are not in the posted documents. LBM 90's remaining pages are budget-preparation forms, not per-LGU shares (verified D33).",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D30, D33; scripts/dbm-nta-source-manifest.json description"
+      },
+      "adjudication": "DBM Regional Office notification or FOI request for the per-LGU share tables — external communication, authorization-gated. Until then, no per-LGU DBM claim is made anywhere in RISE."
+    },
+    {
+      "id": "ERR-DECL-D34-PSA-ACCESS",
+      "class": "open_item",
+      "severity": "observation",
+      "status": "open",
+      "title": "PSA 2024 POPCEN results unreachable from this environment on every official channel",
+      "detail": "psa.gov.ph, rsso01.psa.gov.ph, openstat.psa.gov.ph and officialgazette.gov.ph return Cloudflare challenges (HTTP 403) to curl; headless and headed chromium both fail the challenge. The HDX mirror carries no 2024 POPCEN dataset and its PSA-sourced 2020 Census workbook redirects to pre-signed S3 that is connection-reset from here. data.gov.ph is reachable but its search API requires a client-computed X-API-KEY and its catalog has no PSA/population dataset. No PSA data was obtained and no PSA number is used anywhere in RISE; search-summary population figures were quarantined as untrusted.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D34; docs/data-sources.md §3; probe artifacts in /tmp/psa-raw (not committed)"
+      },
+      "adjudication": "Obtain 2024 POPCEN results via an accessible official channel (PSA openstat mirror, PH-network fetch, or PSA/FOI route — all authorization-gated). The NTA formula's population factor is meanwhile documented from the DBM memos themselves (D30/D33)."
+    },
+    {
+      "id": "ERR-DECL-D36-FOOTNOTE-DATE",
+      "class": "document_inconsistency",
+      "severity": "observation",
+      "status": "verified_open",
+      "title": "LBM 92 vs LBM 92B disagree on the land-area masterlist endorsement deadline (image-verified in both documents)",
+      "detail": "For the same requirement — endorsement of the latest LMB-certified Masterlist of Land Area to DBM — LBM No. 92 (2025-06-09, p.2 §2.1.1.2) says 'on or before December 31, 2025' while LBM No. 92B (2025-12-26, p.1 footnote 4) says 'on or before December 31, 2024'. Both readings were verified against the page images on 2026-12-28 (not OCR artifacts): pdftoppm -f 2 -l 2 -r 200 -png dbm-lbm-92.pdf and pdftoppm -f 1 -l 1 -r 200 -png dbm-lbm-92b.pdf. The 92B date precedes 92B's own memo date and contradicts 92's deadline, so it is likely a carry-over error in 92B's footnote — but that is an inference, not a confirmed fact. No extracted NTA cell depends on this footnote (it is narrative text about the land-area factor), so there is no numeric impact on any RISE artifact.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D30 (limitation, now image-verified) and D36; page images rendered 2026-12-28 from the SHA-pinned PDFs in the D30 data dir",
+        "values": {
+          "lbm_92_p2_image_reads": "on or before December 31, 2025",
+          "lbm_92b_p1_footnote4_image_reads": "on or before December 31, 2024"
+        }
+      },
+      "adjudication": "Seek DBM clarification/corrigendum on the 92B footnote date — external communication, authorization-gated. Until clarified, RISE records both readings and asserts neither as the operative deadline. This entry closes D30's 'image verification pending' limitation with evidence."
+    }
+  ]
+}

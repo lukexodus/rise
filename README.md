@@ -55,7 +55,7 @@ rise/
 
 ## Docs & data pipeline (added 2026-12-27)
 
-- `docs/decisions.md` — locked product decisions (D1–D35) and repo state
+- `docs/decisions.md` — locked product decisions (D1–D36) and repo state
 - `docs/data-sources.md` — hands-on recon of PH data sources, with reconciliation verified directly against DBM's own published annex PDFs
 - `docs/adr/0001-stack.md` — stack proposal (pending ratification + external second opinion)
 - `docs/interview-questions.md` — informal interview guide for Batac OJT contacts & citizens
@@ -67,6 +67,7 @@ rise/
 - `scripts/import_dbm_nta.py` (v0.5.0) — DBM LBM NTA Annex A chain (87 → 87-A → 90 → 90-A → 92 → 92A → 92B, FY2024–FY2026, indicative→final pairs complete): dual-channel position-aware extraction from scanner-product PDFs (incl. pure-image scans via dual OCR renderings) with identity arbiters, visual-review pins, and identity-failure hardening with diff-attribution (suspect single-channel cells withheld, never displayed wrong) (D30, D33, D35); regional aggregates only — per-LGU shares are not published in the posted documents; pool invariance indicative→final verified in all three fiscal years
 - `scripts/import_blgf_sre.py` (v0.2.0) — BLGF By-LGU SRE slice (D31, D33): stdlib-only xlsx parsing, Batac scope row with 18-identity verification, cross-year continuity, multi-year cross-provider reconciliation of BLGF Region I NTA actuals vs pinned DBM shares under a declared grain rule (FY2025 exact at all grains; **FY2024 municipalities material mismatch −₱5,857,153.54 surfaced FAIL-closed**, artifact status FAIL intentionally), and a YoY per-LGU NTA growth outlier scan naming the review target (Gregorio Del Pilar, Ilocos Sur)
 - `scripts/verify_lgu_batac_independent.py` + `scripts/test_verify_lgu_attacks.py` — independent re-derivation verifier for the Batac own-funds artifact (D32): 70 gated checks, signature-block hygiene, three adversarial attacks that all fail
+- `scripts/build_errata_queue.py` + `scripts/errata-declared-entries.json` + `/errata` route — corrections/errata review queue (D36): machine-derived entries from the committed artifacts (withheld cells, identity failures, cross-provider conflicts, outliers) merged with decision-record-declared open items, every entry evidence-labeled (artifact vs decision_record), SHA-256-pinned inputs, fail-closed on missing inputs and hygiene-scanned; accessible read-only UI page with keyboard-operable evidence collapsibles and a Playwright smoke gate
 - `/budget` route — displays the real, reconciled figures with a reconciliation badge
 
 ## Building from source

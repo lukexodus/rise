@@ -12,6 +12,7 @@ import { ReportPostPage } from "./pages/ReportPostPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { RealBudgetPage } from "./pages/RealBudgetPage";
 import { RealProcurementPage } from "./pages/RealProcurementPage";
+import ErrataPage from "./pages/ErrataPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { ProjectListPage } from "./pages/ProjectListPage";
 import { NotificationsPage } from "./components/NotificationsPage";
@@ -56,6 +57,11 @@ function AppLayout() {
             <Route path="procurement" element={
               <ErrorBoundary>
                 <RealProcurementPage />
+              </ErrorBoundary>
+            } />
+            <Route path="errata" element={
+              <ErrorBoundary>
+                <ErrataPage />
               </ErrorBoundary>
             } />
             

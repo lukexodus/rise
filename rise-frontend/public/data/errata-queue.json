@@ -1,0 +1,598 @@
+{
+  "artifact": "errata-queue",
+  "generator": "build_errata_queue.py v0.1.0",
+  "generated_utc": "2026-12-28T07:08:22Z",
+  "scope_note": "Corrections/errata review queue for RISE pilot artifacts. Every open adjudication item — withheld cells, identity failures, cross-provider conflicts, grain differences, outliers, data-quality notes, cross-source tensions, and declared open items — with evidence, provenance, and the adjudication each needs. This queue is a REVIEW SURFACE, not a resolution engine: no entry is auto-resolved, withheld values are null (never zero), and observation / inference / confirmed fact stay distinct via the evidence_source label on every entry. Resolutions and external communications are authorization-gated. No citizen-write features; read-only surface.",
+  "legend": {
+    "classes": {
+      "withheld_cell": "A cell the pipeline could not resolve confidently; value is null, never zero; raw channel reads preserved for adjudication.",
+      "identity_failure": "An accounting identity failed during extraction; the original failure is preserved and suspect single-channel cells were withheld (D35 hardening).",
+      "cross_provider_conflict": "Two official providers disagree materially at the same grain; surfaced fail-closed, never resolved by assumption.",
+      "grain_difference": "A sub-peso difference within the coarser publication grain of one provider; exact diff recorded (declared grain rule, D33).",
+      "cross_provider_not_verifiable": "A cross-provider check could not be verified (withheld sums or missing counterpart); never counted as pass.",
+      "outlier_review_target": "A statistical outlier named as a review target; an outlier is not proof of error (labeled inference).",
+      "data_quality_note": "A caveat recorded on a committed artifact (e.g. stale template labels).",
+      "data_quality_flag": "A data-quality defect observed in a source document (e.g. a #REF! error cell).",
+      "cross_source_tension": "Two official sources disagree on the same concept; recorded as observation, not resolved by assumption.",
+      "open_item": "A known gap or external dependency (e.g. unpublished per-LGU shares, unreachable source).",
+      "document_inconsistency": "Two official documents disagree with each other; both readings recorded, neither asserted as operative.",
+      "source_unavailable": "An input artifact was missing or unreadable when the queue was built; the gap is visible, never silently skipped."
+    },
+    "severities": {
+      "material": "Blocks reconciliation or publication until adjudicated.",
+      "review": "Needs human adjudication against the recorded evidence.",
+      "observation": "Recorded for transparency; no action required yet."
+    },
+    "statuses": {
+      "open": "Awaiting adjudication; no resolution without authorization.",
+      "verified_open": "The inconsistency was verified real against primary evidence; clarification from the source is pending (external communication is authorization-gated).",
+      "closed": "Resolved with recorded evidence and authorization. No entry is closed by the pipeline."
+    },
+    "epistemic_labels": "Every entry carries evidence_source: 'artifact' (machine-derived from committed pipeline artifacts) or 'decision_record' (human-declared from reviewed decision records). Observations, inferences, and confirmed facts are kept distinct; derived arithmetic is labeled as such and never presented as an official value."
+  },
+  "inputs": {
+    "dbm-nta-regional.json": {
+      "path": "rise-frontend/public/data/dbm-nta-regional.json",
+      "sha256": "34f5814ccf2176c7d7100a1d9effce2011e1401e2bb49dec515aefa89f437181"
+    },
+    "blgf-sre-batac.json": {
+      "path": "rise-frontend/public/data/blgf-sre-batac.json",
+      "sha256": "686ce42dfe0eab49d564f1c83505d54bd9072e7e7fa725f02d45b6cb0389f7dd"
+    },
+    "lgu-batac.json": {
+      "path": "rise-frontend/public/data/lgu-batac.json",
+      "sha256": "4023f5909dd80efeb611db7f9cfab28bb15752bab0ff4a707224d21d23830605"
+    },
+    "errata-declared-entries.json": {
+      "path": "/home/lukexodus/projects/rise/scripts/errata-declared-entries.json",
+      "sha256": "527c34ba59205f9c8a81f805ee086974effe63863cd62b27d8e41cc85f2e1956"
+    }
+  },
+  "counts": {
+    "by_class": {
+      "cross_provider_conflict": 1,
+      "identity_failure": 1,
+      "withheld_cell": 10,
+      "outlier_review_target": 1,
+      "cross_source_tension": 1,
+      "data_quality_flag": 1,
+      "grain_difference": 1,
+      "open_item": 2,
+      "document_inconsistency": 1,
+      "data_quality_note": 6
+    },
+    "by_severity": {
+      "material": 3,
+      "review": 12,
+      "observation": 10
+    },
+    "by_status": {
+      "open": 24,
+      "verified_open": 1
+    },
+    "total": 25
+  },
+  "entries": [
+    {
+      "id": "ERR-BLGF-XP-2024-MUNICIPALITY",
+      "class": "cross_provider_conflict",
+      "severity": "material",
+      "status": "open",
+      "title": "FY2024 Municipality: BLGF actuals vs pinned DBM shares differ materially (diff -₱5,857,153.54)",
+      "detail": "BLGF Region I Municipality NTA actuals sum to ₱18,579,986,298.46 across 116 LGUs (0 withheld) while the pinned DBM share is ₱18,585,843,452 — diff -₱5,857,153.54. Surfaced fail-closed (artifact status FAIL); not resolved by assumption.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "fiscal_year": 2024,
+        "region": "Region I",
+        "grain": "Municipality",
+        "dbm_source": {
+          "artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+          "document": "lbm-87a-fy2024-final"
+        },
+        "blgf_actuals_sum": "18579986298.46",
+        "dbm_share_pinned": "18585843452",
+        "diff": "-5857153.54",
+        "lgu_count": 116
+      },
+      "adjudication": "Adjudicate against per-LGU evidence: DBM per-LGU shares are not published (see ERR-DECL-D30-PERLGU-SHARES); confirmation requires DBM RO/FOI follow-up or a BLGF correction — both authorization-gated.",
+      "related_entries": [
+        "ERR-BLGF-YOY-GREGORIO-DEL-PILAR"
+      ]
+    },
+    {
+      "id": "ERR-DBM-LBM-87-FY2024-INDICATIVE-IDENTITY-FAILURE",
+      "class": "identity_failure",
+      "severity": "material",
+      "status": "open",
+      "title": "lbm-87-fy2024-indicative: an accounting identity failed during extraction; suspect cells withheld (D35 hardening)",
+      "detail": "The document's own identities failed before withholding; the original failure is preserved on the artifact and the attributed suspect single-channel cells were withheld (null, raw reads preserved) so no wrong value is presented as resolved data.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-87-fy2024-indicative",
+        "identities_before_withholding": {
+          "rows_present": {
+            "status": "pass",
+            "detail": "all 17 region rows present",
+            "diff": null
+          },
+          "row_identities": {
+            "status": "fail",
+            "detail": "1 rows do not foot: [('REGION VIII', Decimal('10000000000'))]",
+            "diff": null
+          },
+          "column_identities": {
+            "status": "fail",
+            "detail": "columns do not foot: [('cities', Decimal('10000000000'))]",
+            "diff": null
+          },
+          "grand_row_identity": {
+            "status": "pass",
+            "detail": "GRAND TOTAL row foots exactly",
+            "diff": null
+          },
+          "header_stated_identity": {
+            "status": "pass",
+            "detail": "header stated 871,375,199,000 == GRAND TOTAL overall",
+            "diff": null
+          }
+        },
+        "flags": [
+          "row failures: {'REGION VIII': '10000000000'}; column failures: {'cities': '10000000000'}; grand row diff: None",
+          "REGION VIII.cities: diff-attribution identifies this single-channel cell as the culprit (adjusting by 10000000000 makes all identities foot; implied value 8708595528 — DERIVED ARITHMETIC, not an official value; image reads are pinned separately)"
+        ]
+      },
+      "adjudication": "Adjudicate the withheld cells against the recorded raw channel reads and the visual-review pins; the pipeline does not auto-resolve."
+    },
+    {
+      "id": "ERR-DBM-LBM-87-FY2024-INDICATIVE-REGION-VIII-CITIES",
+      "class": "withheld_cell",
+      "severity": "material",
+      "status": "open",
+      "title": "lbm-87-fy2024-indicative · REGION VIII · cities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: cell_missing_in_channel, identity_failed_cell_withheld, single_channel_cell. Raw channel reads preserved on the artifact for adjudication. Visual-review pin (agent image read, adjudication input only): 8708595528 (comparison status: not_verifiable).",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-87-fy2024-indicative",
+        "region": "REGION VIII",
+        "column": "cities",
+        "raw_by_channel": {
+          "ocr": "18,708,595,528",
+          "text": null
+        },
+        "codes": [
+          "cell_missing_in_channel",
+          "identity_failed_cell_withheld",
+          "single_channel_cell"
+        ],
+        "provenance": "single_channel_ocr",
+        "visual_review_pin": {
+          "pinned": "8708595528",
+          "status": "not_verifiable"
+        }
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-BLGF-BLGF-SRE-2024-MAKATI-CITY-NET-INCREASE-DECREASE-IN-FUNDS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "blgf-sre-2024 · Makati City · net_increase_decrease_in_funds: sub-centavo value withheld",
+      "detail": "Stored value carries sub-centavo precision beyond representation-noise tolerance (consistent with upstream float accumulation in the LIFT export); the cell is withheld (null, never zero) and its row identities are not_verifiable.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "document": "blgf-sre-2024",
+        "lgu_name": "Makati City",
+        "column": "net_increase_decrease_in_funds",
+        "raw_value": null,
+        "codes": [
+          "sub_centavo_value_withheld"
+        ]
+      },
+      "adjudication": "Human adjudication (BLGF LIFT export review); the pipeline does not auto-resolve."
+    },
+    {
+      "id": "ERR-BLGF-BLGF-SRE-2025-MANDALUYONG-CITY-NET-INCREASE-DECREASE-IN-FUNDS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "blgf-sre-2025 · Mandaluyong City · net_increase_decrease_in_funds: sub-centavo value withheld",
+      "detail": "Stored value carries sub-centavo precision beyond representation-noise tolerance (consistent with upstream float accumulation in the LIFT export); the cell is withheld (null, never zero) and its row identities are not_verifiable.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "document": "blgf-sre-2025",
+        "lgu_name": "Mandaluyong City",
+        "column": "net_increase_decrease_in_funds",
+        "raw_value": null,
+        "codes": [
+          "sub_centavo_value_withheld"
+        ]
+      },
+      "adjudication": "Human adjudication (BLGF LIFT export review); the pipeline does not auto-resolve."
+    },
+    {
+      "id": "ERR-BLGF-BLGF-SRE-2025-QUEZON-CITY-NET-INCREASE-DECREASE-IN-FUNDS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "blgf-sre-2025 · Quezon City · net_increase_decrease_in_funds: sub-centavo value withheld",
+      "detail": "Stored value carries sub-centavo precision beyond representation-noise tolerance (consistent with upstream float accumulation in the LIFT export); the cell is withheld (null, never zero) and its row identities are not_verifiable.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "document": "blgf-sre-2025",
+        "lgu_name": "Quezon City",
+        "column": "net_increase_decrease_in_funds",
+        "raw_value": null,
+        "codes": [
+          "sub_centavo_value_withheld"
+        ]
+      },
+      "adjudication": "Human adjudication (BLGF LIFT export review); the pipeline does not auto-resolve."
+    },
+    {
+      "id": "ERR-BLGF-BLGF-SRE-2025-VALENZUELA-CITY-NET-INCREASE-DECREASE-IN-FUNDS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "blgf-sre-2025 · Valenzuela City · net_increase_decrease_in_funds: sub-centavo value withheld",
+      "detail": "Stored value carries sub-centavo precision beyond representation-noise tolerance (consistent with upstream float accumulation in the LIFT export); the cell is withheld (null, never zero) and its row identities are not_verifiable.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "document": "blgf-sre-2025",
+        "lgu_name": "Valenzuela City",
+        "column": "net_increase_decrease_in_funds",
+        "raw_value": null,
+        "codes": [
+          "sub_centavo_value_withheld"
+        ]
+      },
+      "adjudication": "Human adjudication (BLGF LIFT export review); the pipeline does not auto-resolve."
+    },
+    {
+      "id": "ERR-BLGF-YOY-GREGORIO-DEL-PILAR",
+      "class": "outlier_review_target",
+      "severity": "review",
+      "status": "open",
+      "title": "Gregorio Del Pilar (Ilocos Sur): NTA growth 29.2328% vs Municipality median 18.6401%",
+      "detail": "Year-over-year NTA growth 29.2328% (FY2024 ₱64,428,689.38 → FY2025 ₱83,262,988) deviates 10.5927 pp from the Region I Municipality median 18.6401%. An outlier is a REVIEW TARGET, not proof of error — per-LGU DBM shares are not published, so this cannot be confirmed from posted data (labeled inference).",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "lgu_name": "Gregorio Del Pilar",
+        "province": "Ilocos Sur",
+        "lgu_type": "Municipality",
+        "nta_earlier": "64428689.38",
+        "nta_later": "83262988.00",
+        "growth_pct": "29.2328",
+        "deviation_from_median_pp": "10.5927",
+        "type_median_growth_pct": "18.6401",
+        "scan_method": "per-LGU NTA growth (later - earlier)/earlier*100 matched on exact (lgu_type, province, lgu_name); per-type median over matched LGUs; outliers are LGUs whose growth deviates from the median by more than the band"
+      },
+      "adjudication": "Review target for the errata process; confirmation requires per-LGU DBM shares (FOI/RO, authorization-gated) or a BLGF correction. If its earlier-year cell were understated by exactly the related aggregate diff, its growth would fall inside the type band — derived arithmetic, labeled inference, not proof.",
+      "related_entries": [
+        "ERR-BLGF-XP-2024-MUNICIPALITY"
+      ]
+    },
+    {
+      "id": "ERR-DBM-LBM-87-FY2024-INDICATIVE-REGION-IV-A-MUNICIPALITIES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-87-fy2024-indicative · REGION IV.A · municipalities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: channel_conflict_cell_withheld. Raw channel reads preserved on the artifact for adjudication. Visual-review pin (agent image read, adjudication input only): 29426729028 (comparison status: not_verifiable).",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-87-fy2024-indicative",
+        "region": "REGION IV.A",
+        "column": "municipalities",
+        "raw_by_channel": {
+          "text": "29,426,729,028",
+          "ocr": "29,426,723,028"
+        },
+        "codes": [
+          "channel_conflict_cell_withheld"
+        ],
+        "provenance": null,
+        "visual_review_pin": {
+          "pinned": "29426729028",
+          "status": "not_verifiable"
+        }
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-87-FY2024-INDICATIVE-REGION-VII-GRAND-TOTAL",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-87-fy2024-indicative · REGION VII · grand_total: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: channel_conflict_cell_withheld. Raw channel reads preserved on the artifact for adjudication. Visual-review pin (agent image read, adjudication input only): 61579886761 (comparison status: not_verifiable).",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-87-fy2024-indicative",
+        "region": "REGION VII",
+        "column": "grand_total",
+        "raw_by_channel": {
+          "text": "61,579,886,761",
+          "ocr": "61,679,886,761"
+        },
+        "codes": [
+          "channel_conflict_cell_withheld"
+        ],
+        "provenance": null,
+        "visual_review_pin": {
+          "pinned": "61579886761",
+          "status": "not_verifiable"
+        }
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-92A-FY2026-ADJUSTED-REGION-II-MUNICIPALITIES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-92a-fy2026-adjusted · REGION II · municipalities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: cell_ambiguous_in_channel, separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-92a-fy2026-adjusted",
+        "region": "REGION II",
+        "column": "municipalities",
+        "raw_by_channel": {
+          "text": "25,262.896,653",
+          "ocr": "25,262 ,896,653"
+        },
+        "codes": [
+          "cell_ambiguous_in_channel",
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-92A-FY2026-ADJUSTED-REGION-III-BARANGAYS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-92a-fy2026-adjusted · REGION III · barangays: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-92a-fy2026-adjusted",
+        "region": "REGION III",
+        "column": "barangays",
+        "raw_by_channel": {
+          "text": "23,463.595,625"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-92A-FY2026-ADJUSTED-REGION-III-CITIES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-92a-fy2026-adjusted · REGION III · cities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-92a-fy2026-adjusted",
+        "region": "REGION III",
+        "column": "cities",
+        "raw_by_channel": {
+          "text": "22.198,685,499"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DECL-D32-BALANCE-TENSION",
+      "class": "cross_source_tension",
+      "severity": "review",
+      "status": "open",
+      "title": "Batac cash-balance tension across two official sources: ₱23,108,443.76",
+      "detail": "The city SRE Q1-2026 beginning cash (₱2,621,349,211.67) differs from the BLGF FY2025 fund/cash balance END (₱2,598,240,767.91) by ₱23,108,443.76. Definitions or fund scope may differ between the city-prepared SRE and the BLGF-collected workbook. Recorded as an observation in D32; NOT resolved by assumption and NOT gated. Do not net, average, or pick a preferred value.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D32; scripts/verify_lgu_batac_independent.py (cross_source_balance_tension observation)",
+        "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json",
+        "values": {
+          "city_sre_q1_2026_beginning_cash_php": "2621349211.67",
+          "blgf_fy2025_balance_end_php": "2598240767.91",
+          "diff_php": "23108443.76"
+        }
+      },
+      "adjudication": "Accounting review: determine whether the difference is definitional (fund scope, accrual vs cash, reporting date) or an error in one source; requires the city treasurer's records and possibly BLGF clarification. External communication is authorization-gated."
+    },
+    {
+      "id": "ERR-DECL-D32-REF-CELL",
+      "class": "data_quality_flag",
+      "severity": "review",
+      "status": "open",
+      "title": "#REF! error cell in the Batac FY2026 budget GRAND TOTAL row (column M)",
+      "detail": "The FY2026 LBP Form 2 consolidation GRAND TOTAL row contains a #REF! spreadsheet error in column M alongside two agreeing numeric columns (N, P). Error values are never propagated by the pipeline; the agreeing columns were used with the discrepancy recorded.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D32; scripts/verify_lgu_batac_independent.py",
+        "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json"
+      },
+      "adjudication": "City budget office should repair the broken cell reference in the source workbook and reissue; until then the column-M value remains unknown (null), never zero."
+    },
+    {
+      "id": "ERR-BLGF-XP-2024-PROVINCE",
+      "class": "grain_difference",
+      "severity": "observation",
+      "status": "open",
+      "title": "FY2024 Province: sub-peso grain difference (diff ₱0.08)",
+      "detail": "Exact diff ₱0.08 recorded under the declared grain rule: DBM annexes are whole-peso while BLGF actuals are centavo-grain; a sub-peso diff is within the coarser publication grain and is recorded exactly, never rounded away.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "blgf-sre-batac.json",
+        "fiscal_year": 2024,
+        "region": "Region I",
+        "grain": "Province",
+        "dbm_source": {
+          "artifact": "rise-frontend/public/data/dbm-nta-regional.json",
+          "document": "lbm-87a-fy2024-final"
+        },
+        "blgf_actuals_sum": "10477223014.08",
+        "dbm_share_pinned": "10477223014",
+        "diff": "0.08",
+        "lgu_count": 4
+      },
+      "adjudication": "No action required; recorded for transparency under the declared grain rule (D33)."
+    },
+    {
+      "id": "ERR-DECL-D30-PERLGU-SHARES",
+      "class": "open_item",
+      "severity": "observation",
+      "status": "open",
+      "title": "Per-LGU NTA shares are not published in the posted DBM LBM annexes",
+      "detail": "All posted LBM Annex A tables carry region × LGU-level aggregates only. Per-LGU shares (needed to confirm cross-provider diffs at LGU grain, e.g. the FY2024 Region I municipalities conflict) are notified to LGUs by DBM Regional Offices and are not in the posted documents. LBM 90's remaining pages are budget-preparation forms, not per-LGU shares (verified D33).",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D30, D33; scripts/dbm-nta-source-manifest.json description"
+      },
+      "adjudication": "DBM Regional Office notification or FOI request for the per-LGU share tables — external communication, authorization-gated. Until then, no per-LGU DBM claim is made anywhere in RISE."
+    },
+    {
+      "id": "ERR-DECL-D34-PSA-ACCESS",
+      "class": "open_item",
+      "severity": "observation",
+      "status": "open",
+      "title": "PSA 2024 POPCEN results unreachable from this environment on every official channel",
+      "detail": "psa.gov.ph, rsso01.psa.gov.ph, openstat.psa.gov.ph and officialgazette.gov.ph return Cloudflare challenges (HTTP 403) to curl; headless and headed chromium both fail the challenge. The HDX mirror carries no 2024 POPCEN dataset and its PSA-sourced 2020 Census workbook redirects to pre-signed S3 that is connection-reset from here. data.gov.ph is reachable but its search API requires a client-computed X-API-KEY and its catalog has no PSA/population dataset. No PSA data was obtained and no PSA number is used anywhere in RISE; search-summary population figures were quarantined as untrusted.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D34; docs/data-sources.md §3; probe artifacts in /tmp/psa-raw (not committed)"
+      },
+      "adjudication": "Obtain 2024 POPCEN results via an accessible official channel (PSA openstat mirror, PH-network fetch, or PSA/FOI route — all authorization-gated). The NTA formula's population factor is meanwhile documented from the DBM memos themselves (D30/D33)."
+    },
+    {
+      "id": "ERR-DECL-D36-FOOTNOTE-DATE",
+      "class": "document_inconsistency",
+      "severity": "observation",
+      "status": "verified_open",
+      "title": "LBM 92 vs LBM 92B disagree on the land-area masterlist endorsement deadline (image-verified in both documents)",
+      "detail": "For the same requirement — endorsement of the latest LMB-certified Masterlist of Land Area to DBM — LBM No. 92 (2025-06-09, p.2 §2.1.1.2) says 'on or before December 31, 2025' while LBM No. 92B (2025-12-26, p.1 footnote 4) says 'on or before December 31, 2024'. Both readings were verified against the page images on 2026-12-28 (not OCR artifacts): pdftoppm -f 2 -l 2 -r 200 -png dbm-lbm-92.pdf and pdftoppm -f 1 -l 1 -r 200 -png dbm-lbm-92b.pdf. The 92B date precedes 92B's own memo date and contradicts 92's deadline, so it is likely a carry-over error in 92B's footnote — but that is an inference, not a confirmed fact. No extracted NTA cell depends on this footnote (it is narrative text about the land-area factor), so there is no numeric impact on any RISE artifact.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D30 (limitation, now image-verified) and D36; page images rendered 2026-12-28 from the SHA-pinned PDFs in the D30 data dir",
+        "values": {
+          "lbm_92_p2_image_reads": "on or before December 31, 2025",
+          "lbm_92b_p1_footnote4_image_reads": "on or before December 31, 2024"
+        }
+      },
+      "adjudication": "Seek DBM clarification/corrigendum on the 92B footnote date — external communication, authorization-gated. Until clarified, RISE records both readings and asserts neither as the operative deadline. This entry closes D30's 'image verification pending' limitation with evidence."
+    },
+    {
+      "id": "ERR-LGU-CAVEAT-01",
+      "class": "data_quality_note",
+      "severity": "observation",
+      "status": "open",
+      "title": "Batac own-funds artifact caveat 1",
+      "detail": "Batac LBP budget files carry stale template labels (e.g. 'PAST YEAR ACTUAL 2019', 'BUDGET YEAR 2021', 'Internal Revenue Allotment'); figures were cross-checked across files before use.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "lgu-batac.json",
+        "provenance_caveat_index": 1
+      },
+      "adjudication": "Recorded caveat; interpret affected figures with care. No action required unless a reviewer disputes the cross-checks."
+    },
+    {
+      "id": "ERR-LGU-CAVEAT-02",
+      "class": "data_quality_note",
+      "severity": "observation",
+      "status": "open",
+      "title": "Batac own-funds artifact caveat 2",
+      "detail": "The FY2026 LBP file's receipts side is an unfilled template (zeros); its expenditures side carries the appropriations. Use the BLGF-format SRE for income targets.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "lgu-batac.json",
+        "provenance_caveat_index": 2
+      },
+      "adjudication": "Recorded caveat; interpret affected figures with care. No action required unless a reviewer disputes the cross-checks."
+    },
+    {
+      "id": "ERR-LGU-CAVEAT-03",
+      "class": "data_quality_note",
+      "severity": "observation",
+      "status": "open",
+      "title": "Batac own-funds artifact caveat 3",
+      "detail": "BLGF By-LGU SRE files are labeled 'In Php Million' but values are in PESOS (verified by cross-check with Batac's own peso-denominated SRE).",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "lgu-batac.json",
+        "provenance_caveat_index": 3
+      },
+      "adjudication": "Recorded caveat; interpret affected figures with care. No action required unless a reviewer disputes the cross-checks."
+    },
+    {
+      "id": "ERR-LGU-CAVEAT-04",
+      "class": "data_quality_note",
+      "severity": "observation",
+      "status": "open",
+      "title": "Batac own-funds artifact caveat 4",
+      "detail": "BLGF SRE FY2025 is marked Preliminary by BLGF.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "lgu-batac.json",
+        "provenance_caveat_index": 4
+      },
+      "adjudication": "Recorded caveat; interpret affected figures with care. No action required unless a reviewer disputes the cross-checks."
+    },
+    {
+      "id": "ERR-LGU-CAVEAT-05",
+      "class": "data_quality_note",
+      "severity": "observation",
+      "status": "open",
+      "title": "Batac own-funds artifact caveat 5",
+      "detail": "FY2025 LBP file has no clean GRAND TOTAL label; its totals row is kept verbatim with the row label.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "lgu-batac.json",
+        "provenance_caveat_index": 5
+      },
+      "adjudication": "Recorded caveat; interpret affected figures with care. No action required unless a reviewer disputes the cross-checks."
+    },
+    {
+      "id": "ERR-LGU-CAVEAT-06",
+      "class": "data_quality_note",
+      "severity": "observation",
+      "status": "open",
+      "title": "Batac own-funds artifact caveat 6",
+      "detail": "20% DF utilization file is the Q1 2026 report of the full-year program (all projects show 0% completion at Q1).",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "lgu-batac.json",
+        "provenance_caveat_index": 6
+      },
+      "adjudication": "Recorded caveat; interpret affected figures with care. No action required unless a reviewer disputes the cross-checks."
+    }
+  ]
+}

@@ -114,6 +114,12 @@ export function Layout() {
                     icon: "🧾",
                     path: "/procurement"
                   },
+                  {
+                    id: "errata",
+                    label: "Errata",
+                    icon: "📋",
+                    path: "/errata"
+                  },
                 ].map((item) => {
                   const isActive = location.pathname === item.path || 
                                  (item.id === 'home' && location.pathname === '/') ||
