@@ -13,6 +13,8 @@ import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { RealBudgetPage } from "./pages/RealBudgetPage";
 import { RealProcurementPage } from "./pages/RealProcurementPage";
 import ErrataPage from "./pages/ErrataPage";
+import NtaChainPage from "./pages/NtaChainPage";
+import BlgfSrePage from "./pages/BlgfSrePage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { ProjectListPage } from "./pages/ProjectListPage";
 import { NotificationsPage } from "./components/NotificationsPage";
@@ -62,6 +64,16 @@ function AppLayout() {
             <Route path="errata" element={
               <ErrorBoundary>
                 <ErrataPage />
+              </ErrorBoundary>
+            } />
+            <Route path="nta" element={
+              <ErrorBoundary>
+                <NtaChainPage />
+              </ErrorBoundary>
+            } />
+            <Route path="blgf" element={
+              <ErrorBoundary>
+                <BlgfSrePage />
               </ErrorBoundary>
             } />
             

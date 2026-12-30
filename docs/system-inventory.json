@@ -3,11 +3,11 @@
   "generator": "build_system_inventory.py v0.1.0",
   "repo_root_note": "paths are relative to the repository root",
   "counts": {
-    "scripts": 31,
+    "scripts": 32,
     "manifests": 7,
     "artifacts": 8,
-    "ui_routes": 14,
-    "test_suites": 15
+    "ui_routes": 16,
+    "test_suites": 16
   },
   "scripts": [
     {
@@ -121,6 +121,17 @@
       "role": "Tests for scripts/check_procurement_artifact.py.",
       "opt_in_env_gates": [
         "RISE_PHILGEPS_JSON"
+      ]
+    },
+    {
+      "path": "scripts/test_data_viewers_ui_smoke.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Browser smoke test for the D40 data viewer pages (/nta and /blgf).",
+      "opt_in_env_gates": [
+        "RISE_BLGF_JSON",
+        "RISE_NTA_JSON",
+        "RISE_PREVIEW_BASE"
       ]
     },
     {
@@ -460,6 +471,14 @@
       "element": "ErrataPage"
     },
     {
+      "path": "nta",
+      "element": "NtaChainPage"
+    },
+    {
+      "path": "blgf",
+      "element": "BlgfSrePage"
+    },
+    {
       "path": "community",
       "element": "CommunityLayout"
     },
@@ -509,6 +528,15 @@
       "path": "scripts/test_check_procurement_artifact.py",
       "opt_in_env_gates": [
         "RISE_PHILGEPS_JSON"
+      ],
+      "has_real_mode": false
+    },
+    {
+      "path": "scripts/test_data_viewers_ui_smoke.py",
+      "opt_in_env_gates": [
+        "RISE_BLGF_JSON",
+        "RISE_NTA_JSON",
+        "RISE_PREVIEW_BASE"
       ],
       "has_real_mode": false
     },
@@ -608,5 +636,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T06:00:00Z"
+  "generated_utc": "2026-12-30T08:00:00Z"
 }

@@ -120,6 +120,18 @@ export function Layout() {
                     icon: "📋",
                     path: "/errata"
                   },
+                  {
+                    id: "nta",
+                    label: "NTA Chain",
+                    icon: "🏛️",
+                    path: "/nta"
+                  },
+                  {
+                    id: "blgf",
+                    label: "BLGF SRE",
+                    icon: "📊",
+                    path: "/blgf"
+                  },
                 ].map((item) => {
                   const isActive = location.pathname === item.path || 
                                  (item.id === 'home' && location.pathname === '/') ||

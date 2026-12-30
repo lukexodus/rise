@@ -184,6 +184,8 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(routes.get("budget"), "RealBudgetPage")
         self.assertEqual(routes.get("procurement"), "RealProcurementPage")
         self.assertEqual(routes.get("errata"), "ErrataPage")
+        self.assertEqual(routes.get("nta"), "NtaChainPage")
+        self.assertEqual(routes.get("blgf"), "BlgfSrePage")
 
     def test_known_manifests_present(self):
         names = {m["path"].split("/")[-1] for m in self.a["manifests"]}

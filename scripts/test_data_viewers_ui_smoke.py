@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Browser smoke test for the D40 data viewer pages (/nta and /blgf).
+
+Optional integration test (needs Playwright + a running preview):
+  cd rise-frontend && npm run build && npx vite preview --port 4173 &
+  RISE_PREVIEW_BASE=http://localhost:4173 python3 scripts/test_data_viewers_ui_smoke.py
+
+Verifies, against the committed artifacts:
+  /nta  — artifact status rendered verbatim (REVIEW); all 7 LBM documents render
+          with status badges and pin state; withheld cells render as
+          "withheld (null)" with reason codes and preserved raw channel reads
+          (never as zero); regional rows tables render; cross-document checks
+          render with status badges; keyboard-operable collapsibles; no console
+          errors; no blocklisted personal data; no horizontal overflow at 375px.
+  /blgf — artifact status FAIL rendered verbatim with the material-mismatch
+          explanation; unit determination rendered as an INFERENCE with basis;
+          FY2024 Municipality cross-provider check renders the exact
+          −₱5,857,153.54 diff with a fail badge; FY2025 checks render pass;
+          the YoY outlier renders as a review target (not proof); scope-row
+          fields render with header paths; same accessibility gates.
+
+Skips cleanly when the artifacts are absent.
+"""
+import asyncio
+import json
+import os
+import sys
+
+from playwright.async_api import async_playwright
+
+BASE = os.environ.get("RISE_PREVIEW_BASE", "http://localhost:4173").rstrip("/")
+NTA_JSON = os.environ.get("RISE_NTA_JSON", "rise-frontend/public/data/dbm-nta-regional.json")
+BLGF_JSON = os.environ.get("RISE_BLGF_JSON", "rise-frontend/public/data/blgf-sre-batac.json")
+
+BLOCKLIST = ["PANGANDAMAN", "TOLEDO"]
+
+missing = [p for p in (NTA_JSON, BLGF_JSON) if not os.path.exists(p)]
+if missing:
+    if os.environ.get("RISE_NTA_JSON") or os.environ.get("RISE_BLGF_JSON"):
+        print(f"FAIL artifacts required but missing: {missing}")
+        sys.exit(2)
+    print(f"SKIP artifacts not found: {missing}")
+    sys.exit(0)
+
+NTA = json.load(open(NTA_JSON))
+BLGF = json.load(open(BLGF_JSON))
+
+
+async def check_page(browser, failures, url, checks_fn, label):
+    page = await browser.new_page(viewport={"width": 1280, "height": 900})
+    console_errors = []
+    page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: console_errors.append(str(e)))
+
+    def check(cond, msg):
+        if cond:
+            print(f"  ok: {label}: {msg}")
+        else:
+            failures.append(f"{label}: {msg}")
+            print(f"  FAIL: {label}: {msg}")
+
+    await page.goto(url, wait_until="networkidle")
+    await page.wait_for_timeout(800)
+    # Content inside closed <details> is not visible to innerText; expand all
+    # collapsibles (recursively) so content checks see the full rendered surface.
+    # The keyboard-operability of the collapsibles is verified separately below.
+    await page.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
+    await page.wait_for_timeout(300)
+    body = await page.inner_text("body")
+    await checks_fn(page, body, check)
+
+    check(len(console_errors) == 0, f"no console errors ({console_errors[:2]})")
+    for name in BLOCKLIST:
+        check(name not in body.upper(), f"no blocklisted name: {name}")
+    check("@" not in body.replace("@media", ""), "no email addresses rendered")
+
+    # keyboard-operable collapsibles: focus first summary, press Enter, verify toggle
+    summaries = await page.query_selector_all("summary")
+    check(len(summaries) > 0, f"collapsible sections present ({len(summaries)})")
+    if summaries:
+        first = summaries[0]
+        await first.focus()
+        was_open = await first.evaluate("el => el.parentElement.open")
+        await page.keyboard.press("Enter")
+        await page.wait_for_timeout(150)
+        now_open = await first.evaluate("el => el.parentElement.open")
+        check(was_open != now_open, "collapsible toggles via keyboard (Enter)")
+
+    # mobile viewport: no horizontal overflow
+    await page.set_viewport_size({"width": 375, "height": 800})
+    await page.wait_for_timeout(300)
+    overflow = await page.evaluate(
+        "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
+    )
+    check(not overflow, "no horizontal overflow at 375px")
+    await page.close()
+
+
+async def nta_checks(page, body, check):
+    check(NTA["status"].lower() in body.lower(), f"artifact status rendered verbatim ({NTA['status']})")
+    h1 = await page.text_content("h1")
+    check("National Tax Allotment" in (h1 or ""), "h1 names the NTA chain")
+    docs = NTA["documents"]
+    check(len(docs) == 7, f"artifact has 7 documents ({len(docs)})")
+    for key, doc in docs.items():
+        check(f"LBM No. {doc['lbm_number']}" in body, f"document rendered: LBM {doc['lbm_number']} ({key})")
+        check(doc["status"].lower() in body.lower(), f"document status badge rendered: {key} ({doc['status']})")
+    # withheld cells: value null must render as withheld (null), never as zero
+    withheld = []
+    for doc in docs.values():
+        for row in doc["rows"]:
+            for cell in row["cells"]:
+                if cell["value"] is None:
+                    withheld.append((doc["key"], row["region"], cell["column"], cell["codes"]))
+    check(len(withheld) == 6, f"artifact has 6 withheld cells ({len(withheld)})")
+    check("withheld (null)" in body, "withheld cells render as 'withheld (null)'")
+    for doc_key, region, column, codes in withheld:
+        check(
+            any(c.replace("_", " ") in body for c in codes),
+            f"withheld reason codes rendered: {doc_key} {region} {column} ({codes[0] if codes else 'no codes'})",
+        )
+    check("raw channel reads" in body, "raw channel reads preserved under withheld cells")
+    # a withheld raw read must NOT appear as a formatted peso value presented as the cell value
+    check("29,426,723,028" in body or "29,426,729,028" in body, "raw channel reads visible (conflict pair preserved)")
+    # cross-document checks
+    check("Cross-document checks" in body, "cross-document section rendered")
+    check("GRAND TOTAL row invariance" in body, "FY2026 invariance check rendered")
+    check("Memo-stated increase checks" in body, "memo checks rendered")
+    check("not verifiable" in body.lower(), "not_verifiable status rendered with its label")
+    check("Region I row chain" in body, "Region I chain rendered")
+    # scope note: per-LGU shares not published
+    check("per-LGU shares are NOT published" in body or "per-LGU shares are not published" in body,
+          "scope note: per-LGU shares not published")
+    # regeneration command named in footer
+    check("import_dbm_nta.py" in body, "regeneration command named")
+
+
+async def blgf_checks(page, body, check):
+    check(BLGF["status"].lower() in body.lower(), f"artifact status rendered verbatim ({BLGF['status']})")
+    h1 = await page.text_content("h1")
+    check("BLGF" in (h1 or "") and "Batac" in (h1 or ""), "h1 names BLGF SRE Batac")
+    check("−₱5,857,153.54" in body or "-₱5,857,153.54" in body, "material diff −₱5,857,153.54 rendered exactly")
+    check("18,579,986,298.46" in body, "BLGF FY2024 municipalities actuals sum rendered")
+    check("18,585,843,452" in body, "DBM FY2024 pinned share rendered")
+    check("MATERIAL" in body.upper(), "material mismatch explained")
+    check("errata" in body.lower(), "link/pointer to errata queue present")
+    # unit determination as inference
+    check("In Php Million" in body, "stale unit label shown")
+    check("inference" in body.lower(), "unit determination labeled as inference")
+    check("PHP (pesos)" in body, "determined unit value rendered")
+    # cross-provider checks
+    xp = BLGF["cross_document"]["cross_provider_nta"]
+    for fy, block in xp.items():
+        for grain, c in block["checks"].items():
+            check(c["status"].lower() in body.lower(), f"FY{fy} {grain} status badge rendered ({c['status']})")
+    check("grain_difference" in body.replace(" ", "_") or "grain difference" in body.lower(),
+          "grain_difference classification rendered")
+    # YoY outlier as review target
+    yoy = BLGF["cross_document"]["yoy_nta_growth_scan"]
+    muni = yoy["per_type"]["Municipality"]
+    check(len(muni["outliers"]) == 1, "one YoY outlier in artifact")
+    o = muni["outliers"][0]
+    check(o["lgu_name"] in body, f"outlier LGU rendered: {o['lgu_name']}")
+    check("Review target" in body or "review target" in body, "outlier labeled as review target (not proof)")
+    check(o["growth_pct"] + "%" in body, f"outlier growth {o['growth_pct']}% rendered")
+    # scope row fields
+    doc = BLGF["documents"]["blgf-sre-2025"]
+    check(doc["scope_row"]["lgu_name"] in body, "scope row LGU name rendered")
+    check("Batac City" in body, "Batac City rendered")
+    n_fields = len(doc["scope_fields"])
+    check(n_fields == 53, f"artifact has 53 scope fields ({n_fields})")
+    sample_key = sorted(doc["scope_fields"].keys())[0]
+    check(sample_key in body, f"scope field key rendered: {sample_key}")
+    check("header path" in body.lower() or "Header path" in body, "field-level header paths rendered")
+    # identities
+    check("accounting identities" in body.lower(), "identities section rendered")
+    # continuity
+    check("Fund balance continuity" in body, "fund balance continuity rendered")
+    check("2,721,893,465.33" in body, "continuity figure rendered")
+    # regeneration command
+    check("import_blgf_sre.py" in body, "regeneration command named")
+
+
+async def main():
+    failures = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        await check_page(browser, failures, f"{BASE}/nta", nta_checks, "/nta")
+        await check_page(browser, failures, f"{BASE}/blgf", blgf_checks, "/blgf")
+        await browser.close()
+
+    print()
+    if failures:
+        print(f"RESULT: FAIL — {len(failures)} check(s) failed")
+        for f in failures:
+            print(f"  - {f}")
+        sys.exit(1)
+    print("RESULT: PASS — all data viewer UI checks passed (/nta, /blgf)")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
