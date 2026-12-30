@@ -44,6 +44,8 @@ if missing:
 
 NTA = json.load(open(NTA_JSON))
 BLGF = json.load(open(BLGF_JSON))
+MPHIL_JSON = os.environ.get("RISE_MPHIL_JSON", "rise-frontend/public/data/mphilgeps-batac.json")
+MPHIL = json.load(open(MPHIL_JSON)) if os.path.exists(MPHIL_JSON) else None
 
 
 async def check_page(browser, failures, url, checks_fn, label):
@@ -181,12 +183,59 @@ async def blgf_checks(page, body, check):
     check("import_blgf_sre.py" in body, "regeneration command named")
 
 
+async def mphil_checks(page, body, check):
+    doc = MPHIL["documents"]["mphilgeps-2026-q3"]
+    check(MPHIL["status"].lower() in body.lower(), f"artifact status rendered verbatim ({MPHIL['status']})")
+    h1 = await page.text_content("h1")
+    check("mPhilGEPS" in (h1 or ""), "h1 names mPhilGEPS")
+    check("resolution_effect" in body.lower() or "does NOT merge" in body or "does not merge" in body.lower(),
+          "resolution_effect binding statement rendered")
+    # scope observations
+    check("city_lgu scope" in body.lower(), "city_lgu scope block rendered")
+    check("location scope" in body.lower(), "location scope block rendered")
+    check("empty scope never presents as complete" in body, "empty-scope fail-closed note rendered")
+    # near-match PEs (the exact-match exclusion evidence)
+    for pe, n in doc["near_match_pe_observations"]["pe_counts"].items():
+        check(pe in body, f"near-match PE rendered: {pe[:50]}")
+    check("Near-match PE observations" in body, "near-match section rendered")
+    # counts
+    check("81,801" in body, "rows total 81,801 rendered")
+    check("47,584" in body, "closed status count rendered")
+    check("Single Lot" in body, "lot type counts rendered")
+    # identities
+    check("Gated identities" in body, "identities section rendered")
+    for c in doc["identities"]:
+        check(c["name"] in body, f"identity check rendered: {c['name']}")
+    # null-marker observation
+    check("NULL-marker" in body, "NULL-marker observation section rendered")
+    check("null, never zero" in body.lower() or "never zero" in body.lower(), "null-never-zero language present")
+    # selected rows
+    check("Selected rows" in body, "selected rows section rendered")
+    check("31" in body, "selected count 31 rendered")
+    sample = doc["selected_rows"][0]
+    check(sample["pe"] in body, "selected row PE rendered")
+    # grain losses
+    check("grain losses" in body.lower(), "grain losses section rendered")
+    check("Item Code" in body, "unmapped Item Code column documented")
+    # cross-system separation
+    check("Cross-system separation" in body, "cross-system panel rendered")
+    check("SEPARATE" in body, "pilot separation statement rendered")
+    check("not attempted" in body.lower(), "status mapping not-attempted statement rendered")
+    # shape findings + regen/verify commands
+    check("Shape findings" in body, "shape findings rendered")
+    check("import_mphilgeps.py" in body, "regeneration command named")
+    check("verify_mphilgeps_independent.py" in body, "verifier command named")
+    check("/procurement" in body or "procurement" in body.lower(), "link to separate PhilGEPS pilot present")
+
+
 async def main():
     failures = []
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         await check_page(browser, failures, f"{BASE}/nta", nta_checks, "/nta")
         await check_page(browser, failures, f"{BASE}/blgf", blgf_checks, "/blgf")
+        if MPHIL is not None:
+            await check_page(browser, failures, f"{BASE}/mphilgeps", mphil_checks, "/mphilgeps")
         await browser.close()
 
     print()
@@ -195,7 +244,7 @@ async def main():
         for f in failures:
             print(f"  - {f}")
         sys.exit(1)
-    print("RESULT: PASS — all data viewer UI checks passed (/nta, /blgf)")
+    print("RESULT: PASS — all data viewer UI checks passed (/nta, /blgf, /mphilgeps)")
 
 
 if __name__ == "__main__":

@@ -3,11 +3,11 @@
   "generator": "build_system_inventory.py v0.1.0",
   "repo_root_note": "paths are relative to the repository root",
   "counts": {
-    "scripts": 32,
+    "scripts": 34,
     "manifests": 7,
-    "artifacts": 8,
-    "ui_routes": 16,
-    "test_suites": 16
+    "artifacts": 9,
+    "ui_routes": 17,
+    "test_suites": 17
   },
   "scripts": [
     {
@@ -76,8 +76,8 @@
     {
       "path": "scripts/import_mphilgeps.py",
       "kind": "ingestion_adapter",
-      "version": "0.1.0",
-      "role": "prototype — mPhilGEPS shape-test adapter (D29).",
+      "version": "0.2.0",
+      "role": "mPhilGEPS production adapter (D41).",
       "opt_in_env_gates": []
     },
     {
@@ -130,6 +130,7 @@
       "role": "Browser smoke test for the D40 data viewer pages (/nta and /blgf).",
       "opt_in_env_gates": [
         "RISE_BLGF_JSON",
+        "RISE_MPHIL_JSON",
         "RISE_NTA_JSON",
         "RISE_PREVIEW_BASE"
       ]
@@ -233,6 +234,16 @@
       ]
     },
     {
+      "path": "scripts/test_verify_mphilgeps_attacks.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Adversarial attacks against scripts/verify_mphilgeps_independent.py (D41).",
+      "opt_in_env_gates": [
+        "RISE_MPHILGEPS_DATA_DIR",
+        "RISE_MPHILGEPS_REAL"
+      ]
+    },
+    {
       "path": "scripts/test_verify_philgeps_independent.py",
       "kind": "test_suite",
       "version": null,
@@ -264,6 +275,13 @@
       "kind": "independent_verifier",
       "version": null,
       "role": "verify_lgu_batac_independent.py — independent re-derivation verifier for the",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/verify_mphilgeps_independent.py",
+      "kind": "independent_verifier",
+      "version": "0.1.0",
+      "role": "independent re-derivation",
       "opt_in_env_gates": []
     },
     {
@@ -338,12 +356,12 @@
     },
     {
       "path": "scripts/mphilgeps-source-manifest.json",
-      "manifest_version": 1,
+      "manifest_version": 2,
       "pinned_items": 1,
       "item_keys": [
         "mphilgeps-2026-q3"
       ],
-      "sha256": "779d26adb847ccab316f97a79ae790bcf8d1d8c7000748cb4ea6ab379131b16f"
+      "sha256": "e3db589b87e14fc0ce7de4af5e68e6d99926ac75f8d6fa655483bc1e0d336f14"
     },
     {
       "path": "scripts/philgeps-source-manifest.json",
@@ -433,6 +451,14 @@
       "artifact": null
     },
     {
+      "path": "rise-frontend/public/data/mphilgeps-batac.json",
+      "bytes": 72978,
+      "sha256": "cef8b481b1ba6384fff3c75bef6ff2e663b9c251736982a99697b507ce9dac68",
+      "generator": "scripts/import_mphilgeps.py v0.2.0",
+      "status": "REVIEW",
+      "artifact": "mphilgeps-batac"
+    },
+    {
       "path": "rise-frontend/public/data/philgeps-batac.json",
       "bytes": 7630287,
       "sha256": "7bb3d60062fae05f44b8039509b883406e0ccc68b4a85274e01cafae7fe6d36f",
@@ -477,6 +503,10 @@
     {
       "path": "blgf",
       "element": "BlgfSrePage"
+    },
+    {
+      "path": "mphilgeps",
+      "element": "MphilgepsPage"
     },
     {
       "path": "community",
@@ -535,6 +565,7 @@
       "path": "scripts/test_data_viewers_ui_smoke.py",
       "opt_in_env_gates": [
         "RISE_BLGF_JSON",
+        "RISE_MPHIL_JSON",
         "RISE_NTA_JSON",
         "RISE_PREVIEW_BASE"
       ],
@@ -619,6 +650,14 @@
       "has_real_mode": true
     },
     {
+      "path": "scripts/test_verify_mphilgeps_attacks.py",
+      "opt_in_env_gates": [
+        "RISE_MPHILGEPS_DATA_DIR",
+        "RISE_MPHILGEPS_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
       "path": "scripts/test_verify_philgeps_independent.py",
       "opt_in_env_gates": [
         "RISE_PHILGEPS_JSON"
@@ -636,5 +675,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T08:00:00Z"
+  "generated_utc": "2026-12-30T03:50:53Z"
 }

@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -249,6 +250,264 @@ class TestRealExtract(unittest.TestCase):
             "DEPARTMENT OF EDUCATION - DIVISION OF BATAC CITY",
             "MARIANO MARCOS STATE UNIVERSITY",
         })
+
+
+# ---------------------------------------------------------------------------
+# D41: production artifact emission, identities, observations (v0.2.0)
+# ---------------------------------------------------------------------------
+
+def write_fixture_manifest(tmp: Path, csv_path: Path, rows_total_observed: int | None = None):
+    """Fixture manifest with real pins computed from the fixture CSV."""
+    import hashlib
+    data = csv_path.read_bytes()
+    header_line = data.split(b"\n")[0]
+    src = {
+        "key": "fixture", "period": "2026-Q3", "system": "mPhilGEPS",
+        "file": csv_path.name, "id": "fixture-id",
+        "url": "https://example.test/fixture.csv",
+        "download_url": "https://example.test/fixture.csv",
+        "server_filename": "FIXTURE.csv",
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "bytes": len(data),
+        "header_line_sha256": hashlib.sha256(header_line).hexdigest(),
+        "schema": "mphilgeps-schema-v1-positional",
+        "retrieved_utc": "2026-12-30",
+    }
+    if rows_total_observed is not None:
+        src["rows_total_observed"] = rows_total_observed
+    manifest = {"manifest_version": 2, "description": "fixture", "sources": [src]}
+    mpath = tmp / "manifest.json"
+    mpath.write_text(json.dumps(manifest))
+    return mpath
+
+
+class TestNullMarkerObservation(unittest.TestCase):
+    def run_rows(self, rows):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_csv(Path(tmp) / "t.csv", make_header(), rows)
+            return mp.read_mphilgeps(source_for("t.csv"), Path(tmp))
+
+    def test_null_marker_in_numeric_column_recorded_not_zero(self):
+        row = make_row(**{"14": "NULL", "25": "N/A"})
+        result = self.run_rows([row])
+        cells = result["null_marker_cells"]
+        self.assertEqual(len(cells), 2)
+        self.assertEqual({c["field"] for c in cells}, {"abc", "item_budget"})
+        # the cleaned canonical value is null (''), never zero
+        self.assertEqual(result["selected_rows"][0]["abc"] if result["selected_rows"] else "", "")
+
+    def test_normal_numbers_not_recorded(self):
+        result = self.run_rows([make_row()])
+        self.assertEqual(result["null_marker_cells"], [])
+
+    def test_dash_marker_recorded(self):
+        row = make_row(**{"33": "-"})
+        result = self.run_rows([row])
+        self.assertEqual(len(result["null_marker_cells"]), 1)
+        self.assertEqual(result["null_marker_cells"][0]["field"], "contract_amount")
+
+
+class TestNearMatchObservation(unittest.TestCase):
+    def run_rows(self, rows):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_csv(Path(tmp) / "t.csv", make_header(), rows)
+            return mp.read_mphilgeps(source_for("t.csv"), Path(tmp))
+
+    def test_substring_pe_recorded_as_near_match_not_scope(self):
+        row = make_row(**{"0": "PHILIPPINE RICE RESEARCH INSTITUTE - BATAC BRANCH STATION",
+                          "3": "Batac"})
+        result = self.run_rows([row])
+        self.assertEqual(result["rows_city_lgu"], 0)
+        self.assertEqual(result["near_match_pe"],
+                         {"PHILIPPINE RICE RESEARCH INSTITUTE - BATAC BRANCH STATION": 1})
+
+    def test_exact_city_pe_not_in_near_match(self):
+        row = make_row(**{"0": "CITY OF BATAC, ILOCOS NORTE", "3": "Batac"})
+        result = self.run_rows([row])
+        self.assertEqual(result["rows_city_lgu"], 1)
+        self.assertEqual(result["rows_both"], 1)
+        self.assertEqual(result["near_match_pe"], {})
+
+    def test_non_batac_pe_not_recorded(self):
+        result = self.run_rows([make_row()])
+        self.assertEqual(result["near_match_pe"], {})
+
+
+class TestIdentityChecks(unittest.TestCase):
+    def _result(self, **over):
+        base = {
+            "sha256": "a" * 64, "bytes": 100, "header_line_sha256": "b" * 64,
+            "rows_total": 10, "rows_city_lgu": 1, "rows_location": 3, "rows_both": 1,
+            "status_counts": {"closed": 6, "awarded": 4},
+            "lot_type_counts": {"Single Lot": 7, "Multi Lot": 3},
+        }
+        base.update(over)
+        return base
+
+    def _source(self, **over):
+        base = {"sha256": "a" * 64, "bytes": 100, "header_line_sha256": "b" * 64,
+                "rows_total_observed": 10}
+        base.update(over)
+        return base
+
+    def test_all_pass(self):
+        checks = mp.build_identity_checks(self._result(), self._source(), selected_count=3)
+        self.assertTrue(all(c["status"] == "PASS" for c in checks))
+        self.assertEqual(len(checks), 6)
+
+    def test_status_sum_mismatch_fails(self):
+        checks = mp.build_identity_checks(
+            self._result(status_counts={"closed": 5}), self._source(), selected_count=3)
+        status = {c["name"]: c["status"] for c in checks}
+        self.assertEqual(status["status_counts_sum_to_rows_total"], "FAIL")
+
+    def test_union_identity_mismatch_fails(self):
+        checks = mp.build_identity_checks(self._result(), self._source(), selected_count=99)
+        status = {c["name"]: c["status"] for c in checks}
+        self.assertEqual(status["selected_rows_union_identity"], "FAIL")
+
+    def test_missing_manifest_observation_not_verifiable(self):
+        src = self._source()
+        del src["rows_total_observed"]
+        checks = mp.build_identity_checks(self._result(), src, selected_count=3)
+        status = {c["name"]: c["status"] for c in checks}
+        self.assertEqual(status["rows_total_matches_manifest_observation"], "NOT_VERIFIABLE")
+
+    def test_pin_mismatch_fails(self):
+        checks = mp.build_identity_checks(self._result(sha256="c" * 64), self._source(), 3)
+        status = {c["name"]: c["status"] for c in checks}
+        self.assertEqual(status["pin_sha256_bytes"], "FAIL")
+
+
+class TestOverallStatusVocabulary(unittest.TestCase):
+    def _c(self, status, gated=True):
+        return {"name": "x", "status": status, "detail": "", "gated": gated}
+
+    def test_pass(self):
+        self.assertEqual(mp.overall_status([self._c("PASS")]), "PASS")
+
+    def test_fail_beats_all(self):
+        self.assertEqual(mp.overall_status([self._c("PASS"), self._c("FAIL")]), "FAIL")
+
+    def test_not_verifiable_is_review(self):
+        self.assertEqual(mp.overall_status([self._c("PASS"), self._c("NOT_VERIFIABLE")]), "REVIEW")
+
+    def test_non_gated_ignored(self):
+        self.assertEqual(mp.overall_status([self._c("PASS"), self._c("FAIL", gated=False)]), "PASS")
+
+
+class TestArtifactEmission(unittest.TestCase):
+    """End-to-end artifact emission on invented fixtures (D41)."""
+
+    def _run(self, rows, rows_total_observed=None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        csv_path = root / "fixture.csv"
+        write_csv(csv_path, make_header(), rows)
+        mpath = write_fixture_manifest(root, csv_path, rows_total_observed)
+        out = root / "artifact.json"
+        rc = mp.main(["--data-dir", str(root), "--manifest", str(mpath), "--out", str(out)])
+        artifact = json.loads(out.read_text()) if out.exists() else None
+        return rc, artifact
+
+    def test_empty_city_scope_emits_review_exit2(self):
+        # No exact city PE row -> empty scope must NOT present as complete.
+        rows = [make_row(**{"0": "PHILIPPINE RICE RESEARCH INSTITUTE - BATAC BRANCH STATION",
+                            "3": "Batac"})]
+        rc, artifact = self._run(rows, rows_total_observed=1)
+        self.assertEqual(rc, 2)
+        self.assertEqual(artifact["status"], "REVIEW")
+        self.assertIn("EMPTY", artifact["status_reason"])
+        doc = artifact["documents"]["fixture"]
+        self.assertEqual(doc["scope"]["city_lgu"]["rows"], 0)
+        self.assertEqual(doc["scope"]["location"]["rows"], 1)
+        self.assertEqual(doc["near_match_pe_observations"]["pe_counts"],
+                         {"PHILIPPINE RICE RESEARCH INSTITUTE - BATAC BRANCH STATION": 1})
+        self.assertTrue(artifact["resolution_effect"].startswith("none"))
+        self.assertEqual(len(doc["selected_rows"]), 1)
+
+    def test_exact_city_row_with_all_identities_pass_emits_pass_exit0(self):
+        rows = [make_row(**{"0": "CITY OF BATAC, ILOCOS NORTE", "3": "Batac"})]
+        rc, artifact = self._run(rows, rows_total_observed=1)
+        self.assertEqual(rc, 0)
+        self.assertEqual(artifact["status"], "PASS")
+        doc = artifact["documents"]["fixture"]
+        self.assertEqual(doc["scope"]["city_lgu"]["rows"], 1)
+        self.assertEqual(doc["scope"]["both"], 1)
+        self.assertTrue(all(c["status"] == "PASS" for c in doc["identities"]))
+
+    def test_rows_total_pin_mismatch_fails_closed(self):
+        rows = [make_row()]
+        rc, artifact = self._run(rows, rows_total_observed=999)
+        self.assertEqual(rc, 2)
+        doc = artifact["documents"]["fixture"]
+        status = {c["name"]: c["status"] for c in doc["identities"]}
+        self.assertEqual(status["rows_total_matches_manifest_observation"], "FAIL")
+        self.assertEqual(artifact["status"], "FAIL")
+
+    def test_null_marker_observation_in_artifact(self):
+        rows = [make_row(**{"14": "NULL"})]
+        rc, artifact = self._run(rows, rows_total_observed=1)
+        doc = artifact["documents"]["fixture"]
+        obs = doc["null_marker_cells_observation"]
+        self.assertEqual(obs["label"], "observation")
+        self.assertEqual(obs["count"], 1)
+        self.assertEqual(obs["cells"][0]["field"], "abc")
+
+    def test_artifact_provenance_and_separation(self):
+        rc, artifact = self._run([make_row()], rows_total_observed=1)
+        prov = artifact["provenance"]
+        self.assertEqual(prov["manifest"], "manifest.json")
+        self.assertEqual(len(prov["manifest_sha256"]), 64)
+        self.assertTrue(prov["sources"][0]["pin_verified"])
+        self.assertIn("SEPARATE", artifact["cross_system"]["pilot_separation"])
+        self.assertIn("not attempted", artifact["cross_system"]["status_vocabulary_mapping"])
+
+
+@unittest.skipUnless(REAL, "real mode requires RISE_MPHILGEPS_REAL=1 + RISE_MPHILGEPS_DATA_DIR")
+class TestRealArtifactEmission(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import subprocess
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / "mphilgeps-batac.json"
+        cls.proc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "import_mphilgeps.py"),
+             "--data-dir", str(DATA_DIR), "--out", str(cls.out)],
+            capture_output=True, text=True, cwd=ROOT)
+        cls.artifact = json.loads(cls.out.read_text()) if cls.out.exists() else None
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_exit2_review_status(self):
+        self.assertEqual(self.proc.returncode, 2, self.proc.stdout + self.proc.stderr)
+        self.assertEqual(self.artifact["status"], "REVIEW")
+
+    def test_reviewed_figures(self):
+        doc = self.artifact["documents"]["mphilgeps-2026-q3"]
+        self.assertEqual(doc["rows_total"], 81801)
+        self.assertEqual(doc["scope"]["city_lgu"]["rows"], 0)
+        self.assertEqual(doc["scope"]["location"]["rows"], 31)
+        self.assertEqual(len(doc["selected_rows"]), 31)
+        self.assertEqual(doc["near_match_pe_observations"]["pe_counts"], {
+            "PHILIPPINE RICE RESEARCH INSTITUTE - BATAC BRANCH STATION": 19,
+            "DEPARTMENT OF EDUCATION - DIVISION OF BATAC CITY": 10,
+        })
+        self.assertEqual(doc["null_marker_cells_observation"]["count"], 4)
+        self.assertEqual(doc["status_counts"]["closed"], 47584)
+        self.assertTrue(all(c["status"] == "PASS" for c in doc["identities"]))
+
+    def test_independent_verifier_passes_on_emitted_artifact(self):
+        import subprocess
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "verify_mphilgeps_independent.py"),
+             "--artifact", str(self.out), "--data-dir", str(DATA_DIR)],
+            capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("VERDICT: PASS", proc.stdout)
 
 
 if __name__ == "__main__":

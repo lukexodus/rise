@@ -15,6 +15,7 @@ import { RealProcurementPage } from "./pages/RealProcurementPage";
 import ErrataPage from "./pages/ErrataPage";
 import NtaChainPage from "./pages/NtaChainPage";
 import BlgfSrePage from "./pages/BlgfSrePage";
+import MphilgepsPage from "./pages/MphilgepsPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { ProjectListPage } from "./pages/ProjectListPage";
 import { NotificationsPage } from "./components/NotificationsPage";
@@ -74,6 +75,11 @@ function AppLayout() {
             <Route path="blgf" element={
               <ErrorBoundary>
                 <BlgfSrePage />
+              </ErrorBoundary>
+            } />
+            <Route path="mphilgeps" element={
+              <ErrorBoundary>
+                <MphilgepsPage />
               </ErrorBoundary>
             } />
             

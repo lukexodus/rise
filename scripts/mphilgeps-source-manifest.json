@@ -1,6 +1,6 @@
 {
-  "manifest_version": 1,
-  "description": "Reviewed pin for the mPhilGEPS shape-test extract (D29). SEPARATE from scripts/philgeps-source-manifest.json on purpose: the PhilGEPS raw verifier requires the pilot artifact's provenance.sources to equal that manifest EXACTLY, so mPhilGEPS pins must not be added there. The pilot importer (v0.6.8) does not load mPhilGEPS sources; cross-system merge rules do not exist yet, so no mPhilGEPS source may join the pilot config until they do. Source discovered via the PhilGEPS Open Data page (https://philgeps.gov.ph/CmsHomePages/open-data), whose dataset anchors carry data-year/data-system/data-quarter attributes (89 public Drive downloads, 2000-2026, split PhilGEPS 1.5 / mPhilGEPS; mPhilGEPS coverage observed 2022-2026).",
+  "manifest_version": 2,
+  "description": "Reviewed pin for the mPhilGEPS shape-test extract (D29). SEPARATE from scripts/philgeps-source-manifest.json on purpose: the PhilGEPS raw verifier requires the pilot artifact's provenance.sources to equal that manifest EXACTLY, so mPhilGEPS pins must not be added there. The pilot importer (v0.6.8) does not load mPhilGEPS sources; cross-system merge rules do not exist yet, so no mPhilGEPS source may join the pilot config until they do. Source discovered via the PhilGEPS Open Data page (https://philgeps.gov.ph/CmsHomePages/open-data), whose dataset anchors carry data-year/data-system/data-quarter attributes (89 public Drive downloads, 2000-2026, split PhilGEPS 1.5 / mPhilGEPS; mPhilGEPS coverage observed 2022-2026). v2 (D41): adds header_line_sha256 so the independent verifier can pin the raw header line without reusing the adapter's column tuple; rows_total_observed (81,801) is now gated by the producer as an identity.",
   "sources": [
     {
       "key": "mphilgeps-2026-q3",
@@ -15,7 +15,9 @@
       "bytes": 59876320,
       "schema": "mphilgeps-schema-v1-positional",
       "retrieved_utc": "2026-12-28",
-      "rows_total_observed": 81801
+      "rows_total_observed": 81801,
+      "header_line_sha256": "2f67dcca3c7dc8fb164fb2583320b612d209015f67e1f75789f9b8f94d29b8dd",
+      "header_line_definition": "sha256 of the first line bytes excluding the line terminator (BOM included if present)"
     }
   ]
 }

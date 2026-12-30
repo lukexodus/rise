@@ -155,7 +155,8 @@ class TestRealMode(unittest.TestCase):
         for expected in ("scripts/import_dbm_nta.py", "scripts/import_blgf_sre.py",
                          "scripts/import_philgeps.py", "scripts/verify_philgeps_independent.py",
                          "scripts/verify_lgu_batac_independent.py", "scripts/build_errata_queue.py",
-                         "scripts/build_system_inventory.py"):
+                         "scripts/build_system_inventory.py", "scripts/import_mphilgeps.py",
+                         "scripts/verify_mphilgeps_independent.py"):
             self.assertIn(expected, paths)
         by_path = {s["path"]: s for s in self.a["scripts"]}
         self.assertEqual(by_path["scripts/import_dbm_nta.py"]["version"], "0.5.0")
@@ -166,18 +167,23 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(by_path["scripts/import_lgu_batac.py"]["kind"], "ingestion_adapter")
         self.assertEqual(by_path["scripts/reprovision_sources.py"]["version"], "0.2.0")
         self.assertEqual(by_path["scripts/reprovision_sources.py"]["kind"], "source_acquisition")
+        self.assertEqual(by_path["scripts/import_mphilgeps.py"]["version"], "0.2.0")
+        self.assertEqual(by_path["scripts/import_mphilgeps.py"]["kind"], "ingestion_adapter")
+        self.assertEqual(by_path["scripts/verify_mphilgeps_independent.py"]["version"], "0.1.0")
+        self.assertEqual(by_path["scripts/verify_mphilgeps_independent.py"]["kind"], "independent_verifier")
 
     def test_known_artifacts_present_with_statuses(self):
         arts = {x["path"].split("/")[-1]: x for x in self.a["artifacts"]}
         for name in ("dbm-nta-regional.json", "blgf-sre-batac.json", "philgeps-batac.json",
                      "lgu-batac.json", "errata-queue.json", "gaa-fy2026.json",
-                     "batac-portal-awards.json", "gaa-fy2025.json"):
+                     "batac-portal-awards.json", "gaa-fy2025.json", "mphilgeps-batac.json"):
             self.assertIn(name, arts)
             self.assertEqual(len(arts[name]["sha256"]), 64, name)
         self.assertEqual(arts["dbm-nta-regional.json"]["status"], "REVIEW")
         self.assertEqual(arts["blgf-sre-batac.json"]["status"], "FAIL")
         self.assertEqual(arts["philgeps-batac.json"]["status"], "FAIL")
         self.assertEqual(arts["lgu-batac.json"]["status"], "PASS")
+        self.assertEqual(arts["mphilgeps-batac.json"]["status"], "REVIEW")
 
     def test_known_routes_present(self):
         routes = {r["path"]: r["element"] for r in self.a["ui_routes"]}
@@ -186,6 +192,7 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(routes.get("errata"), "ErrataPage")
         self.assertEqual(routes.get("nta"), "NtaChainPage")
         self.assertEqual(routes.get("blgf"), "BlgfSrePage")
+        self.assertEqual(routes.get("mphilgeps"), "MphilgepsPage")
 
     def test_known_manifests_present(self):
         names = {m["path"].split("/")[-1] for m in self.a["manifests"]}
@@ -201,6 +208,9 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(portal["manifest_version"], 2)
         decl = next(m for m in self.a["manifests"] if m["path"].endswith("errata-declared-entries.json"))
         self.assertEqual(decl["pinned_items"], 6)  # 5 (D36) + 1 WP-JSON drift entry (D38)
+        mphil = next(m for m in self.a["manifests"] if m["path"].endswith("mphilgeps-source-manifest.json"))
+        self.assertEqual(mphil["manifest_version"], 2)  # v2 adds header_line_sha256 pin (D41)
+        self.assertEqual(mphil["pinned_items"], 1)  # single 2026-Q3 extract CSV
 
     def test_test_suites_have_gates_documented(self):
         suites = {s["path"].split("/")[-1]: s for s in self.a["test_suites"]}
@@ -208,6 +218,10 @@ class TestRealMode(unittest.TestCase):
         self.assertIn("RISE_DBM_NTA_REAL", suites["test_import_dbm_nta.py"]["opt_in_env_gates"])
         self.assertIn("test_build_errata_queue.py", suites)
         self.assertIn("RISE_ERRATA_REAL", suites["test_build_errata_queue.py"]["opt_in_env_gates"])
+        self.assertIn("test_import_mphilgeps.py", suites)
+        self.assertIn("RISE_MPHILGEPS_REAL", suites["test_import_mphilgeps.py"]["opt_in_env_gates"])
+        self.assertIn("test_verify_mphilgeps_attacks.py", suites)
+        self.assertIn("RISE_MPHILGEPS_REAL", suites["test_verify_mphilgeps_attacks.py"]["opt_in_env_gates"])
 
 
 if __name__ == "__main__":
