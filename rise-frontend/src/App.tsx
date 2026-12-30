@@ -16,6 +16,7 @@ import ErrataPage from "./pages/ErrataPage";
 import NtaChainPage from "./pages/NtaChainPage";
 import BlgfSrePage from "./pages/BlgfSrePage";
 import MphilgepsPage from "./pages/MphilgepsPage";
+import PortalAwardsPage from "./pages/PortalAwardsPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { ProjectListPage } from "./pages/ProjectListPage";
 import { NotificationsPage } from "./components/NotificationsPage";
@@ -80,6 +81,11 @@ function AppLayout() {
             <Route path="mphilgeps" element={
               <ErrorBoundary>
                 <MphilgepsPage />
+              </ErrorBoundary>
+            } />
+            <Route path="portal-awards" element={
+              <ErrorBoundary>
+                <PortalAwardsPage />
               </ErrorBoundary>
             } />
             

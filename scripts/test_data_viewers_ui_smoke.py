@@ -24,6 +24,7 @@ Skips cleanly when the artifacts are absent.
 import asyncio
 import json
 import os
+import re
 import sys
 
 from playwright.async_api import async_playwright
@@ -46,6 +47,9 @@ NTA = json.load(open(NTA_JSON))
 BLGF = json.load(open(BLGF_JSON))
 MPHIL_JSON = os.environ.get("RISE_MPHIL_JSON", "rise-frontend/public/data/mphilgeps-batac.json")
 MPHIL = json.load(open(MPHIL_JSON)) if os.path.exists(MPHIL_JSON) else None
+
+PORTAL_JSON = os.environ.get("RISE_PORTAL_JSON", "rise-frontend/public/data/batac-portal-awards.json")
+PORTAL = json.load(open(PORTAL_JSON)) if os.path.exists(PORTAL_JSON) else None
 
 
 async def check_page(browser, failures, url, checks_fn, label):
@@ -74,7 +78,10 @@ async def check_page(browser, failures, url, checks_fn, label):
     check(len(console_errors) == 0, f"no console errors ({console_errors[:2]})")
     for name in BLOCKLIST:
         check(name not in body.upper(), f"no blocklisted name: {name}")
-    check("@" not in body.replace("@media", ""), "no email addresses rendered")
+    # email hygiene: detect actual address patterns (local@domain.tld), not the
+    # legitimate "@" used as "at" in unit-price notation (e.g. "rice 10kg @ PHP 530.00")
+    emails = re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", body)
+    check(len(emails) == 0, f"no email addresses rendered ({emails[:2]})")
 
     # keyboard-operable collapsibles: focus first summary, press Enter, verify toggle
     summaries = await page.query_selector_all("summary")
@@ -228,6 +235,72 @@ async def mphil_checks(page, body, check):
     check("/procurement" in body or "procurement" in body.lower(), "link to separate PhilGEPS pilot present")
 
 
+async def portal_checks(page, body, check):
+    prov = PORTAL["provenance"]
+    check(prov["status"].lower() in body.lower(), f"artifact status rendered verbatim ({prov['status']})")
+    h1 = await page.text_content("h1")
+    check("portal" in (h1 or "").lower() and "batac" in (h1 or "").lower(), "h1 names Batac portal awards")
+    # fail-closed policy rendered
+    check("resolution_effect" in body.lower() or "does not resolve" in body.lower(),
+          "resolution_effect binding statement rendered")
+    check("never OCR-parsed" in body or "never ocr-parsed" in body.lower(),
+          "handwritten-fields-never-OCR-parsed policy rendered")
+    check("withheld (null)" in body, "withheld fields render as 'withheld (null)'")
+    # every withheld field renders with its reason
+    for w in prov["withheld_fields"]:
+        check(w["reason"] in body, f"withheld reason rendered: {w['document']}.{w['field']} ({w['reason']})")
+    check(len(prov["withheld_fields"]) == 4, f"artifact has 4 withheld fields ({len(prov['withheld_fields'])})")
+    # every review flag renders
+    for f in prov["review_flags"]:
+        check(f["flag"] in body, f"review flag rendered: {f['document']}.{f['field']} ({f['flag']})")
+    check(len(prov["review_flags"]) == 8, f"artifact has 8 review flags ({len(prov['review_flags'])})")
+    # award sets
+    check(len(PORTAL["award_sets"]) == 2, f"artifact has 2 award sets ({len(PORTAL['award_sets'])})")
+    for s in PORTAL["award_sets"]:
+        check(s["supplier_normalized"] in body, f"supplier rendered: {s['supplier_normalized'][:50]}")
+        # total amount rendered with exact peso formatting
+        total = s["total_amount_php"]
+        intpart, _, dec = total.partition(".")
+        grouped = f"{int(intpart):,}"
+        check(f"₱{grouped}.{dec}" in body, f"total {total} rendered as ₱{grouped}.{dec} ({s['key']})")
+        check(s["resolution_effect"] in body, f"resolution_effect rendered ({s['key']})")
+        for ref in s["philgeps_record_refs"]:
+            check(ref in body, f"PhilGEPS record ref rendered: {ref} ({s['key']})")
+    # the rice-set curated observation names the supplier CONFLICT — evidence only, not resolved
+    rice = next(s for s in PORTAL["award_sets"] if s["key"] == "food-assistance-rice")
+    check("CONFLICTS" in rice["curated_observation"].upper() or "conflict" in rice["curated_observation"].lower(),
+          "rice-set curated observation names the supplier conflict")
+    check("New Javier Trading" in body, "conflicting supplier name rendered as evidence")
+    check("does not resolve" in body.lower() or "not resolve" in body.lower(),
+          "curated observation explicitly does not resolve the gate")
+    # documents: all 6 render with pin state
+    check(len(PORTAL["documents"]) == 6, f"artifact has 6 documents ({len(PORTAL['documents'])})")
+    for doc in PORTAL["documents"]:
+        check(doc["key"] in body, f"document rendered: {doc['key']} ({doc['doc_type']})")
+        check(doc["source"]["pdf_sha256"][:16] in body, f"PDF pin rendered: {doc['key']}")
+        check(str(doc["source"]["post"]["post_id"]) in body, f"WP-JSON post id rendered: {doc['key']}")
+    # accounting identities hold and render
+    po = next(d for d in PORTAL["documents"] if d["key"] == "po-rice")
+    for name, ident in po["identities"].items():
+        check(ident["holds"] is True, f"identity holds in artifact: {name}")
+        check(name in body, f"identity rendered: {name}")
+    # line items render with exact amounts
+    li = po["fields"]["line_items"]["value"][0]
+    check("21,000" in body, "line-item qty 21,000 rendered")
+    check("₱530.00" in body, "line-item unit cost ₱530.00 rendered")
+    check("₱11,130,000.00" in body, "line-item amount ₱11,130,000.00 rendered")
+    # text-layer tripwire rendered
+    check("tripwire" in body.lower(), "text-layer tripwire rendered")
+    check("garbled" in body.lower(), "tripwire status 'garbled' rendered verbatim")
+    # extraction policy panel
+    check("Extraction policy" in body, "policy panel rendered")
+    check("two-channel agreement" in body, "amounts policy rendered")
+    # regen + verify commands named
+    check("import_batac_portal.py" in body, "regeneration command named")
+    check("verify_batac_portal_independent.py" in body, "verifier command named")
+    check("/procurement" in body or "procurement" in body.lower(), "link to separate PhilGEPS pilot present")
+
+
 async def main():
     failures = []
     async with async_playwright() as p:
@@ -236,6 +309,8 @@ async def main():
         await check_page(browser, failures, f"{BASE}/blgf", blgf_checks, "/blgf")
         if MPHIL is not None:
             await check_page(browser, failures, f"{BASE}/mphilgeps", mphil_checks, "/mphilgeps")
+        if PORTAL is not None:
+            await check_page(browser, failures, f"{BASE}/portal-awards", portal_checks, "/portal-awards")
         await browser.close()
 
     print()
@@ -244,7 +319,7 @@ async def main():
         for f in failures:
             print(f"  - {f}")
         sys.exit(1)
-    print("RESULT: PASS — all data viewer UI checks passed (/nta, /blgf, /mphilgeps)")
+    print("RESULT: PASS — all data viewer UI checks passed (/nta, /blgf, /mphilgeps, /portal-awards)")
 
 
 if __name__ == "__main__":

@@ -138,6 +138,12 @@ export function Layout() {
                     icon: "🗂️",
                     path: "/mphilgeps"
                   },
+                  {
+                    id: "portal-awards",
+                    label: "Portal Awards",
+                    icon: "📜",
+                    path: "/portal-awards"
+                  },
                 ].map((item) => {
                   const isActive = location.pathname === item.path || 
                                  (item.id === 'home' && location.pathname === '/') ||

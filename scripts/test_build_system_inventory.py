@@ -193,6 +193,7 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(routes.get("nta"), "NtaChainPage")
         self.assertEqual(routes.get("blgf"), "BlgfSrePage")
         self.assertEqual(routes.get("mphilgeps"), "MphilgepsPage")
+        self.assertEqual(routes.get("portal-awards"), "PortalAwardsPage")
 
     def test_known_manifests_present(self):
         names = {m["path"].split("/")[-1] for m in self.a["manifests"]}

@@ -6,7 +6,7 @@
     "scripts": 34,
     "manifests": 7,
     "artifacts": 9,
-    "ui_routes": 17,
+    "ui_routes": 18,
     "test_suites": 17
   },
   "scripts": [
@@ -132,6 +132,7 @@
         "RISE_BLGF_JSON",
         "RISE_MPHIL_JSON",
         "RISE_NTA_JSON",
+        "RISE_PORTAL_JSON",
         "RISE_PREVIEW_BASE"
       ]
     },
@@ -509,6 +510,10 @@
       "element": "MphilgepsPage"
     },
     {
+      "path": "portal-awards",
+      "element": "PortalAwardsPage"
+    },
+    {
       "path": "community",
       "element": "CommunityLayout"
     },
@@ -567,6 +572,7 @@
         "RISE_BLGF_JSON",
         "RISE_MPHIL_JSON",
         "RISE_NTA_JSON",
+        "RISE_PORTAL_JSON",
         "RISE_PREVIEW_BASE"
       ],
       "has_real_mode": false
@@ -675,5 +681,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T03:50:53Z"
+  "generated_utc": "2026-12-30T04:02:17Z"
 }
