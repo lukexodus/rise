@@ -3,11 +3,11 @@
   "generator": "build_system_inventory.py v0.1.0",
   "repo_root_note": "paths are relative to the repository root",
   "counts": {
-    "scripts": 34,
+    "scripts": 35,
     "manifests": 7,
     "artifacts": 9,
     "ui_routes": 18,
-    "test_suites": 17
+    "test_suites": 18
   },
   "scripts": [
     {
@@ -203,6 +203,15 @@
       "version": null,
       "role": "Regression tests for import_philgeps.py (standard library only).",
       "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/test_mobile_nav_smoke.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Browser smoke test for the D43 mobile bottom-navigation Data sheet.",
+      "opt_in_env_gates": [
+        "RISE_PREVIEW_BASE"
+      ]
     },
     {
       "path": "scripts/test_procurement_ui_smoke.py",
@@ -632,6 +641,13 @@
       "has_real_mode": false
     },
     {
+      "path": "scripts/test_mobile_nav_smoke.py",
+      "opt_in_env_gates": [
+        "RISE_PREVIEW_BASE"
+      ],
+      "has_real_mode": false
+    },
+    {
       "path": "scripts/test_procurement_ui_smoke.py",
       "opt_in_env_gates": [
         "RISE_PHILGEPS_JSON",
@@ -681,5 +697,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T04:02:17Z"
+  "generated_utc": "2026-12-30T04:13:37Z"
 }

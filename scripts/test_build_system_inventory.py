@@ -223,6 +223,7 @@ class TestRealMode(unittest.TestCase):
         self.assertIn("RISE_MPHILGEPS_REAL", suites["test_import_mphilgeps.py"]["opt_in_env_gates"])
         self.assertIn("test_verify_mphilgeps_attacks.py", suites)
         self.assertIn("RISE_MPHILGEPS_REAL", suites["test_verify_mphilgeps_attacks.py"]["opt_in_env_gates"])
+        self.assertIn("test_mobile_nav_smoke.py", suites)
 
 
 if __name__ == "__main__":
