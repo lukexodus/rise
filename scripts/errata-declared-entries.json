@@ -25,14 +25,30 @@
    "class": "data_quality_flag",
    "severity": "review",
    "status": "open",
-   "title": "#REF! error cell in the Batac FY2026 budget GRAND TOTAL row (column M)",
-   "detail": "The FY2026 LBP Form 2 consolidation GRAND TOTAL row contains a #REF! spreadsheet error in column M alongside two agreeing numeric columns (N, P). Error values are never propagated by the pipeline; the agreeing columns were used with the discrepancy recorded.",
+   "title": "#REF! error cells in the Batac FY2026 budget workbook: 197 workbook-wide, one in the GRAND TOTAL row (M4111)",
+   "detail": "Raw-XML scan (D39, stdlib zipfile+ElementTree — parsing engines hide error cells: calamine converts them to NaN) found 197 #REF! error cells in the FY2026 LBP Form 2 workbook, all in sheet 'LBP 2 2026', rows 187-4316, concentrated in columns V/W (151 of 197) with smaller counts in H/L/M/R/T/U/X; 78 sit below the GRAND TOTAL row (trailing template area). Exactly one is in the GRAND TOTAL row: M4111, alongside two agreeing numeric cells N4111 and P4111 (both 1,371,443,873.09) which carry the appropriations figure. No extracted artifact value is affected: the producer reads only the GRAND TOTAL row's numeric cells from this file, the error cell is excluded and now recorded in provenance.error_cells. All other six workbooks (FY2024/FY2025 budgets, FDP Form 7, both BLGF SRE files, the city SRE .xls) contain zero error cells. Error values are never propagated; the column-M value remains unknown (null), never zero. Cause of the broken references undetermined (consistent with the recorded stale-template-labels caveat); human/accounting review pending.",
    "evidence": {
     "evidence_source": "decision_record",
-    "ref": "docs/decisions.md D32; scripts/verify_lgu_batac_independent.py",
-    "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json"
+    "ref": "docs/decisions.md D32, D39; scripts/verify_lgu_batac_independent.py; scripts/import_lgu_batac.py v0.2.0 provenance.error_cells (raw t=\"e\" scan)",
+    "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json; .venv/bin/python scripts/import_lgu_batac.py --out /tmp/lgu-check.json  # inspect provenance.error_cells",
+    "values": {
+     "workbook": "batac-budget-2026.xlsx",
+     "sheet": "LBP 2 2026",
+     "error_cells_total": 197,
+     "error_token": "#REF!",
+     "grand_total_row_cell": "M4111",
+     "agreeing_numeric_cells": [
+      "N4111",
+      "P4111"
+     ],
+     "appropriations_php": "1371443873.09",
+     "other_workbooks_error_cells": 0,
+     "rows_range": "187-4316",
+     "below_grand_total_row": 78,
+     "concentrated_columns": "V/W (151 of 197)"
+    }
    },
-   "adjudication": "City budget office should repair the broken cell reference in the source workbook and reissue; until then the column-M value remains unknown (null), never zero."
+   "adjudication": "City budget office should repair the broken cell references in the source workbook and reissue; until then the column-M value remains unknown (null), never zero. Accounting review should also characterize the 196 non-grand-total error cells (template areas vs filled areas) before any republication of workbook-derived figures."
   },
   {
    "id": "ERR-DECL-D30-PERLGU-SHARES",

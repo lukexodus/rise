@@ -162,6 +162,8 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(by_path["scripts/import_blgf_sre.py"]["version"], "0.2.0")
         self.assertEqual(by_path["scripts/build_errata_queue.py"]["version"], "0.2.0")
         self.assertEqual(by_path["scripts/import_batac_portal.py"]["version"], "0.2.0")
+        self.assertEqual(by_path["scripts/import_lgu_batac.py"]["version"], "0.2.0")
+        self.assertEqual(by_path["scripts/import_lgu_batac.py"]["kind"], "ingestion_adapter")
         self.assertEqual(by_path["scripts/reprovision_sources.py"]["version"], "0.2.0")
         self.assertEqual(by_path["scripts/reprovision_sources.py"]["kind"], "source_acquisition")
 

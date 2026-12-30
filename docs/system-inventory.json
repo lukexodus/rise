@@ -3,11 +3,11 @@
   "generator": "build_system_inventory.py v0.1.0",
   "repo_root_note": "paths are relative to the repository root",
   "counts": {
-    "scripts": 30,
+    "scripts": 31,
     "manifests": 7,
     "artifacts": 8,
     "ui_routes": 14,
-    "test_suites": 14
+    "test_suites": 15
   },
   "scripts": [
     {
@@ -69,8 +69,8 @@
     {
       "path": "scripts/import_lgu_batac.py",
       "kind": "ingestion_adapter",
-      "version": null,
-      "role": "RISE — Batac City LGU own-funds import (pilot data).",
+      "version": "0.2.0",
+      "role": "(D39 hardened).",
       "opt_in_env_gates": []
     },
     {
@@ -161,6 +161,17 @@
       "opt_in_env_gates": [
         "RISE_DBM_NTA_DATA_DIR",
         "RISE_DBM_NTA_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_import_lgu_batac.py",
+      "kind": "test_suite",
+      "version": "0.2.0",
+      "role": "(D39 hardened producer).",
+      "opt_in_env_gates": [
+        "RISE_BLGF_DATA_DIR",
+        "RISE_LGU_DATA_DIR",
+        "RISE_LGU_IMPORT_REAL"
       ]
     },
     {
@@ -350,7 +361,7 @@
         "ERR-DECL-D36-FOOTNOTE-DATE",
         "ERR-DECL-D38-WPJSON-DRIFT"
       ],
-      "sha256": "19671098728ad71813d141696d8b39092688f616c0fd69eee62d9e28cc703499"
+      "sha256": "a699dad84c31294f51a91994d9d21fb876d15b6a1a5c4406454708df28f27d4b"
     }
   ],
   "artifacts": [
@@ -380,8 +391,8 @@
     },
     {
       "path": "rise-frontend/public/data/errata-queue.json",
-      "bytes": 35839,
-      "sha256": "bcabccb4c7d401cc93dec2ebb77161ddd582ef904e6cd923539cb6e766902cf0",
+      "bytes": 37574,
+      "sha256": "f4bfa49812a8d47523fd57afa4f0a4477a95f2d1ea20d213fec50c405239c431",
       "generator": "build_errata_queue.py v0.2.0",
       "status": null,
       "artifact": "errata-queue"
@@ -404,9 +415,9 @@
     },
     {
       "path": "rise-frontend/public/data/lgu-batac.json",
-      "bytes": 11606,
-      "sha256": "4023f5909dd80efeb611db7f9cfab28bb15752bab0ff4a707224d21d23830605",
-      "generator": "scripts/import_lgu_batac.py v0.1.0",
+      "bytes": 32889,
+      "sha256": "01f095fc32ba4349b472ecb1add0538c8613c7489afe0c283a8ed20ccc56127a",
+      "generator": "scripts/import_lgu_batac.py v0.2.0",
       "status": "PASS",
       "artifact": null
     },
@@ -534,6 +545,15 @@
       "has_real_mode": true
     },
     {
+      "path": "scripts/test_import_lgu_batac.py",
+      "opt_in_env_gates": [
+        "RISE_BLGF_DATA_DIR",
+        "RISE_LGU_DATA_DIR",
+        "RISE_LGU_IMPORT_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
       "path": "scripts/test_import_mphilgeps.py",
       "opt_in_env_gates": [
         "RISE_MPHILGEPS_DATA_DIR",
@@ -588,5 +608,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T03:00:00Z"
+  "generated_utc": "2026-12-30T06:00:00Z"
 }

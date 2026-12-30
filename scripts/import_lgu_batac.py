@@ -1,28 +1,54 @@
 #!/usr/bin/env python3
 """
-RISE — Batac City LGU own-funds import (pilot data).
+RISE — Batac City LGU own-funds import (pilot data), v0.2.0 (D39 hardened).
 
 Reads the City of Batac's own published financial documents plus BLGF's
 By-LGU Statement of Receipts and Expenditures (SRE) files, and emits ONE JSON
 (`lgu-batac.json`) with provenance and reconciliation checks.
 
-Sources (all public; URLs recorded in output provenance):
-  - Batac City transparency portal (batac.gov.ph/transparency):
-      * BATAC-ANNUAL-BUDGET-2026.xlsx     (LBP Form 2; expenditures filled,
-        receipts side is an unfilled template with stale 2019/2021 labels)
-      * ANNUAL-BUDGET-REPORT-ANNUAL-2025.xlsx / ...-CY-2024.xlsx (prior years)
-      * STATEMENT-OF-RECEIPTS-AND-EXPENDITURES-Q1-2026.xls (BLGF SRE format:
-        FY2026 income targets + Q1 2026 actuals)
-      * 20-OF-THE-NATIONAL-TAX-ALLOTMENT-UTILIZATION-Q1-2026.xlsx (FDP Form 7:
-        20% Development Fund program, project level)
-  - BLGF By-LGU SRE files (blgf.gov.ph/lgu-fiscal-data):
-      * By-LGU-SRE-2025.xlsx (FY2025 Preliminary), By-LGU-SRE-2024.xlsx
-        (downloaded via browser context — BLGF's WAF returns empty bodies to
-        plain curl; label says "In Php Million" but values are PESOS,
-        cross-checked against Batac's own SRE)
+Environment (pandas engine is DELIBERATE — it keeps this producer's code path
+independent from scripts/verify_lgu_batac_independent.py, which re-derives
+everything with a stdlib XML reader + libreoffice conversion; shared code
+would mean shared bugs):
+  python3 -m venv .venv
+  .venv/bin/pip install pandas xlrd python-calamine openpyxl
+  .venv/bin/python scripts/import_lgu_batac.py [--data-dir DIR] [--blgf-dir DIR] [--out PATH]
+
+Sources (all public; canonical pins in scripts/batac-city-source-manifest.json):
+  - Batac City transparency portal (batac.gov.ph): annual budgets FY2024–FY2026
+    (LBP Form 2), SRE Q1 2026 (BLGF format), 20% NTA utilization Q1 2026
+    (FDP Form 7).
+  - BLGF By-LGU SRE files (blgf.gov.ph): FY2025 (Preliminary), FY2024.
+
+v0.2.0 hardening (D39) — the v0.1.0 producer computed input hashes but never
+CHECKED them, used hardcoded /tmp/lgu paths with stale filenames, treated
+null as zero in gated checks (`or 0`), took the first row match without a
+uniqueness requirement, silently dropped Excel error cells, and had no
+hygiene scan and no test suite. v0.2.0 adds, without changing any parsed
+value on genuine data (proven by diff against the committed artifact):
+  1. MANIFEST-PINNED INPUTS, fail-closed: every input file must exist and
+     match the committed manifest's SHA-256 + bytes exactly, or the producer
+     refuses to run (exit 1, NO artifact written). File names and data-dir
+     routing (data_dir_hint) come from the manifest, not from hardcoding.
+  2. NULL IS NEVER ZERO: all `or 0` patterns removed; a gated check whose
+     inputs are null is recorded NOT_VERIFIABLE (never PASS) and the overall
+     status cannot be PASS (PASS / REVIEW / FAIL vocabulary; exit 0 only on
+     PASS, else 2).
+  3. UNIQUE ROW LOOKUPS: every label lookup must match exactly one row;
+     zero or multiple matches yield null + a recorded flag, never a silent
+     first-match.
+  4. ERROR CELLS RECORDED, NEVER SILENTLY DROPPED: Excel error tokens
+     (#REF!, #VALUE!, ...) are collected per file into provenance.error_cells
+     with row/column context; the value stays null and is never propagated.
+  5. HYGIENE SCAN before write: blocklisted signatory names, email addresses
+     and phone numbers in the serialized output refuse the write (exit 2,
+     no artifact) — signed documents of real people are never republished.
+  6. Column-choice transparency: which GRAND TOTAL column supplied each
+     appropriations figure is recorded; heuristic fallbacks are flagged as
+     inferred, never presented as verified reads.
 
 Reconciliation checks (each recorded in output; overall status PASS only if
-all pass):
+all gated checks PASS):
   1. BLGF continuity: SRE-2024 fund balance END == SRE-2025 cash balance BEGINNING.
   2. Quarterly NTA release: Batac SRE Q1-2026 NTA received x 4 == FY2026 NTA target
      (tolerance PHP 100 — rounding).
@@ -31,43 +57,111 @@ all pass):
   4. Budget vs SRE: LBP grand total appropriations vs SRE total income target
      (informational — different concepts; recorded with diff, not gated).
 
-Exit codes: 0 = all gated checks PASS, 2 = any gated check FAIL.
+Exit codes: 0 = all gated checks PASS (artifact written);
+2 = REVIEW/FAIL status or hygiene refusal (artifact written only for
+REVIEW/FAIL; hygiene refusal writes NOTHING); 1 = usage/IO/pin error
+(fail loudly, no artifact written).
 """
+import argparse
 import hashlib
 import json
+import re
 import sys
+import zipfile
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 
-SCRIPT_VERSION = "0.1.0"
-DATA_DIR = Path("/tmp/lgu")
-OUT_DEFAULT = "rise-frontend/public/data/lgu-batac.json"
+SCRIPT_VERSION = "0.2.0"
+ROOT = Path(__file__).resolve().parent.parent
+OUT_DEFAULT = ROOT / "rise-frontend" / "public" / "data" / "lgu-batac.json"
+MANIFEST_DEFAULT = ROOT / "scripts" / "batac-city-source-manifest.json"
 
-SOURCES = [
-    ("sre_q1_2026", "batac-sre-q1-2026.xls",
-     "https://batac.gov.ph/wp-content/uploads/2026/06/STATEMENT-OF-RECEIPTS-AND-EXPENDITURES-Q1-2026.xls",
-     "BLGF SRE format; FY2026 income targets + Q1 2026 actuals; LGU: Batac City, Ilocos Norte"),
-    ("budget_2026", "batac-budget-2026.xlsx",
-     "https://batac.gov.ph/wp-content/uploads/2026/03/BATAC-ANNUAL-BUDGET-2026.xlsx",
-     "LBP Form 2; expenditures side filled (GRAND TOTAL row 4110); receipts side unfilled template with stale 2019/2021 labels; prepared 2025-10-14"),
-    ("budget_2025", "batac-budget-2025.xlsx",
-     "https://batac.gov.ph/wp-content/uploads/2025/04/ANNUAL-BUDGET-REPORT-ANNUAL-2025.xlsx",
-     "LBP Form 2 consolidation; stale header labels; totals row labels kept verbatim"),
-    ("budget_2024", "batac-budget-2024.xlsx",
-     "https://batac.gov.ph/wp-content/uploads/2024/07/ANNUAL-BUDGET-REPORT-ANNUAL-CY-2024.xlsx",
-     "Consolidated office budget; GRAND TOTAL row 3970 with built-in zero-difference check cell"),
-    ("nta20_q1_2026", "batac-nta20-q1-2026.xlsx",
-     "https://batac.gov.ph/wp-content/uploads/2026/06/20-OF-THE-NATIONAL-TAX-ALLOTMENT-UTILIZATION-Q1-2026.xlsx",
-     "FDP Form 7 — Utilization of the 20% of the NTA, CY2026 Q1; City of Batac, Ilocos Norte, Region I"),
-    ("blgf_sre_2025", "blgf-sre-2025.xlsx",
-     "https://blgf.gov.ph/wp-content/uploads/2026/05/By-LGU-SRE-2025.xlsx",
-     "BLGF By-LGU SRE FY2025 (Preliminary); downloaded via browser context (WAF blocks plain curl); 'In Php Million' label is stale — values are pesos"),
-    ("blgf_sre_2024", "blgf-sre-2024.xlsx",
-     "https://blgf.gov.ph/wp-content/uploads/2026/01/By-LGU-SRE-2024.xlsx",
-     "BLGF By-LGU SRE FY2024; downloaded via browser context (WAF blocks plain curl)"),
-]
+# Hygiene blocklist (same vocabulary as scripts/build_errata_queue.py):
+# signatory names of real officials must never be republished.
+BLOCKLIST_NAMES = ["PANGANDAMAN", "TOLEDO"]
+EMAIL_RX = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+PHONE_RX = re.compile(r"(\+63|0)\s?9\d{2}[\s-]?\d{3}[\s-]?\d{4}|\(0\d{2}\)\s?\d{3,4}[\s-]?\d{4}")
+
+# Excel error tokens — recorded with context, value stays null, never propagated.
+ERROR_TOKENS = {"#REF!", "#VALUE!", "#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#GETTING_DATA"}
+
+_XLSX_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+_XLSX_RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def _col_to_num(ref):
+    """0-based column index from an A1-style cell reference."""
+    n = 0
+    for ch in ref:
+        if ch.isalpha():
+            n = n * 26 + (ord(ch.upper()) - 64)
+        else:
+            break
+    return n - 1
+
+
+def scan_xlsx_error_cells(path: Path, source_key: str):
+    """D39 rule 4 (raw-material scan): every cell the spreadsheet itself marks
+    as an error (t="e") in an .xlsx, read from the raw XML with stdlib only.
+
+    Required because parsing engines hide errors: calamine converts error
+    cells to NaN, so a DataFrame-level scan sees nothing (the FY2026 budget
+    workbook carries 197 #REF! cells that pandas cannot see). Values stay
+    null in parsed output and are never propagated."""
+    found = []
+    with zipfile.ZipFile(path) as z:
+        wb = ET.fromstring(z.read("xl/workbook.xml"))
+        rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))
+        rel_map = {rel.get("Id"): rel.get("Target") for rel in rels}
+        sheets = wb.find(_XLSX_NS + "sheets")
+        if sheets is None:
+            return found
+        for sh in sheets:
+            name = sh.get("name")
+            target = rel_map.get(sh.get(_XLSX_RID), "")
+            if not target.startswith("xl/"):
+                target = "xl/" + target.lstrip("/")
+            root = ET.fromstring(z.read(target))
+            for c in root.iter(_XLSX_NS + "c"):
+                if c.get("t") == "e":
+                    ref = c.get("r", "")
+                    v = c.find(_XLSX_NS + "v")
+                    row0 = int("".join(ch for ch in ref if ch.isdigit()) or 0) - 1
+                    found.append({
+                        "source": source_key, "sheet": name, "cell": ref,
+                        "row": row0, "column": _col_to_num(ref),
+                        "value": (v.text if v is not None else None),
+                    })
+    return found
+
+
+def scan_xls_error_cells(path: Path, source_key: str):
+    """Same for legacy .xls (BIFF8): xlrd exposes error cells via ctype."""
+    import xlrd
+    found = []
+    book = xlrd.open_workbook(str(path))
+    for si in range(book.nsheets):
+        sh = book.sheet_by_index(si)
+        for r in range(sh.nrows):
+            for c in range(sh.ncols):
+                cell = sh.cell(r, c)
+                if cell.ctype == xlrd.XL_CELL_ERROR:
+                    found.append({
+                        "source": source_key, "sheet": sh.name,
+                        "cell": f"r{r}c{c}", "row": r, "column": c,
+                        "value": xlrd.biffh.error_text_from_code.get(cell.value, str(cell.value)),
+                    })
+    return found
+
+
+def scan_error_cells(path: Path, source_key: str):
+    """Dispatch on extension: raw-XML scan for .xlsx, xlrd ctype scan for .xls."""
+    if path.suffix.lower() == ".xlsx":
+        return scan_xlsx_error_cells(path, source_key)
+    return scan_xls_error_cells(path, source_key)
 
 
 def log(*a):
@@ -84,7 +178,8 @@ def sha256_file(path: Path) -> str:
 
 
 def num(v):
-    """Parse numbers that may be strings with commas (SRE .xls stores them as text)."""
+    """Parse numbers that may be strings with commas (SRE .xls stores them as text).
+    Returns None for anything unparseable — null is never coerced to zero."""
     if v is None or (isinstance(v, float) and pd.isna(v)):
         return None
     if isinstance(v, (int, float)):
@@ -96,44 +191,192 @@ def num(v):
         return None
 
 
-def cell(df, row, col):
-    try:
-        return df.iloc[row, col]
-    except Exception:
-        return None
-
-
-def find_row(df, needle, col=1, exact_contains=True):
+def find_rows(df, needle, col=1):
+    """ALL rows whose cell in `col` contains `needle` (case-insensitive)."""
+    hits = []
     for i in range(len(df)):
         v = df.iloc[i, col] if col < df.shape[1] else None
         if pd.notna(v) and needle.lower() in str(v).lower():
-            return i
+            hits.append(i)
+    return hits
+
+
+def find_row_unique(df, needle, col, flags, context):
+    """D39 rule 3: exactly one match required. Zero or multiple matches yield
+    (None, flag recorded) — never a silent first-match."""
+    hits = find_rows(df, needle, col)
+    if len(hits) == 1:
+        return hits[0]
+    flags.append({
+        "flag": "row_lookup_not_unique",
+        "context": context,
+        "needle": needle,
+        "column": col,
+        "matches": [int(h) for h in hits],
+        "effect": "value withheld (null); fail closed",
+    })
+    log(f"[flag] row_lookup_not_unique: {context} needle={needle!r} matches={hits} — withheld")
     return None
 
 
-def main():
-    out_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(OUT_DEFAULT)
-    accessed = datetime.now(timezone.utc).isoformat(timespec="seconds")
+def pick_column(vals, preferred, key, flags):
+    """D39 rule 6: explicit None-checks (a legitimate 0.0 must not fall
+    through), record which column supplied the figure, flag heuristics."""
+    for col in preferred:
+        if vals.get(col) is not None:
+            return vals[col], col, "pinned_column"
+    if vals:
+        col = max(vals, key=lambda c: vals[c])
+        flags.append({
+            "flag": "appropriations_column_heuristic",
+            "context": key,
+            "effect": f"no preferred column present; used max-value column {col} — INFERRED, not a verified read",
+        })
+        return vals[col], col, "heuristic_max_inferred"
+    return None, None, "withheld"
+
+
+def load_and_verify_pins(manifest_path: Path, data_dir: Path, blgf_dir: Path):
+    """D39 rule 1: manifest-pinned inputs, fail-closed.
+    Returns (files_by_key, provenance_sources, manifest_sha). Exits 1 with no
+    artifact on any missing/mismatched pin."""
+    if not manifest_path.exists():
+        sys.exit(f"FAIL-CLOSED: manifest missing: {manifest_path}")
+    manifest_sha = sha256_file(manifest_path)
+    manifest = json.loads(manifest_path.read_text())
+    sources = manifest.get("sources")
+    if not isinstance(sources, list) or not sources:
+        sys.exit(f"FAIL-CLOSED: manifest {manifest_path} has no sources list")
     files = {}
     provenance_sources = []
-    for key, fname, url, note in SOURCES:
-        p = DATA_DIR / fname
+    for src in sources:
+        key = src["key"]
+        d = blgf_dir if src.get("data_dir_hint") == "blgf" else data_dir
+        p = d / src["file"]
         if not p.exists():
-            sys.exit(f"missing source file: {p} (download from {url})")
+            sys.exit(f"FAIL-CLOSED: pinned source missing: {p} (key {key}); "
+                     f"re-provision with: python3 scripts/reprovision_sources.py --data-root /tmp")
+        h = sha256_file(p)
+        b = p.stat().st_size
+        if h != src["sha256"] or b != src["bytes"]:
+            sys.exit(f"FAIL-CLOSED: pin mismatch for {key} ({p.name}): "
+                     f"sha256 {h[:16]}… vs pinned {src['sha256'][:16]}…, bytes {b:,} vs {src['bytes']:,}. "
+                     f"Source changed or tampered — human review required; do NOT re-pin automatically.")
         files[key] = p
         provenance_sources.append({
-            "key": key, "file": fname, "url": url, "sha256": sha256_file(p),
-            "bytes": p.stat().st_size, "note": note,
+            "key": key, "file": src["file"], "url": src["url"],
+            "sha256": h, "bytes": b,
+            "note": src.get("role", ""),
+            "pin_verified": True,
         })
-        log(f"[src] {key}: {fname} ({p.stat().st_size:,} B) sha256={provenance_sources[-1]['sha256'][:16]}…")
+        log(f"[pin] {key}: {src['file']} ({b:,} B) sha256={h[:16]}… VERIFIED against manifest")
+    return files, provenance_sources, manifest_sha, manifest
+
+
+def hygiene_scan(text):
+    """D39 rule 5: refuse to write output containing signatory names, emails,
+    or phone numbers (same vocabulary as the errata queue)."""
+    hits = []
+    upper = text.upper()
+    for name in BLOCKLIST_NAMES:
+        if name in upper:
+            hits.append(f"blocklisted name: {name}")
+    for m in EMAIL_RX.finditer(text):
+        hits.append(f"email address: {m.group(0)}")
+    for m in PHONE_RX.finditer(text):
+        hits.append(f"phone number: {m.group(0)}")
+    return hits
+
+
+# ---------------------------------------------------------------------------
+# Reconciliation checks as pure functions (D39 rule 2: null is never zero).
+# Each returns (passed, detail, inputs_present). inputs_present=False means
+# the check could not be evaluated — main records it NOT_VERIFIABLE, never
+# PASS, and the overall status cannot be PASS.
+# ---------------------------------------------------------------------------
+
+def check_blgf_continuity(be24, cb25):
+    """SRE-2024 fund balance END == SRE-2025 cash balance BEGINNING (±1).
+    v0.1.0 computed abs((be24 or 0) - (cb25 or 0)) <= 1 — null treated as
+    zero, which could PASS on two missing values. Now explicit."""
+    if be24 is None or cb25 is None:
+        return False, f"SRE-2024 fund balance END {be24} / SRE-2025 cash balance BEGINNING {cb25}", False
+    return (abs(be24 - cb25) <= 1,
+            f"SRE-2024 fund balance END {be24:,.2f} == SRE-2025 cash balance BEGINNING {cb25:,.2f}",
+            True)
+
+
+def check_nta_quarterly(nta_target, nta_q1):
+    """Q1 NTA received x 4 == FY2026 NTA target (tolerance PHP 100)."""
+    if nta_target is None or nta_q1 is None:
+        return False, f"NTA target {nta_target} / Q1 received {nta_q1}", False
+    return (abs(nta_q1 * 4 - nta_target) <= 100,
+            f"Q1-2026 NTA received {nta_q1:,.2f} x 4 = {nta_q1*4:,.2f} vs FY2026 NTA target "
+            f"{nta_target:,.2f} (diff {nta_q1*4 - nta_target:,.2f})",
+            True)
+
+
+def check_df_ratio(df_total, nta_target):
+    """20% DF program total / NTA target within [19%, 21%]."""
+    if df_total is None or not nta_target:
+        return False, f"DF total {df_total} / NTA target {nta_target}", False
+    ratio = df_total / nta_target
+    return (0.19 <= ratio <= 0.21,
+            f"20% DF program {df_total:,.2f} / NTA target {nta_target:,.2f} = {ratio:.4%} (expected ~20%)",
+            True)
+
+
+def check_budget_vs_sre(approp, total_income_target):
+    """Informational (not gated): appropriations vs income target are different
+    concepts; recorded with diff, never gated."""
+    if approp is None or total_income_target is None:
+        return True, f"appropriations {approp} / income target {total_income_target}", False
+    return (True,
+            f"LBP grand total appropriations {approp:,.2f} vs SRE total income target "
+            f"{total_income_target:,.2f} (diff {approp - total_income_target:,.2f}; informational, not gated)",
+            True)
+
+
+def overall_status(checks):
+    """PASS only if every gated check PASS; FAIL if any gated FAIL; REVIEW if
+    any gated check is NOT_VERIFIABLE (unknown never counts as pass)."""
+    gated = [c for c in checks if c["gated"]]
+    if any(c["status"] == "FAIL" for c in gated):
+        return "FAIL"
+    if any(c["status"] == "NOT_VERIFIABLE" for c in gated):
+        return "REVIEW"
+    return "PASS"
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Batac LGU own-funds import (manifest-pinned, fail-closed)")
+    ap.add_argument("--data-dir", default="/tmp/batac-city-raw",
+                    help="dir with the 5 Batac city files (default /tmp/batac-city-raw)")
+    ap.add_argument("--blgf-dir", default="/tmp/blgf-raw",
+                    help="dir with the 2 BLGF workbooks (default /tmp/blgf-raw)")
+    ap.add_argument("--out", default=str(OUT_DEFAULT), help="output artifact path")
+    ap.add_argument("--manifest", default=str(MANIFEST_DEFAULT), help="source manifest path")
+    args = ap.parse_args()
+
+    data_dir = Path(args.data_dir)
+    blgf_dir = Path(args.blgf_dir)
+    out_path = Path(args.out)
+    accessed = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    files, provenance_sources, manifest_sha, manifest = load_and_verify_pins(
+        Path(args.manifest), data_dir, blgf_dir)
+
+    flags = []          # fail-closed flags (row ambiguity, fallbacks, etc.)
+    error_cells = []    # Excel error tokens with context
 
     # ---------------- Batac SRE Q1 2026 (BLGF format) ----------------
     sre = pd.read_excel(files["sre_q1_2026"], engine="xlrd", header=None)
+    error_cells += scan_error_cells(files["sre_q1_2026"], "sre_q1_2026")
     log(f"[sre] shape={sre.shape}")
     # columns: 1=particulars, 3=Income Target/Budget Appropriation, 4=General Fund,
     #          5=SEF, 6=Total, 7=% of GF+SEF
     def sre_row(needle):
-        i = find_row(sre, needle, col=1)
+        i = find_row_unique(sre, needle, 1, flags, f"sre_q1_2026:{needle}")
         if i is None:
             return None
         return {
@@ -163,9 +406,10 @@ def main():
     log(f"[sre] Q1 NTA received: {q1_actuals['nta_received_q1']:,.2f}")
 
     # ---------------- LBP budget files: appropriation grand totals ----------------
-    def budget_grand_total(key, row_hint=None):
+    def budget_grand_total(key, needle="GRAND TOTAL"):
         df = pd.read_excel(files[key], engine="calamine", header=None)
-        i = find_row(df, "GRAND TOTAL", col=1)
+        error_cells.extend(scan_error_cells(files[key], key))
+        i = find_row_unique(df, needle, 1, flags, f"{key}:{needle}")
         if i is None:
             return None, df
         row = df.iloc[i]
@@ -175,19 +419,20 @@ def main():
     b2026, df2026 = budget_grand_total("budget_2026")
     b2024, df2024 = budget_grand_total("budget_2024")
     # FY2026 file: GRAND TOTAL at row 4110, columns 13 and 15 (budget-year funds)
-    approp_2026 = None
+    approp_2026, approp_2026_col, approp_2026_basis = (None, None, "withheld")
     if b2026:
-        vals = b2026["values_by_column"]
-        approp_2026 = vals.get("13") or vals.get("15") or max(vals.values())
+        approp_2026, approp_2026_col, approp_2026_basis = pick_column(
+            b2026["values_by_column"], ["13", "15"], "budget_2026", flags)
     # FY2024 file: GRAND TOTAL row 3970; column 8 is the budget-year column
     # (cross-checked: equals the 'past year actual' carried into the FY2025/FY2026 files)
-    approp_2024 = None
+    approp_2024, approp_2024_col, approp_2024_basis = (None, None, "withheld")
     if b2024:
-        vals = b2024["values_by_column"]
-        approp_2024 = vals.get("8") or max(vals.values())
+        approp_2024, approp_2024_col, approp_2024_basis = pick_column(
+            b2024["values_by_column"], ["8"], "budget_2024", flags)
     # FY2025 file: no clean GRAND TOTAL label; keep the verbatim totals row
     df2025 = pd.read_excel(files["budget_2025"], engine="calamine", header=None)
-    i2025 = find_row(df2025, "TOTAL GENERAL & ECONOMIC", col=1)
+    error_cells.extend(scan_error_cells(files["budget_2025"], "budget_2025"))
+    i2025 = find_row_unique(df2025, "TOTAL GENERAL & ECONOMIC", 1, flags, "budget_2025:totals_row")
     approp_2025 = None
     if i2025 is not None:
         row = df2025.iloc[i2025]
@@ -197,12 +442,13 @@ def main():
             "values_by_column": {str(j): num(v) for j, v in row.items() if num(v) is not None},
             "note": "no clean GRAND TOTAL label in this file; values kept verbatim with row label — interpret with care (stale multi-fund column headers)",
         }
-    log(f"[budget] FY2026 grand total: {approp_2026:,.2f}" if approp_2026 else "[budget] FY2026 grand total: n/a")
-    log(f"[budget] FY2024 grand total: {approp_2024:,.2f}" if approp_2024 else "[budget] FY2024 grand total: n/a")
+    log(f"[budget] FY2026 grand total: {approp_2026:,.2f} (col {approp_2026_col}, {approp_2026_basis})" if approp_2026 is not None else "[budget] FY2026 grand total: withheld")
+    log(f"[budget] FY2024 grand total: {approp_2024:,.2f} (col {approp_2024_col}, {approp_2024_basis})" if approp_2024 is not None else "[budget] FY2024 grand total: withheld")
 
     # ---------------- 20% Development Fund program (FDP Form 7) ----------------
     fdp = pd.read_excel(files["nta20_q1_2026"], engine="calamine", header=None)
-    i_gt = find_row(fdp, "GRAND TOTAL", col=0)
+    error_cells.extend(scan_error_cells(files["nta20_q1_2026"], "nta20_q1_2026"))
+    i_gt = find_row_unique(fdp, "GRAND TOTAL", 0, flags, "nta20_q1_2026:grand_total")
     df_total = num(fdp.iloc[i_gt, 2]) if i_gt is not None else None
     projects = []
     subtotals = {}
@@ -250,11 +496,14 @@ def main():
     def blgf_batac(key):
         xl = pd.ExcelFile(files[key], engine="calamine")
         sheet = [s for s in xl.sheet_names if s.lower() != "metadata"][0]
-        df = xl.parse(sheet, header=None)
+        df = pd.read_excel(files[key], sheet_name=sheet, engine="calamine", header=None)
+        error_cells.extend(scan_error_cells(files[key], key))
         mask = df.apply(lambda r: r.astype(str).str.contains("batac", case=False, na=False).any(), axis=1)
         hits = df[mask]
         if len(hits) != 1:
-            sys.exit(f"[blgf] {key}: expected exactly 1 Batac row, found {len(hits)}")
+            # fail closed: no artifact is written (emit happens after all parsing)
+            sys.exit(f"FAIL-CLOSED: [blgf] {key}: expected exactly 1 Batac row, found {len(hits)} — "
+                     f"refusing to guess; human review required")
         row = hits.iloc[0]
         out = {k: (str(row.iloc[c]).strip() if k in ("region", "province", "lgu_name", "lgu_type") else num(row.iloc[c]))
                for k, c in BLGF_COLS.items()}
@@ -267,55 +516,79 @@ def main():
     log(f"[blgf] FY2025 NTA: {blgf2025['nta']:,.2f} | FY2024 NTA: {blgf2024['nta']:,.2f}")
     log(f"[blgf] FY2025 fund balance end: {blgf2025['fund_balance_end']:,.2f}")
 
-    # ---------------- reconciliation checks ----------------
+    # ---------------- reconciliation checks (null is never zero) ----------------
     checks = []
 
-    def check(name, passed, detail, gated=True):
-        checks.append({"name": name, "status": "PASS" if passed else "FAIL", "detail": detail, "gated": gated})
-        log(f"[check] {'PASS' if passed else 'FAIL'} — {name}: {detail}")
+    def check(name, passed, detail, gated=True, inputs_present=True):
+        """D39 rule 2: a check whose inputs are null is NOT_VERIFIABLE — never
+        PASS, never computed with zeros substituted."""
+        if not inputs_present:
+            status = "NOT_VERIFIABLE"
+            detail = detail + " — input withheld (null); check not evaluated; fail closed"
+        else:
+            status = "PASS" if passed else "FAIL"
+        checks.append({"name": name, "status": status, "detail": detail, "gated": gated})
+        log(f"[check] {status} — {name}: {detail}")
 
     nta_target = (fy2026_income["nta"] or {}).get("income_target")
     nta_q1 = q1_actuals["nta_received_q1"]
-    check(
-        "blgf_balance_continuity",
-        abs((blgf2024["fund_balance_end"] or 0) - (blgf2025["cash_balance_beginning"] or 0)) <= 1,
-        f"SRE-2024 fund balance END {blgf2024['fund_balance_end']:,.2f} == SRE-2025 cash balance BEGINNING {blgf2025['cash_balance_beginning']:,.2f}",
-    )
-    if nta_target and nta_q1:
-        check(
-            "nta_quarterly_release",
-            abs(nta_q1 * 4 - nta_target) <= 100,
-            f"Q1-2026 NTA received {nta_q1:,.2f} x 4 = {nta_q1*4:,.2f} vs FY2026 NTA target {nta_target:,.2f} (diff {nta_q1*4 - nta_target:,.2f})",
-        )
-    if df_total and nta_target:
-        ratio = df_total / nta_target
-        check(
-            "twenty_percent_df_ratio",
-            0.19 <= ratio <= 0.21,
-            f"20% DF program {df_total:,.2f} / NTA target {nta_target:,.2f} = {ratio:.4%} (expected ~20%)",
-        )
-    if approp_2026 and (fy2026_income["total_current_operating_income"] or {}).get("income_target"):
-        target = fy2026_income["total_current_operating_income"]["income_target"]
-        check(
-            "budget_vs_sre_income_target",
-            True,  # informational: appropriations vs income target are different concepts
-            f"LBP grand total appropriations {approp_2026:,.2f} vs SRE total income target {target:,.2f} (diff {approp_2026 - target:,.2f}; informational, not gated)",
-            gated=False,
-        )
 
-    gated = [c for c in checks if c["gated"]]
-    status = "PASS" if all(c["status"] == "PASS" for c in gated) else "FAIL"
+    # 1. BLGF continuity — explicit None checks (v0.1.0 used `or 0`: null-as-zero)
+    be24, cb25 = blgf2024["fund_balance_end"], blgf2025["cash_balance_beginning"]
+    passed, detail, present = check_blgf_continuity(be24, cb25)
+    check("blgf_balance_continuity", passed, detail, inputs_present=present)
+    # 2. Quarterly NTA release
+    passed, detail, present = check_nta_quarterly(nta_target, nta_q1)
+    check("nta_quarterly_release", passed, detail, inputs_present=present)
+    # 3. 20% DF ratio
+    passed, detail, present = check_df_ratio(df_total, nta_target)
+    check("twenty_percent_df_ratio", passed, detail, inputs_present=present)
+    # 4. Budget vs SRE income target (informational, not gated)
+    total_income_target = (fy2026_income["total_current_operating_income"] or {}).get("income_target")
+    passed, detail, present = check_budget_vs_sre(approp_2026, total_income_target)
+    check("budget_vs_sre_income_target", passed, detail, gated=False, inputs_present=present)
 
-    # ---------------- emit ----------------
+    status = overall_status(checks)
+
+    # ---------------- emit (additive-only vs v0.1.0 artifact) ----------------
+    error_cell_summary = {}
+    for e in error_cells:
+        error_cell_summary.setdefault(e["source"], {}).setdefault(e["sheet"], 0)
+        error_cell_summary[e["source"]][e["sheet"]] += 1
+    if error_cells:
+        log(f"[errors] {len(error_cells)} spreadsheet error cells recorded (raw scan): "
+            f"{ {k: sum(v.values()) for k, v in error_cell_summary.items()} } — values stay null, never propagated")
+
     out = {
+        "status": status,  # top-level mirror (additive; provenance.status kept for compat)
         "provenance": {
             "generator": f"scripts/import_lgu_batac.py v{SCRIPT_VERSION}",
             "accessed_at_utc": accessed,
             "lgu": "City of Batac, Ilocos Norte, Region I",
+            "manifest": Path(args.manifest).name,
+            "manifest_sha256": manifest_sha,
+            "pin_verification": "passed — every input matched the committed manifest SHA-256 + bytes before parsing",
             "sources": provenance_sources,
-            "download_note": "BLGF files retrieved via browser request context (BLGF WAF returns empty bodies to plain curl); Batac City files via direct HTTPS",
+            "download_note": ("Raw files are re-provisioned on demand via scripts/reprovision_sources.py "
+                              "(allowlist-only, pin-verified; see docs/adr/0002 L1). BLGF WAF returns empty "
+                              "bodies to plain HTTP/2 curl; HTTP/1.1 GET + browser UA works."),
             "checks": checks,
             "status": status,
+            "error_cells": error_cells,
+            "error_cell_summary": error_cell_summary,
+            "flags": flags,
+            "appropriations_column_basis": {
+                "fy2026": {"column": approp_2026_col, "basis": approp_2026_basis},
+                "fy2024": {"column": approp_2024_col, "basis": approp_2024_basis},
+            },
+            "hardening_notes": [
+                "v0.2.0 (D39): inputs are manifest-pinned and verified (SHA-256 + bytes) before parsing; v0.1.0 computed hashes but never checked them.",
+                "v0.2.0: null is never treated as zero in gated checks (v0.1.0 used `or 0`); null inputs make a check NOT_VERIFIABLE and block PASS.",
+                "v0.2.0: row lookups require exactly one match (v0.1.0 took the first match silently).",
+                "v0.2.0: Excel error cells are recorded in provenance.error_cells with context (v0.1.0 dropped them silently); values stay null and are never propagated. The scan reads the RAW workbook XML (t=\"e\" cells) because parsing engines hide errors — calamine converts them to NaN; the FY2026 budget workbook carries 197 #REF! cells invisible to a DataFrame-level scan.",
+                "v0.2.0: output is hygiene-scanned (signatory names / emails / phones) before write; a hit refuses the write.",
+                "v0.2.0: the parsing engine (pandas/xlrd/calamine) is unchanged and deliberately differs from the D32 independent verifier's stdlib path.",
+            ],
             "caveats": [
                 "Batac LBP budget files carry stale template labels (e.g. 'PAST YEAR ACTUAL 2019', 'BUDGET YEAR 2021', 'Internal Revenue Allotment'); figures were cross-checked across files before use.",
                 "The FY2026 LBP file's receipts side is an unfilled template (zeros); its expenditures side carries the appropriations. Use the BLGF-format SRE for income targets.",
@@ -353,9 +626,17 @@ def main():
         ],
     }
 
+    # D39 rule 5: hygiene scan BEFORE write — a hit refuses the write entirely.
+    serialized = json.dumps(out, separators=(",", ":"), default=str)
+    hits = hygiene_scan(serialized)
+    if hits:
+        for h in hits:
+            log(f"[hygiene] REFUSED: {h}")
+        log("[hygiene] artifact NOT written — human review required")
+        sys.exit(2)
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w") as f:
-        json.dump(out, f, separators=(",", ":"), default=str)
+    out_path.write_text(serialized)
     log(f"[out] {out_path} ({out_path.stat().st_size:,} bytes)")
     log(f"[done] checks status: {status}")
     sys.exit(0 if status == "PASS" else 2)
