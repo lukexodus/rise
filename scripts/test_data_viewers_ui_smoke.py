@@ -6,7 +6,7 @@ Optional integration test (needs Playwright + a running preview):
   RISE_PREVIEW_BASE=http://localhost:4173 python3 scripts/test_data_viewers_ui_smoke.py
 
 Verifies, against the committed artifacts:
-  /nta  — artifact status rendered verbatim (REVIEW); all 8 LBM documents render
+  /nta  — artifact status rendered verbatim (REVIEW); all 10 LBM documents render
           with status badges and pin state; withheld cells render as
           "withheld (null)" with reason codes and preserved raw channel reads
           (never as zero); regional rows tables render; cross-document checks
@@ -110,7 +110,7 @@ async def nta_checks(page, body, check):
     h1 = await page.text_content("h1")
     check("National Tax Allotment" in (h1 or ""), "h1 names the NTA chain")
     docs = NTA["documents"]
-    check(len(docs) == 8, f"artifact has 8 documents ({len(docs)})")
+    check(len(docs) == 10, f"artifact has 10 documents ({len(docs)})")
     for key, doc in docs.items():
         check(f"LBM No. {doc['lbm_number']}" in body, f"document rendered: LBM {doc['lbm_number']} ({key})")
         check(doc["status"].lower() in body.lower(), f"document status badge rendered: {key} ({doc['status']})")

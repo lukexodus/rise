@@ -1,7 +1,7 @@
 {
   "artifact": "errata-queue",
   "generator": "build_errata_queue.py v0.2.0",
-  "generated_utc": "2026-12-30T04:32:15Z",
+  "generated_utc": "2026-12-30T04:46:26Z",
   "scope_note": "Corrections/errata review queue for RISE pilot artifacts. Every open adjudication item — withheld cells, identity failures, cross-provider conflicts, grain differences, outliers, data-quality notes, cross-source tensions, and declared open items — with evidence, provenance, and the adjudication each needs. This queue is a REVIEW SURFACE, not a resolution engine: no entry is auto-resolved, withheld values are null (never zero), and observation / inference / confirmed fact stay distinct via the evidence_source label on every entry. Resolutions and external communications are authorization-gated. No citizen-write features; read-only surface.",
   "legend": {
     "classes": {
@@ -34,7 +34,7 @@
   "inputs": {
     "dbm-nta-regional.json": {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "sha256": "bdb47f7e36c84b85dd45d0b59ffe819fd0294eb8ee4273b8036e2d701d511831"
+      "sha256": "679a9f53c66118d58dfcdfcb00d1b277c664bcc2abf3a7ee8e965ad9945b8487"
     },
     "blgf-sre-batac.json": {
       "path": "rise-frontend/public/data/blgf-sre-batac.json",

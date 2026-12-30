@@ -844,26 +844,31 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(d["header"]["stated_total"], "871375199000")
 
     def test_implied_prior_fy_observation(self):
-        """D44: FY2023 (LBM 85) is now pinned in the manifest. The FY2024
-        increase check that was previously not_verifiable (implied FY2023 pool
-        as a labeled derived observation) is now VERIFIED — the computed annex
-        diff exactly equals the memo-stated increase, with LBM 85 as baseline.
-        The FY2023 document's own increase check (vs FY2022) remains
-        not_verifiable with the implied FY2022 pool as a labeled observation."""
+        """D44+D45: FY2023 (LBM 85) and FY2022 (LBM 82 + 82-A) are now pinned.
+        The FY2024 increase check is VERIFIED against LBM 85; the FY2023
+        decrease check is VERIFIED against LBM 82-A; only the FY2022 increase
+        check (vs FY2021) remains not_verifiable with the implied FY2021 pool
+        as a labeled derived observation."""
         checks = self.artifact["cross_document"]["memo_stated_increase_checks_by_document"]
-        # FY2024 increase check: now VERIFIED against the primary-source FY2023 document
+        # FY2024 increase check: VERIFIED against the primary-source FY2023 document
         c87 = checks["lbm-87-fy2024-indicative"]
         self.assertEqual(c87["status"], "pass")
         self.assertEqual(c87["memo_stated"], "51106271000")
         self.assertEqual(c87["computed_annex_diff"], "51106271000")
         self.assertEqual(c87["baseline_document"], "lbm-85-fy2023-indicative")
-        # FY2023 increase check (vs FY2022): still not_verifiable — no FY2022 document pinned
+        # D45: FY2023 decrease check: now VERIFIED against the primary-source FY2022 document
         c85 = checks["lbm-85-fy2023-indicative"]
-        self.assertEqual(c85["status"], "not_verifiable")
-        self.assertIn("FY2022", c85["detail"])
-        # labeled derived observation, never an official FY2022 total
-        self.assertEqual(c85["implied_prior_fy_gt_overall"], "959041250000")
-        self.assertIn("not an official FY2022 total", c85["implied_note"])
+        self.assertEqual(c85["status"], "pass")
+        self.assertEqual(c85["memo_stated"], "-138772322000")
+        self.assertEqual(c85["computed_annex_diff"], "-138772322000")
+        self.assertEqual(c85["baseline_document"], "lbm-82a-fy2022-adjusted")
+        # D45: FY2022 increase check (vs FY2021): still not_verifiable — no FY2021 document pinned
+        c82 = checks["lbm-82-fy2022-indicative"]
+        self.assertEqual(c82["status"], "not_verifiable")
+        self.assertIn("FY2021", c82["detail"])
+        # labeled derived observation, never an official FY2021 total
+        self.assertEqual(c82["implied_prior_fy_gt_overall"], "695492749000")
+        self.assertIn("not an official FY2021 total", c82["implied_note"])
 
     def test_region1_row_chain(self):
         chain = self.artifact["cross_document"]["region1_row_chain"]
@@ -876,6 +881,46 @@ class TestRealMode(unittest.TestCase):
         # D44: FY2023 (LBM 85) now joins the Region I chain
         self.assertIn("lbm-85-fy2023-indicative", chain)
         self.assertEqual(chain["lbm-85-fy2023-indicative"]["fiscal_year"], 2023)
+        # D45: FY2022 (LBM 82 + 82-A) now joins the Region I chain
+        self.assertIn("lbm-82-fy2022-indicative", chain)
+        self.assertIn("lbm-82a-fy2022-adjusted", chain)
+        self.assertEqual(chain["lbm-82-fy2022-indicative"]["fiscal_year"], 2022)
+
+    def test_fy2022_grand_total_verified(self):
+        """D45: LBM 82 (FY2022 INDICATIVE) and LBM 82-A (FY2022 ADJUSTED) both
+        state the FY2022 pool total at 959,041,250,000 — exactly the implied
+        value previously derived from LBM 85's memo-stated decrease."""
+        for key in ("lbm-82-fy2022-indicative", "lbm-82a-fy2022-adjusted"):
+            doc = self.docs[key]
+            gt_row = next(r for r in doc["rows"] if r["region"] == "GRAND TOTAL")
+            gt_overall = next(c for c in gt_row["cells"] if c["column"] == "grand_total")
+            self.assertEqual(gt_overall["value"], "959041250000", key)
+            self.assertEqual(doc["identities"]["header_stated_identity"]["status"], "pass", key)
+        # LBM 82 memo source table must foot
+        doc82 = self.docs["lbm-82-fy2022-indicative"]
+        self.assertEqual(doc82["identities"]["memo:memo_source_table_foots"]["status"], "pass")
+        self.assertEqual(doc82["identities"]["memo:memo_total_eq_annex_gt"]["status"], "pass")
+
+    def test_fy2022_to_fy2023_pool_diff_memo_corroborated(self):
+        """D45: the FY2022→FY2023 pool diff (-138,772,322,000, a DECREASE) must
+        be memo-corroborated by LBM 85's pinned decrease statement."""
+        diffs = self.artifact["cross_document"]["consecutive_fy_pool_diffs"]
+        d = diffs["2022_to_2023"]
+        self.assertEqual(d["diff"], "-138772322000")
+        self.assertIn("memo_corroborated", d)
+        self.assertIn("lbm-85-fy2023-indicative", d["memo_corroborated"])
+
+    def test_cents_suffix_dot00_parse_rule(self):
+        """D45: the explicit '.00' zero-centavos parse rule (LBM 82/82-A format)
+        must parse correctly and record the cents_suffix_dot00 flag."""
+        val, status, codes = m.parse_number("759,095,759.00")
+        self.assertEqual(str(val), "759095759")
+        self.assertEqual(status, "strict_cents_suffix")
+        self.assertIn("cents_suffix_dot00", codes)
+        # non-zero decimals must still be withheld (fail closed)
+        val2, status2, codes2 = m.parse_number("759,095,759.50")
+        self.assertIsNone(val2)
+        self.assertIn("separator_artifact_withheld", codes2)
 
     def test_fy2023_grand_total_verified(self):
         """D44: LBM 85 (FY2023 INDICATIVE) annex GRAND TOTAL overall must equal

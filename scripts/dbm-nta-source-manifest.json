@@ -1,5 +1,5 @@
 {
-  "manifest_version": 5,
+  "manifest_version": 6,
   "description": "Reviewed pins for the DBM NTA slice (D30, extended D33): Local Budget Memoranda carrying the official CY NTA-of-LGUs Annex A tables (region x LGU-level aggregates). Published on dbm.gov.ph (Department of Budget and Management, Republic of the Philippines). SOURCE CHARACTERIZATION (verified 2026-12-28): these are SCANNER PRODUCTS, not born-digital PDFs (Producer: Kodak Capture Pro Software; landscape annex pages ~843-854 x ~590-592 pt after rotation). Two text-layer shapes exist across the chain: (i) LBM 90-A/92/92A/92B carry an embedded scanner-OCR text layer that is UNTRUSTWORTHY (peso-sign/leading-one artifacts 'NTAP1,034,604,869,000', 'NTA PI,190,509,672,000', 'NTA Pl.190,509,672,000'; separator artifacts '11.266.846,178', '13,115,412.171', '239,045,960.732'); (ii) LBM 87-A (FY2024 final) is a PURE IMAGE SCAN with NO embedded text layer at all (pdftotext yields zero words on every page). Ground truth is always the page image. Extraction uses two independent renderings per document with position-aware column assignment, strict number parsing, and the documents' own accounting identities as arbiters: for shape (i) the renderings are the embedded text layer (pdftotext -bbox) plus fresh 300-dpi tesseract OCR; for shape (ii) they are two fresh tesseract renderings at different rasterization/segmentation (300 dpi psm 3 and 400 dpi psm 6) \u2014 REDUCED channel independence (same OCR engine), recorded explicitly; identities and the visual-review pins arbitrate, and any cross-channel conflict is withheld, never normalized. The posted annexes carry regional/level AGGREGATES only - per-LGU shares are NOT in the posted documents (open item, D30; DBM RO/FOI follow-up is authorization-gated). Pins: article URL, PDF URL, local file, SHA-256, bytes, annex page, fiscal year, role in the adjustment chain, per-document expected region list, per-document channel configuration. Retrieval date 2026-12-28 (UTC). Raw PDFs stay local (data dir); the artifact carries structured cells + URL/hash provenance only. No signatory names are extracted or emitted. METHODS NOTE (D33): a web-search answer initially misidentified LBM No. 89 (2023-11-10) as the FY2024 NTA shares document; primary-source verification (OCR of the downloaded PDF) showed LBM 89 carries tobacco excise-tax shares (RA 7171/8240, FY2023 GAA) instead. The FY2024 FINAL NTA shares document is LBM No. 87-A (2023-12-28), verified by direct read of its page images. Untrusted web content is never used as a source identification without primary-source confirmation.",
   "source_characterization": {
     "producer": "Kodak Capture Pro Software",
@@ -77,6 +77,38 @@
     "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
   ],
   "documents": [
+    {
+      "key": "lbm-82-fy2022-indicative",
+      "lbm_number": 82,
+      "role": "FY2022 INDICATIVE NTA shares (computed on 2015 Census of Population per Proclamation No. 1269 and the 2001 LMB Master List of Land Area; basis for FY2022 budget preparation; adjusted by LBM 82-A for 2020 Census adoption per Proclamation No. 1179)",
+      "fiscal_year": 2022,
+      "memo_date": "2021-06-14",
+      "article_url": "https://www.dbm.gov.ph/index.php/issuances/dbm-issuances/local-budget-memorandum",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2021/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-82.pdf",
+      "file": "dbm-lbm-82.pdf",
+      "sha256": "b1718f5481337774630b06db958c38915675395599cb16cac9413578f5c6b756",
+      "bytes": 20383683,
+      "annex_page": 14,
+      "annex_label_observed": "CY 2022 NTA OF LGUs / NTA P959,041,250,000 (Annex A; text-layer period-artifact family same as other scanner-product LBMs)",
+      "expected_regions": "regions_fy2022_pre_nir",
+      "retrieved_utc": "2026-12-30"
+    },
+    {
+      "key": "lbm-82a-fy2022-adjusted",
+      "lbm_number": "82-A",
+      "role": "FY2022 ADJUSTED NTA shares (2020 Census of Population adoption per Proclamation No. 1179 dated 2021-07-06; adjusts the indicative shares of LBM No. 82 dated 2021-06-14; pool total invariant at 959,041,250,000 \u2014 census affects distribution, not the total)",
+      "fiscal_year": 2022,
+      "memo_date": "2021-08-19",
+      "article_url": "https://www.dbm.gov.ph/index.php/issuances/dbm-issuances/local-budget-memorandum",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2021/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-82-A.pdf",
+      "file": "dbm-lbm-82a.pdf",
+      "sha256": "8f45a1c936880b53769702c2022b5d014a31c4bc21795a4e3416784086110e68",
+      "bytes": 1878335,
+      "annex_page": 3,
+      "annex_label_observed": "CY 2022 NTA OF LGUs / NTAP959,041,250,000 (Annex A)",
+      "expected_regions": "regions_fy2022_pre_nir",
+      "retrieved_utc": "2026-12-30"
+    },
     {
       "key": "lbm-85-fy2023-indicative",
       "lbm_number": 85,
@@ -276,7 +308,28 @@
       "increase_stated_pct": "14.47",
       "increase_statement_observed": "The FY 2023 NTA level is Php 138,772,322,000 or 14.47% lower than the FY 2022 NTA shares of LGUs.",
       "increase_direction": "decrease",
-      "provenance": "LBM 85 p.3 embedded text layer (scanner OCR, untrusted in principle), read 2026-12-30; the pinned source rows foot exactly against the prose total (665,801,610,000 + 154,434,736,000 + 32,582,000 = 820,268,928,000). The memo states a DECREASE of 138,772,322,000 (14.47% lower) vs FY2022 \u2014 increase_stated_php is negative. No FY2022 NTA document is pinned in this manifest, so the change statement's annex-diff corroboration is not_verifiable cross-document; the implied FY2022 pool total (820,268,928,000 + 138,772,322,000 = 959,041,250,000) is recorded as a labeled derived observation. This document's annex GT overall (820,268,928,000) EXACTLY equals the implied FY2023 pool total previously derived from LBM 87's memo-stated increase (871,375,199,000 - 51,106,271,000 = 820,268,928,000), converting that derived observation to a primary-source-verified value. The module re-extracts these values from the memo page and fails closed (not_verifiable) if re-extraction disagrees with the pins."
+      "provenance": "LBM 85 p.3 embedded text layer (scanner OCR, untrusted in principle), read 2026-12-30; the pinned source rows foot exactly against the prose total (665,801,610,000 + 154,434,736,000 + 32,582,000 = 820,268,928,000). The memo states a DECREASE of 138,772,322,000 (14.47% lower) vs FY2022 \u2014 increase_stated_php is negative. D45 (2026-12-30): LBM 82 (FY2022 INDICATIVE) and LBM 82-A (FY2022 ADJUSTED) are now pinned in this manifest; both state the FY2022 pool total at 959,041,250,000, which EXACTLY equals the implied FY2022 pool total previously derived from this pin (820,268,928,000 + 138,772,322,000 = 959,041,250,000), converting the derived observation to a primary-source-verified value. The decrease statement's annex-diff corroboration is now verifiable cross-document (FY2023 indicative GT minus FY2022 final GT). The module re-extracts these values from the memo page and fails closed (not_verifiable) if re-extraction disagrees with the pins."
+    },
+    "lbm-82-fy2022-indicative": {
+      "page": 3,
+      "section": "2.2.1",
+      "source_table": {
+        "bir": 765201593000,
+        "boc": 193738592000,
+        "other_agencies_btr": 101065000,
+        "total": 959041250000
+      },
+      "total_prose_regex": "shall be Php\\s*([\\d.,]+)",
+      "total_provenance": "LBM 82 p.3 source table prints BIR/BOC/Other agencies rows; the pool total is stated in prose ('the total NTA shares of LGUs shall be Php 959,041,250,000'), so the pin declares total_prose_regex and re-extraction stays strict. The prose total equals the annex GRAND TOTAL overall cell.",
+      "source_basis_observed": "certifications of the BIR, BOC, and BTr on the actual collections of national taxes in FY 2019",
+      "increase_stated_php": 263548501000,
+      "increase_stated_pct": "37.89",
+      "increase_statement_observed": "The FY 2022 NTA level is 263,548,501,000 or 37.89% higher than the FY 2021 shares of LGUs.",
+      "provenance": "LBM 82 p.3 embedded text layer (scanner OCR, untrusted in principle), read 2026-12-30; the pinned source rows foot exactly against the prose total (765,201,593,000 + 193,738,592,000 + 101,065,000 = 959,041,250,000). No FY2021 NTA document is pinned in this manifest, so the increase statement's annex-diff corroboration is not_verifiable cross-document; the implied FY2021 pool total (959,041,250,000 - 263,548,501,000 = 695,492,749,000) is recorded as a labeled derived observation. D45 (2026-12-30): this document's annex GT overall (959,041,250,000) EXACTLY equals the implied FY2022 pool total previously derived from LBM 85's memo-stated decrease (820,268,928,000 + 138,772,322,000 = 959,041,250,000), converting that derived observation to a primary-source-verified value. The module re-extracts these values from the memo page and fails closed (not_verifiable) if re-extraction disagrees with the pins.",
+      "memo_line_rx_overrides": {
+        "boc": "^BO[CG]\\s+([\\d.,]+)\\s*$"
+      },
+      "memo_line_rx_override_note": "LBM 82 p.3 embedded text layer renders the collecting-agency label 'BOC' as 'BOG' (scanner-OCR C\u2192G confusion, same artifact family as the observed separator swaps). The page image shows 'BOC'. The override pattern ^BO[CG] accepts both the correct label and the observed OCR variant; it is an explicit manifest pin, not a silent fuzzy match. Image-verified 2026-12-30 against the 200-dpi render."
     }
   },
   "visual_review_pins": {
@@ -347,6 +400,25 @@
     }
   },
   "regions_fy2023_pre_nir": [
+    "NATIONAL CAPITAL REGION",
+    "CORDILLERA ADMINISTRATIVE REGION",
+    "REGION I",
+    "REGION II",
+    "REGION III",
+    "REGION IV.A",
+    "REGION IV.B",
+    "REGION V",
+    "REGION VI",
+    "REGION VII",
+    "REGION VIII",
+    "REGION IX",
+    "REGION X",
+    "REGION XI",
+    "REGION XII",
+    "REGION XIII",
+    "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
+  ],
+  "regions_fy2022_pre_nir": [
     "NATIONAL CAPITAL REGION",
     "CORDILLERA ADMINISTRATIVE REGION",
     "REGION I",

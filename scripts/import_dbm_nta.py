@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.6.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, D33, D35, D44).
+"""import_dbm_nta.py v0.7.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, D33, D35, D44, D45).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -29,6 +29,25 @@ statement's percentage accepts comma-decimal OCR artifacts ('6,23%' for the
 image-verified '6.23%') with explicit normalization. When no prior-FY document
 exists, the cross-document increase check records the implied prior-FY pool
 total as a LABELED DERIVED OBSERVATION (never an official total).
+
+D45 EXTENSION (v0.7.0): LBM No. 82 (FY2022 INDICATIVE, 2021-06-14) and LBM
+No. 82-A (FY2022 ADJUSTED, 2021-08-19, 2020 Census adoption) join the chain
+as the earliest fiscal year. Both state the FY2022 pool total at
+959,041,250,000 — EXACTLY the implied value previously derived from LBM 85's
+memo-stated decrease (820,268,928,000 + 138,772,322,000). The FY2023 decrease
+check now passes cross-document (baseline: LBM 82-A). Three format
+generalizations, each an explicit named rule (never silent normalization):
+  (1) ".00" zero-centavos suffix (LBM 82/82-A render every amount with
+      explicit ".00»; STRICT_GROUPED_CENTS / PLAIN_DIGITS_CENTS parse rules,
+      flagged cents_suffix_dot00; non-zero decimals still withheld);
+  (2) per-document memo line regex overrides (LBM 82 p.3 renders "BOC" as
+      "BOG» — scanner-OCR C→G confusion, image-verified; explicit manifest
+      pin memo_line_rx_overrides, flagged memo_line_rx_override_applied);
+  (3) INCREASE_RX accepts an optional "Php" prefix (LBM 82 omits it:
+      "NTA level is 263,548,501,000 or 37.89% higher").
+The chain now spans FY2022–FY2026 (5 fiscal years, 10 documents); every
+consecutive-FY pool diff is memo-corroborated. Only FY2021 remains as an
+implied derived observation (695,492,749,000).
 
 D44 EXTENSION (v0.6.0): LBM No. 85 (FY2023 INDICATIVE, 2022-06-15) joins the
 chain as the earliest fiscal year. Its annex GRAND TOTAL overall
@@ -112,7 +131,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.6.0"
+GENERATOR = "import_dbm_nta.py v0.7.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300
@@ -146,6 +165,8 @@ FLAG_SEVERITY = {
     "separator_artifact_withheld": "verification",
     "bad_grouping_artifact_withheld": "verification",
     "unparseable_token_withheld": "verification",
+    "cents_suffix_dot00": "informational",
+    "memo_line_rx_override_applied": "informational",
     "channel_conflict_cell_withheld": "verification",
     "single_channel_cell": "verification",
     "identity_not_verifiable": "verification",
@@ -169,6 +190,15 @@ FLAG_SEVERITY = {
 NUMERICISH = re.compile(r"^[\d.,]+$")
 STRICT_GROUPED = re.compile(r"^\d{1,3}(,\d{3})+$")
 PLAIN_DIGITS = re.compile(r"^\d+$")
+# D45: LBM 82 / 82-A render every amount with an explicit ".00" centavos
+# suffix (e.g. "759,095,759.00"). NTA shares are always whole pesos — the
+# ".00" is an unambiguous zero-centavos formatting choice by the document
+# producer, not a data artifact. This is an EXPLICIT named parse rule (like
+# the header stated-total rules), never a silent normalization: any non-zero
+# decimal (".50", ".25", …) remains a mixed-separator artifact and is
+# withheld. The rule is recorded on each parsed cell's provenance.
+STRICT_GROUPED_CENTS = re.compile(r"^\d{1,3}(,\d{3})+\.00$")
+PLAIN_DIGITS_CENTS = re.compile(r"^\d+\.00$")
 
 
 def flag(code, detail):
@@ -180,12 +210,19 @@ def flag(code, detail):
 def parse_number(raw):
     """Strict number parsing. Returns (Decimal|None, status, [flag codes]).
 
-    Artifact forms are withheld, never auto-normalized (fail closed)."""
+    Artifact forms are withheld, never auto-normalized (fail closed).
+    D45: explicit ".00" zero-centavos suffix rules added for LBM 82/82-A
+    (named rule, recorded on the cell — not a silent normalization)."""
     raw = raw.strip()
     if STRICT_GROUPED.match(raw):
         return Decimal(raw.replace(",", "")), "strict", []
     if PLAIN_DIGITS.match(raw):
         return Decimal(raw), "plain_no_separators", ["separators_missing"]
+    # D45: explicit ".00" zero-centavos suffix (LBM 82/82-A format variant)
+    if STRICT_GROUPED_CENTS.match(raw):
+        return Decimal(raw.replace(",", "")[:-3]), "strict_cents_suffix", ["cents_suffix_dot00"]
+    if PLAIN_DIGITS_CENTS.match(raw):
+        return Decimal(raw[:-3]), "plain_cents_suffix", ["cents_suffix_dot00", "separators_missing"]
     if NUMERICISH.match(raw) and any(ch.isdigit() for ch in raw):
         if "." in raw and "," in raw:
             return None, "mixed_separator_artifact", ["separator_artifact_withheld"]
@@ -752,7 +789,7 @@ MEMO_LINE_RX = {
     "other_agencies_btr": re.compile(r"^Other agencies.*?\s+([\d.,]+)\s*$"),
     "total": re.compile(r"^TOTAL\s+([\d.,]+)\s*$"),
 }
-INCREASE_RX = re.compile(r"NTA level is Php\s*([\d.,]+)\s*or\s*([\d.,]+)%\s*(higher|lower)")
+INCREASE_RX = re.compile(r"NTA level is (?:Php\s*)?([\d.,]+)\s*or\s*([\d.,]+)%\s*(higher|lower)")
 
 
 def norm_pct(raw):
@@ -777,8 +814,18 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
     lines = [" ".join(w["text"] for w in sorted(r, key=xcenter)) for r in cluster_rows(words)]
     found = {}
     prose_total_rx = re.compile(pin["total_prose_regex"]) if pin.get("total_prose_regex") else None
+    # D45: per-document memo line regex overrides for scanner-OCR label variants
+    # (e.g. LBM 82 p.3 renders "BOC" as "BOG"). Overrides are EXPLICIT pins in
+    # the manifest — auditable, never a silent fuzzy match. Any line that
+    # matches neither the default nor the override pattern is not re-extracted
+    # and the identity is not_verifiable (fail closed).
+    line_rx = dict(MEMO_LINE_RX)
+    for key, pattern in pin.get("memo_line_rx_overrides", {}).items():
+        line_rx[key] = re.compile(pattern)
+        out["flags"].append(flag("memo_line_rx_override_applied",
+                                  f"{key}: override pattern {pattern!r} (scanner-OCR label variant, explicit pin)"))
     for line in lines:
-        for key, rx in MEMO_LINE_RX.items():
+        for key, rx in line_rx.items():
             if key == "total" and prose_total_rx is not None:
                 continue  # total is declared to come from prose, not a table row
             m = rx.match(line.strip())

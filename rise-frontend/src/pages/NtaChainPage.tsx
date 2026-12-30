@@ -14,7 +14,7 @@ import {
 /**
  * NTA chain viewer (D40) — read-only surface over
  * rise-frontend/public/data/dbm-nta-regional.json (DBM Local Budget
- * Memoranda Annex A, FY2023–FY2026, indicative→final pairs).
+ * Memoranda Annex A, FY2022–FY2026, indicative→final pairs).
  *
  * Fail-closed posture carried into the UI: artifact and document statuses are
  * rendered VERBATIM (this artifact is REVIEW — regional aggregates only,
@@ -437,7 +437,7 @@ export default function NtaChainPage() {
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6">
       <header className="mb-6">
-        <h1 className="font-heading text-2xl text-[#1A3E73] mb-2">National Tax Allotment — DBM LBM chain (FY2023–FY2026)</h1>
+        <h1 className="font-heading text-2xl text-[#1A3E73] mb-2">National Tax Allotment — DBM LBM chain (FY2022–FY2026)</h1>
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-sm text-gray-600">Artifact status:</span>
           <StatusBadge status={data.status} />

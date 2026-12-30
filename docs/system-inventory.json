@@ -55,8 +55,8 @@
     {
       "path": "scripts/import_dbm_nta.py",
       "kind": "ingestion_adapter",
-      "version": "0.6.0",
-      "role": "import_dbm_nta.py v0.6.0",
+      "version": "0.7.0",
+      "role": "import_dbm_nta.py v0.7.0",
       "opt_in_env_gates": []
     },
     {
@@ -351,9 +351,11 @@
     },
     {
       "path": "scripts/dbm-nta-source-manifest.json",
-      "manifest_version": 5,
-      "pinned_items": 8,
+      "manifest_version": 6,
+      "pinned_items": 10,
       "item_keys": [
+        "lbm-82-fy2022-indicative",
+        "lbm-82a-fy2022-adjusted",
         "lbm-85-fy2023-indicative",
         "lbm-87-fy2024-indicative",
         "lbm-87a-fy2024-final",
@@ -363,7 +365,7 @@
         "lbm-92a-fy2026-adjusted",
         "lbm-92b-fy2026-final"
       ],
-      "sha256": "8547a97591666af28d5191cb0df3c426d90b833dcbadd7b12c7eccb2d3476658"
+      "sha256": "714b818e66935034374e59078e34ded0166f9fe11b5cfc5d23280797faa6187b"
     },
     {
       "path": "scripts/mphilgeps-source-manifest.json",
@@ -423,16 +425,16 @@
     },
     {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "bytes": 345587,
-      "sha256": "bdb47f7e36c84b85dd45d0b59ffe819fd0294eb8ee4273b8036e2d701d511831",
-      "generator": "import_dbm_nta.py v0.6.0",
+      "bytes": 435420,
+      "sha256": "679a9f53c66118d58dfcdfcb00d1b277c664bcc2abf3a7ee8e965ad9945b8487",
+      "generator": "import_dbm_nta.py v0.7.0",
       "status": "REVIEW",
       "artifact": "dbm-nta-regional-shares"
     },
     {
       "path": "rise-frontend/public/data/errata-queue.json",
-      "bytes": 37574,
-      "sha256": "f4bfa49812a8d47523fd57afa4f0a4477a95f2d1ea20d213fec50c405239c431",
+      "bytes": 38623,
+      "sha256": "e01cfbc826f0288c9388dab3763376f555c9877de57fa5420250cbde24d0d893",
       "generator": "build_errata_queue.py v0.2.0",
       "status": null,
       "artifact": "errata-queue"
@@ -698,5 +700,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T04:30:17Z"
+  "generated_utc": "2026-12-30T04:47:15Z"
 }
