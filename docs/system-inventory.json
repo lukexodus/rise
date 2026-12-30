@@ -55,8 +55,8 @@
     {
       "path": "scripts/import_dbm_nta.py",
       "kind": "ingestion_adapter",
-      "version": "0.5.0",
-      "role": "import_dbm_nta.py v0.5.0",
+      "version": "0.6.0",
+      "role": "import_dbm_nta.py v0.6.0",
       "opt_in_env_gates": []
     },
     {
@@ -351,9 +351,10 @@
     },
     {
       "path": "scripts/dbm-nta-source-manifest.json",
-      "manifest_version": 4,
-      "pinned_items": 7,
+      "manifest_version": 5,
+      "pinned_items": 8,
       "item_keys": [
+        "lbm-85-fy2023-indicative",
         "lbm-87-fy2024-indicative",
         "lbm-87a-fy2024-final",
         "lbm-90-fy2025-indicative",
@@ -362,7 +363,7 @@
         "lbm-92a-fy2026-adjusted",
         "lbm-92b-fy2026-final"
       ],
-      "sha256": "8b4aff423475ceb857bc9d67c4f2c735062773a627e3fcc1b3241fd715520b04"
+      "sha256": "8547a97591666af28d5191cb0df3c426d90b833dcbadd7b12c7eccb2d3476658"
     },
     {
       "path": "scripts/mphilgeps-source-manifest.json",
@@ -422,9 +423,9 @@
     },
     {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "bytes": 304155,
-      "sha256": "34f5814ccf2176c7d7100a1d9effce2011e1401e2bb49dec515aefa89f437181",
-      "generator": "import_dbm_nta.py v0.5.0",
+      "bytes": 345587,
+      "sha256": "bdb47f7e36c84b85dd45d0b59ffe819fd0294eb8ee4273b8036e2d701d511831",
+      "generator": "import_dbm_nta.py v0.6.0",
       "status": "REVIEW",
       "artifact": "dbm-nta-regional-shares"
     },
@@ -697,5 +698,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T04:13:37Z"
+  "generated_utc": "2026-12-30T04:30:17Z"
 }

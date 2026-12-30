@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.5.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, D33, D35).
+"""import_dbm_nta.py v0.6.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, D33, D35, D44).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -29,6 +29,17 @@ statement's percentage accepts comma-decimal OCR artifacts ('6,23%' for the
 image-verified '6.23%') with explicit normalization. When no prior-FY document
 exists, the cross-document increase check records the implied prior-FY pool
 total as a LABELED DERIVED OBSERVATION (never an official total).
+
+D44 EXTENSION (v0.6.0): LBM No. 85 (FY2023 INDICATIVE, 2022-06-15) joins the
+chain as the earliest fiscal year. Its annex GRAND TOTAL overall
+(820,268,928,000) EXACTLY equals the implied FY2023 pool total previously
+derived from LBM 87's memo-stated increase (871,375,199,000 − 51,106,271,000),
+converting that labeled derived observation to a primary-source-verified value.
+The FY2024 memo-stated increase check now passes cross-document (baseline:
+LBM 85). The INCREASE_RX pattern now accepts both "higher" and "lower"
+phrasing — LBM 85 states a DECREASE of 138,772,322,000 (14.47% lower) vs
+FY2022, recorded as a negative increase_stated_php; the implied FY2022 pool
+(959,041,250,000) is a labeled derived observation (no FY2022 document pinned).
 
 v0.5.0 FAIL-CLOSED HARDENING (D35): an identity FAIL proves at least one
 resolved value is wrong. Single-channel cells inside the failing rows/columns
@@ -101,7 +112,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.5.0"
+GENERATOR = "import_dbm_nta.py v0.6.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300
@@ -741,7 +752,7 @@ MEMO_LINE_RX = {
     "other_agencies_btr": re.compile(r"^Other agencies.*?\s+([\d.,]+)\s*$"),
     "total": re.compile(r"^TOTAL\s+([\d.,]+)\s*$"),
 }
-INCREASE_RX = re.compile(r"NTA level is Php\s*([\d.,]+)\s*or\s*([\d.,]+)%\s*higher")
+INCREASE_RX = re.compile(r"NTA level is Php\s*([\d.,]+)\s*or\s*([\d.,]+)%\s*(higher|lower)")
 
 
 def norm_pct(raw):
@@ -810,7 +821,10 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
         m = INCREASE_RX.search(line)
         if m:
             v1, s1, _ = parse_number(m.group(1))
-            inc_php = v1
+            direction = m.group(3)  # "higher" or "lower"
+            # A "lower" statement is a DECREASE: the signed change is negative.
+            # The pin's increase_stated_php carries the same sign convention.
+            inc_php = v1 if (v1 is None or direction == "higher") else -v1
             inc_pct = norm_pct(m.group(2))
             break
     if inc_php is None:

@@ -844,13 +844,26 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(d["header"]["stated_total"], "871375199000")
 
     def test_implied_prior_fy_observation(self):
+        """D44: FY2023 (LBM 85) is now pinned in the manifest. The FY2024
+        increase check that was previously not_verifiable (implied FY2023 pool
+        as a labeled derived observation) is now VERIFIED — the computed annex
+        diff exactly equals the memo-stated increase, with LBM 85 as baseline.
+        The FY2023 document's own increase check (vs FY2022) remains
+        not_verifiable with the implied FY2022 pool as a labeled observation."""
         checks = self.artifact["cross_document"]["memo_stated_increase_checks_by_document"]
+        # FY2024 increase check: now VERIFIED against the primary-source FY2023 document
         c87 = checks["lbm-87-fy2024-indicative"]
-        self.assertEqual(c87["status"], "not_verifiable")
-        self.assertIn("FY2023", c87["detail"])
-        # labeled derived observation, never an official FY2023 total
-        self.assertEqual(c87["implied_prior_fy_gt_overall"], "820268928000")
-        self.assertIn("not an official FY2023 total", c87["implied_note"])
+        self.assertEqual(c87["status"], "pass")
+        self.assertEqual(c87["memo_stated"], "51106271000")
+        self.assertEqual(c87["computed_annex_diff"], "51106271000")
+        self.assertEqual(c87["baseline_document"], "lbm-85-fy2023-indicative")
+        # FY2023 increase check (vs FY2022): still not_verifiable — no FY2022 document pinned
+        c85 = checks["lbm-85-fy2023-indicative"]
+        self.assertEqual(c85["status"], "not_verifiable")
+        self.assertIn("FY2022", c85["detail"])
+        # labeled derived observation, never an official FY2022 total
+        self.assertEqual(c85["implied_prior_fy_gt_overall"], "959041250000")
+        self.assertIn("not an official FY2022 total", c85["implied_note"])
 
     def test_region1_row_chain(self):
         chain = self.artifact["cross_document"]["region1_row_chain"]
@@ -860,6 +873,33 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(chain["lbm-90-fy2025-indicative"]["fiscal_year"], 2025)
         self.assertEqual(chain["lbm-90a-fy2025-final"]["cells"]["municipalities"]["value"], "22052682434")
         self.assertEqual(chain["lbm-92b-fy2026-final"]["cells"]["grand_total"]["value"], "62401927410")
+        # D44: FY2023 (LBM 85) now joins the Region I chain
+        self.assertIn("lbm-85-fy2023-indicative", chain)
+        self.assertEqual(chain["lbm-85-fy2023-indicative"]["fiscal_year"], 2023)
+
+    def test_fy2023_grand_total_verified(self):
+        """D44: LBM 85 (FY2023 INDICATIVE) annex GRAND TOTAL overall must equal
+        820,268,928,000 — the value previously derived as an implied observation
+        from LBM 87's memo-stated increase. Now verified against the primary source."""
+        doc = self.docs["lbm-85-fy2023-indicative"]
+        gt_row = next(r for r in doc["rows"] if r["region"] == "GRAND TOTAL")
+        gt_overall = next(c for c in gt_row["cells"] if c["column"] == "grand_total")
+        self.assertEqual(gt_overall["value"], "820268928000")
+        # header stated total identity must pass
+        self.assertEqual(doc["identities"]["header_stated_identity"]["status"], "pass")
+        # memo source table must foot (BIR+BOC+Other == TOTAL)
+        self.assertEqual(doc["identities"]["memo:memo_source_table_foots"]["status"], "pass")
+        # memo total must equal annex GT
+        self.assertEqual(doc["identities"]["memo:memo_total_eq_annex_gt"]["status"], "pass")
+
+    def test_fy2023_to_fy2024_pool_diff_memo_corroborated(self):
+        """D44: the FY2023→FY2024 pool diff must be memo-corroborated by LBM 87's
+        pinned increase statement (51,106,271,000)."""
+        diffs = self.artifact["cross_document"]["consecutive_fy_pool_diffs"]
+        d = diffs["2023_to_2024"]
+        self.assertEqual(d["diff"], "51106271000")
+        self.assertIn("memo_corroborated", d)
+        self.assertIn("lbm-87-fy2024-indicative", d["memo_corroborated"])
 
     def test_no_signatory_names_in_artifact(self):
         text = json.dumps(self.artifact).upper()
