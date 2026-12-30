@@ -3,11 +3,11 @@
   "generator": "build_system_inventory.py v0.1.0",
   "repo_root_note": "paths are relative to the repository root",
   "counts": {
-    "scripts": 35,
+    "scripts": 37,
     "manifests": 7,
     "artifacts": 9,
     "ui_routes": 18,
-    "test_suites": 18
+    "test_suites": 19
   },
   "scripts": [
     {
@@ -233,6 +233,16 @@
       ]
     },
     {
+      "path": "scripts/test_verify_dbm_nta_attacks.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "scripts/test_verify_dbm_nta_attacks.py — adversarial tests for",
+      "opt_in_env_gates": [
+        "RISE_DBM_NTA_DATA_DIR",
+        "RISE_DBM_NTA_REAL"
+      ]
+    },
+    {
       "path": "scripts/test_verify_lgu_attacks.py",
       "kind": "test_suite",
       "version": null,
@@ -278,6 +288,13 @@
       "kind": "independent_verifier",
       "version": "0.1.0",
       "role": "independent re-derivation",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/verify_dbm_nta_independent.py",
+      "kind": "independent_verifier",
+      "version": "0.2.0",
+      "role": "independent verification",
       "opt_in_env_gates": []
     },
     {
@@ -667,6 +684,14 @@
       "has_real_mode": true
     },
     {
+      "path": "scripts/test_verify_dbm_nta_attacks.py",
+      "opt_in_env_gates": [
+        "RISE_DBM_NTA_DATA_DIR",
+        "RISE_DBM_NTA_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
       "path": "scripts/test_verify_lgu_attacks.py",
       "opt_in_env_gates": [
         "RISE_BLGF_DATA_DIR",
@@ -701,5 +726,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T04:59:37Z"
+  "generated_utc": "2026-12-30T05:05:59Z"
 }

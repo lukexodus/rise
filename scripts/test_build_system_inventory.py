@@ -171,6 +171,8 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(by_path["scripts/import_mphilgeps.py"]["kind"], "ingestion_adapter")
         self.assertEqual(by_path["scripts/verify_mphilgeps_independent.py"]["version"], "0.1.0")
         self.assertEqual(by_path["scripts/verify_mphilgeps_independent.py"]["kind"], "independent_verifier")
+        self.assertEqual(by_path["scripts/verify_dbm_nta_independent.py"]["version"], "0.2.0")
+        self.assertEqual(by_path["scripts/verify_dbm_nta_independent.py"]["kind"], "independent_verifier")
 
     def test_known_artifacts_present_with_statuses(self):
         arts = {x["path"].split("/")[-1]: x for x in self.a["artifacts"]}
@@ -224,6 +226,8 @@ class TestRealMode(unittest.TestCase):
         self.assertIn("test_verify_mphilgeps_attacks.py", suites)
         self.assertIn("RISE_MPHILGEPS_REAL", suites["test_verify_mphilgeps_attacks.py"]["opt_in_env_gates"])
         self.assertIn("test_mobile_nav_smoke.py", suites)
+        self.assertIn("test_verify_dbm_nta_attacks.py", suites)
+        self.assertIn("RISE_DBM_NTA_REAL", suites["test_verify_dbm_nta_attacks.py"]["opt_in_env_gates"])
 
 
 if __name__ == "__main__":
