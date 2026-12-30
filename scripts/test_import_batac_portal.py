@@ -444,6 +444,101 @@ class TestAdversarialEndToEnd(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
+# WP-JSON snapshot byte-pin enforcement (v0.2.0, D38 fail-closed drift surfacing).
+# ---------------------------------------------------------------------------
+
+class TestPostSnapshotBytePins(unittest.TestCase):
+    """Synthetic tests for verify_post_snapshot byte-pin enforcement (D38).
+
+    Fixture post content is INVENTED; only the structure mirrors the real
+    WP-JSON shape (id/slug/date/content.rendered with marker + PDF link).
+    """
+
+    def make_post(self, tmp: Path, post_id=9001, marker="Emergency",
+                  pdf_url="https://example.test/wp-content/uploads/2025/01/PO-FICTIONAL.pdf"):
+        post = {
+            "id": post_id,
+            "slug": "po-fictional-office-chairs",
+            "date": "2025-03-05T10:00:00",
+            "content": {"rendered":
+                f'<p>PhilGEPS Reference No. : {marker}</p>'
+                f'<p><a href="{pdf_url}">Download PO</a></p>'},
+        }
+        path = tmp / f"wp-post-{post_id}.json"
+        path.write_text(json.dumps(post, separators=(",", ":")))
+        return path, post
+
+    def make_doc(self, path: Path, post: dict, with_pins=True):
+        import hashlib
+        raw = path.read_bytes()
+        doc = {
+            "post_id": post["id"],
+            "post_slug": post["slug"],
+            "post_date": "2025-03-05",
+            "philgeps_reference_marker": "Emergency",
+            "pdf_url": "https://example.test/wp-content/uploads/2025/01/PO-FICTIONAL.pdf",
+        }
+        if with_pins:
+            doc["wp_json_sha256"] = hashlib.sha256(raw).hexdigest()
+            doc["wp_json_bytes"] = len(raw)
+        return doc
+
+    def test_matching_byte_pins_pass_and_flag_enforced(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            path, post = self.make_post(tmp)
+            doc = self.make_doc(path, post, with_pins=True)
+            rep = imp.verify_post_snapshot(tmp, doc)
+            self.assertEqual(rep["pin_verification"], "passed")
+            self.assertTrue(rep["wp_json_bytes_pin_enforced"])
+
+    def test_byte_drift_refuses_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            path, post = self.make_post(tmp)
+            doc = self.make_doc(path, post, with_pins=True)
+            # mutate the snapshot AFTER pinning (simulates site serialization drift)
+            post["content"]["rendered"] += "<!-- serialization drift -->"
+            path.write_text(json.dumps(post, separators=(",", ":")))
+            with self.assertRaises(RuntimeError) as ctx:
+                imp.verify_post_snapshot(tmp, doc)
+            self.assertIn("drifted", str(ctx.exception))
+            self.assertIn("fail-closed", str(ctx.exception))
+
+    def test_byte_count_mismatch_refuses(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            path, post = self.make_post(tmp)
+            doc = self.make_doc(path, post, with_pins=True)
+            doc["wp_json_bytes"] = doc["wp_json_bytes"] + 45  # the observed D38 drift size
+            with self.assertRaises(RuntimeError) as ctx:
+                imp.verify_post_snapshot(tmp, doc)
+            self.assertIn("byte count", str(ctx.exception))
+
+    def test_v1_style_doc_without_byte_pins_still_verifies_identity_only(self):
+        # Backward compatibility for synthetic fixtures that predate manifest v2:
+        # identity fields are still enforced; the result flags that byte pins
+        # were NOT enforced (fail-closed surfacing, not silent acceptance).
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            path, post = self.make_post(tmp)
+            doc = self.make_doc(path, post, with_pins=False)
+            rep = imp.verify_post_snapshot(tmp, doc)
+            self.assertEqual(rep["pin_verification"], "passed")
+            self.assertFalse(rep["wp_json_bytes_pin_enforced"])
+
+    def test_identity_field_mismatch_still_refuses(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            path, post = self.make_post(tmp, marker="Emergency")
+            doc = self.make_doc(path, post, with_pins=True)
+            doc["philgeps_reference_marker"] = "WRONG-MARKER"
+            with self.assertRaises(RuntimeError) as ctx:
+                imp.verify_post_snapshot(tmp, doc)
+            self.assertIn("marker mismatch", str(ctx.exception))
+
+
+# ---------------------------------------------------------------------------
 # Real-mode tests (opt-in): full importer on the genuine pinned snapshots.
 # ---------------------------------------------------------------------------
 

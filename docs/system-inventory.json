@@ -1,0 +1,592 @@
+{
+  "artifact": "system-inventory",
+  "generator": "build_system_inventory.py v0.1.0",
+  "repo_root_note": "paths are relative to the repository root",
+  "counts": {
+    "scripts": 30,
+    "manifests": 7,
+    "artifacts": 8,
+    "ui_routes": 14,
+    "test_suites": 14
+  },
+  "scripts": [
+    {
+      "path": "scripts/build_errata_queue.py",
+      "kind": "artifact_builder",
+      "version": "0.2.0",
+      "role": "build_errata_queue.py v0.2.0",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/build_system_inventory.py",
+      "kind": "artifact_builder",
+      "version": "0.1.0",
+      "role": "build_system_inventory.py v0.1.0",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/check_procurement_artifact.py",
+      "kind": "guard",
+      "version": null,
+      "role": "Guard against stale or contradictory PhilGEPS artifacts (review finding P0).",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/download_philgeps_sources.py",
+      "kind": "source_acquisition",
+      "version": null,
+      "role": "Provision the pinned PhilGEPS extracts listed in the reviewed manifest.",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_batac_portal.py",
+      "kind": "ingestion_adapter",
+      "version": "0.2.0",
+      "role": "Batac procurement portal thin slice.",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_blgf_sre.py",
+      "kind": "ingestion_adapter",
+      "version": "0.2.0",
+      "role": "import_blgf_sre.py v0.2.0",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_dbm_nta.py",
+      "kind": "ingestion_adapter",
+      "version": "0.5.0",
+      "role": "import_dbm_nta.py v0.5.0",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_gaa.py",
+      "kind": "ingestion_adapter",
+      "version": null,
+      "role": "RISE — GAA import pipeline (Slice 1).",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_lgu_batac.py",
+      "kind": "ingestion_adapter",
+      "version": null,
+      "role": "RISE — Batac City LGU own-funds import (pilot data).",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_mphilgeps.py",
+      "kind": "ingestion_adapter",
+      "version": "0.1.0",
+      "role": "prototype — mPhilGEPS shape-test adapter (D29).",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/import_philgeps.py",
+      "kind": "ingestion_adapter",
+      "version": null,
+      "role": "RISE — PhilGEPS procurement import for the Batac pilot.",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/reprovision_sources.py",
+      "kind": "source_acquisition",
+      "version": "0.2.0",
+      "role": "reprovision_sources.py v0.2.0",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/test_build_errata_queue.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/build_errata_queue.py (D36 errata/review queue).",
+      "opt_in_env_gates": [
+        "RISE_ERRATA_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_build_system_inventory.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/build_system_inventory.py (D37 system inventory).",
+      "opt_in_env_gates": [
+        "RISE_INVENTORY_REAL",
+        "RISE_X_REAL",
+        "RISE_Z_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_check_procurement_artifact.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/check_procurement_artifact.py.",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_JSON"
+      ]
+    },
+    {
+      "path": "scripts/test_errata_ui_smoke.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Browser smoke test for the errata/review-queue page (D36).",
+      "opt_in_env_gates": [
+        "RISE_ERRATA_JSON",
+        "RISE_PREVIEW_URL"
+      ]
+    },
+    {
+      "path": "scripts/test_import_batac_portal.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/import_batac_portal.py (portal thin slice, D27 rules).",
+      "opt_in_env_gates": [
+        "RISE_PORTAL_DATA_DIR",
+        "RISE_PORTAL_RAW_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_import_blgf_sre.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/import_blgf_sre.py (BLGF By-LGU SRE slice, D31).",
+      "opt_in_env_gates": [
+        "RISE_BLGF_DATA_DIR",
+        "RISE_BLGF_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_import_dbm_nta.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/import_dbm_nta.py (DBM LBM NTA Annex A slice, D30).",
+      "opt_in_env_gates": [
+        "RISE_DBM_NTA_DATA_DIR",
+        "RISE_DBM_NTA_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_import_mphilgeps.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/import_mphilgeps.py (mPhilGEPS shape-test adapter, D29).",
+      "opt_in_env_gates": [
+        "RISE_MPHILGEPS_DATA_DIR",
+        "RISE_MPHILGEPS_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_import_philgeps.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Regression tests for import_philgeps.py (standard library only).",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/test_procurement_ui_smoke.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Browser smoke test for the procurement page's fail-closed amount display.",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_JSON",
+        "RISE_PREVIEW_URL"
+      ]
+    },
+    {
+      "path": "scripts/test_reprovision_sources.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/reprovision_sources.py (D37/D38 re-provisioning tool).",
+      "opt_in_env_gates": [
+        "RISE_REPROVISION_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_verify_lgu_attacks.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Attack regression tests for scripts/verify_lgu_batac_independent.py (D32).",
+      "opt_in_env_gates": [
+        "RISE_BLGF_DATA_DIR",
+        "RISE_LGU_DATA_DIR",
+        "RISE_LGU_VERIFY_REAL"
+      ]
+    },
+    {
+      "path": "scripts/test_verify_philgeps_independent.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Negative and positive fixtures for scripts/verify_philigeps_independent.py.",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_JSON"
+      ]
+    },
+    {
+      "path": "scripts/test_verify_philgeps_raw.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "Tests for scripts/verify_philgeps_raw.py (independent raw-CSV verifier).",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_DATA_DIR",
+        "RISE_PHILGEPS_JSON",
+        "RISE_PHILGEPS_RAW_REAL"
+      ]
+    },
+    {
+      "path": "scripts/verify_batac_portal_independent.py",
+      "kind": "independent_verifier",
+      "version": "0.1.0",
+      "role": "independent re-derivation",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/verify_lgu_batac_independent.py",
+      "kind": "independent_verifier",
+      "version": null,
+      "role": "verify_lgu_batac_independent.py — independent re-derivation verifier for the",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/verify_philgeps_independent.py",
+      "kind": "independent_verifier",
+      "version": null,
+      "role": "Independent verification of a generated PhilGEPS procurement JSON.",
+      "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/verify_philgeps_raw.py",
+      "kind": "independent_verifier",
+      "version": null,
+      "role": "Independent raw-CSV re-derivation verifier for the RISE PhilGEPS pipeline.",
+      "opt_in_env_gates": []
+    }
+  ],
+  "manifests": [
+    {
+      "path": "scripts/batac-city-source-manifest.json",
+      "manifest_version": 1,
+      "pinned_items": 7,
+      "item_keys": [
+        "sre_q1_2026",
+        "budget_2026",
+        "budget_2025",
+        "budget_2024",
+        "nta20_q1_2026",
+        "blgf_sre_2025",
+        "blgf_sre_2024"
+      ],
+      "sha256": "04fb87759cdeb7da929e35b386754569b53f1a44a66236836e9d40a615ef5edd"
+    },
+    {
+      "path": "scripts/batac-portal-source-manifest.json",
+      "manifest_version": 2,
+      "pinned_items": 12,
+      "item_keys": [
+        "noa-rice",
+        "po-rice",
+        "ntp-rice",
+        "noa-canned",
+        "po-canned",
+        "ntp-canned"
+      ],
+      "sha256": "df4b375bf82dd441beb7840cf1eedf4a4e9c3eb192dabb311baedccbb6a7c53a"
+    },
+    {
+      "path": "scripts/blgf-sre-source-manifest.json",
+      "manifest_version": 2,
+      "pinned_items": 2,
+      "item_keys": [
+        "blgf-sre-2025",
+        "blgf-sre-2024"
+      ],
+      "sha256": "bffe39c8d6ca8c71c00ce755f9b0d71c44878ec4415a8db80bf8d675b7ef99e1"
+    },
+    {
+      "path": "scripts/dbm-nta-source-manifest.json",
+      "manifest_version": 4,
+      "pinned_items": 7,
+      "item_keys": [
+        "lbm-87-fy2024-indicative",
+        "lbm-87a-fy2024-final",
+        "lbm-90-fy2025-indicative",
+        "lbm-90a-fy2025-final",
+        "lbm-92-fy2026-indicative",
+        "lbm-92a-fy2026-adjusted",
+        "lbm-92b-fy2026-final"
+      ],
+      "sha256": "8b4aff423475ceb857bc9d67c4f2c735062773a627e3fcc1b3241fd715520b04"
+    },
+    {
+      "path": "scripts/mphilgeps-source-manifest.json",
+      "manifest_version": 1,
+      "pinned_items": 1,
+      "item_keys": [
+        "mphilgeps-2026-q3"
+      ],
+      "sha256": "779d26adb847ccab316f97a79ae790bcf8d1d8c7000748cb4ea6ab379131b16f"
+    },
+    {
+      "path": "scripts/philgeps-source-manifest.json",
+      "manifest_version": 2,
+      "pinned_items": 7,
+      "item_keys": [
+        "2025-q1",
+        "2025-q2",
+        "2025-q3",
+        "2025-q4",
+        "2026-q1",
+        "2026-q2",
+        "2026-q3"
+      ],
+      "sha256": "5b92506a7777313ae95a0ff0d1b620996c6685dd70ef3f858ec37e039177cd5e"
+    },
+    {
+      "path": "scripts/errata-declared-entries.json",
+      "manifest_version": null,
+      "pinned_items": 6,
+      "item_keys": [
+        "ERR-DECL-D32-BALANCE-TENSION",
+        "ERR-DECL-D32-REF-CELL",
+        "ERR-DECL-D30-PERLGU-SHARES",
+        "ERR-DECL-D34-PSA-ACCESS",
+        "ERR-DECL-D36-FOOTNOTE-DATE",
+        "ERR-DECL-D38-WPJSON-DRIFT"
+      ],
+      "sha256": "19671098728ad71813d141696d8b39092688f616c0fd69eee62d9e28cc703499"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "rise-frontend/public/data/batac-portal-awards.json",
+      "bytes": 36409,
+      "sha256": "046de61d423544c684b2650d46c739c65be50e1f35451d5ee51a1decb22bd89e",
+      "generator": "scripts/import_batac_portal.py v0.2.0",
+      "status": "REVIEW",
+      "artifact": "batac-portal-awards"
+    },
+    {
+      "path": "rise-frontend/public/data/blgf-sre-batac.json",
+      "bytes": 82646,
+      "sha256": "686ce42dfe0eab49d564f1c83505d54bd9072e7e7fa725f02d45b6cb0389f7dd",
+      "generator": "import_blgf_sre.py v0.2.0",
+      "status": "FAIL",
+      "artifact": "blgf-sre-batac"
+    },
+    {
+      "path": "rise-frontend/public/data/dbm-nta-regional.json",
+      "bytes": 304155,
+      "sha256": "34f5814ccf2176c7d7100a1d9effce2011e1401e2bb49dec515aefa89f437181",
+      "generator": "import_dbm_nta.py v0.5.0",
+      "status": "REVIEW",
+      "artifact": "dbm-nta-regional-shares"
+    },
+    {
+      "path": "rise-frontend/public/data/errata-queue.json",
+      "bytes": 35839,
+      "sha256": "bcabccb4c7d401cc93dec2ebb77161ddd582ef904e6cd923539cb6e766902cf0",
+      "generator": "build_errata_queue.py v0.2.0",
+      "status": null,
+      "artifact": "errata-queue"
+    },
+    {
+      "path": "rise-frontend/public/data/gaa-fy2025.json",
+      "bytes": 200843,
+      "sha256": "95b363ed83cd9959537c26c6445aa1c31f9ae5c7a63547fe1d9415d8506afe21",
+      "generator": "scripts/import_gaa.py v0.1.0",
+      "status": "PASS",
+      "artifact": null
+    },
+    {
+      "path": "rise-frontend/public/data/gaa-fy2026.json",
+      "bytes": 167943,
+      "sha256": "26ba9b7f5829fe102054eceaab93de61e4f15b41d5327ee7347feedf7f310146",
+      "generator": "scripts/import_gaa.py v0.1.0",
+      "status": "PASS",
+      "artifact": null
+    },
+    {
+      "path": "rise-frontend/public/data/lgu-batac.json",
+      "bytes": 11606,
+      "sha256": "4023f5909dd80efeb611db7f9cfab28bb15752bab0ff4a707224d21d23830605",
+      "generator": "scripts/import_lgu_batac.py v0.1.0",
+      "status": "PASS",
+      "artifact": null
+    },
+    {
+      "path": "rise-frontend/public/data/philgeps-batac.json",
+      "bytes": 7630287,
+      "sha256": "7bb3d60062fae05f44b8039509b883406e0ccc68b4a85274e01cafae7fe6d36f",
+      "generator": "scripts/import_philgeps.py v0.6.8",
+      "status": "FAIL",
+      "artifact": null
+    }
+  ],
+  "ui_routes": [
+    {
+      "path": "/",
+      "element": "Layout"
+    },
+    {
+      "path": "search",
+      "element": "SearchPage"
+    },
+    {
+      "path": "map",
+      "element": "MapPage"
+    },
+    {
+      "path": "analytics",
+      "element": "AnalyticsPage"
+    },
+    {
+      "path": "budget",
+      "element": "RealBudgetPage"
+    },
+    {
+      "path": "procurement",
+      "element": "RealProcurementPage"
+    },
+    {
+      "path": "errata",
+      "element": "ErrataPage"
+    },
+    {
+      "path": "community",
+      "element": "CommunityLayout"
+    },
+    {
+      "path": "post/:postId",
+      "element": "ReportPostPage"
+    },
+    {
+      "path": "project/:projectId",
+      "element": "ProjectDetailPage"
+    },
+    {
+      "path": "list/:category",
+      "element": "ProjectListPage"
+    },
+    {
+      "path": "notifications",
+      "element": "NotificationsPage"
+    },
+    {
+      "path": "profile",
+      "element": "Profile"
+    },
+    {
+      "path": "*",
+      "element": "NotFound"
+    }
+  ],
+  "test_suites": [
+    {
+      "path": "scripts/test_build_errata_queue.py",
+      "opt_in_env_gates": [
+        "RISE_ERRATA_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_build_system_inventory.py",
+      "opt_in_env_gates": [
+        "RISE_INVENTORY_REAL",
+        "RISE_X_REAL",
+        "RISE_Z_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_check_procurement_artifact.py",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_JSON"
+      ],
+      "has_real_mode": false
+    },
+    {
+      "path": "scripts/test_errata_ui_smoke.py",
+      "opt_in_env_gates": [
+        "RISE_ERRATA_JSON",
+        "RISE_PREVIEW_URL"
+      ],
+      "has_real_mode": false
+    },
+    {
+      "path": "scripts/test_import_batac_portal.py",
+      "opt_in_env_gates": [
+        "RISE_PORTAL_DATA_DIR",
+        "RISE_PORTAL_RAW_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_import_blgf_sre.py",
+      "opt_in_env_gates": [
+        "RISE_BLGF_DATA_DIR",
+        "RISE_BLGF_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_import_dbm_nta.py",
+      "opt_in_env_gates": [
+        "RISE_DBM_NTA_DATA_DIR",
+        "RISE_DBM_NTA_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_import_mphilgeps.py",
+      "opt_in_env_gates": [
+        "RISE_MPHILGEPS_DATA_DIR",
+        "RISE_MPHILGEPS_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_import_philgeps.py",
+      "opt_in_env_gates": [],
+      "has_real_mode": false
+    },
+    {
+      "path": "scripts/test_procurement_ui_smoke.py",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_JSON",
+        "RISE_PREVIEW_URL"
+      ],
+      "has_real_mode": false
+    },
+    {
+      "path": "scripts/test_reprovision_sources.py",
+      "opt_in_env_gates": [
+        "RISE_REPROVISION_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_verify_lgu_attacks.py",
+      "opt_in_env_gates": [
+        "RISE_BLGF_DATA_DIR",
+        "RISE_LGU_DATA_DIR",
+        "RISE_LGU_VERIFY_REAL"
+      ],
+      "has_real_mode": true
+    },
+    {
+      "path": "scripts/test_verify_philgeps_independent.py",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_JSON"
+      ],
+      "has_real_mode": false
+    },
+    {
+      "path": "scripts/test_verify_philgeps_raw.py",
+      "opt_in_env_gates": [
+        "RISE_PHILGEPS_DATA_DIR",
+        "RISE_PHILGEPS_JSON",
+        "RISE_PHILGEPS_RAW_REAL"
+      ],
+      "has_real_mode": true
+    }
+  ],
+  "gaps": [],
+  "generated_utc": "2026-12-30T03:00:00Z"
+}

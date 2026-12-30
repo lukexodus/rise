@@ -1,7 +1,7 @@
 {
   "artifact": "errata-queue",
-  "generator": "build_errata_queue.py v0.1.0",
-  "generated_utc": "2026-12-28T07:08:22Z",
+  "generator": "build_errata_queue.py v0.2.0",
+  "generated_utc": "2026-12-30T02:47:17Z",
   "scope_note": "Corrections/errata review queue for RISE pilot artifacts. Every open adjudication item — withheld cells, identity failures, cross-provider conflicts, grain differences, outliers, data-quality notes, cross-source tensions, and declared open items — with evidence, provenance, and the adjudication each needs. This queue is a REVIEW SURFACE, not a resolution engine: no entry is auto-resolved, withheld values are null (never zero), and observation / inference / confirmed fact stay distinct via the evidence_source label on every entry. Resolutions and external communications are authorization-gated. No citizen-write features; read-only surface.",
   "legend": {
     "classes": {
@@ -16,7 +16,8 @@
       "cross_source_tension": "Two official sources disagree on the same concept; recorded as observation, not resolved by assumption.",
       "open_item": "A known gap or external dependency (e.g. unpublished per-LGU shares, unreachable source).",
       "document_inconsistency": "Two official documents disagree with each other; both readings recorded, neither asserted as operative.",
-      "source_unavailable": "An input artifact was missing or unreadable when the queue was built; the gap is visible, never silently skipped."
+      "source_unavailable": "An input artifact was missing or unreadable when the queue was built; the gap is visible, never silently skipped.",
+      "source_drift": "A live source's served bytes changed between fetches while pinned identity fields still verify; old hashes preserved, new bytes pinned, cause undetermined pending human adjudication (D38)."
     },
     "severities": {
       "material": "Blocks reconciliation or publication until adjudicated.",
@@ -45,7 +46,7 @@
     },
     "errata-declared-entries.json": {
       "path": "/home/lukexodus/projects/rise/scripts/errata-declared-entries.json",
-      "sha256": "527c34ba59205f9c8a81f805ee086974effe63863cd62b27d8e41cc85f2e1956"
+      "sha256": "19671098728ad71813d141696d8b39092688f616c0fd69eee62d9e28cc703499"
     }
   },
   "counts": {
@@ -56,6 +57,7 @@
       "outlier_review_target": 1,
       "cross_source_tension": 1,
       "data_quality_flag": 1,
+      "source_drift": 1,
       "grain_difference": 1,
       "open_item": 2,
       "document_inconsistency": 1,
@@ -63,14 +65,14 @@
     },
     "by_severity": {
       "material": 3,
-      "review": 12,
+      "review": 13,
       "observation": 10
     },
     "by_status": {
-      "open": 24,
+      "open": 25,
       "verified_open": 1
     },
-    "total": 25
+    "total": 26
   },
   "entries": [
     {
@@ -442,6 +444,29 @@
         "rerun_command": "python3 scripts/verify_lgu_batac_independent.py --data-dir /tmp/batac-city-raw --blgf-dir /tmp/blgf-raw --artifact rise-frontend/public/data/lgu-batac.json --blgf-artifact rise-frontend/public/data/blgf-sre-batac.json"
       },
       "adjudication": "City budget office should repair the broken cell reference in the source workbook and reissue; until then the column-M value remains unknown (null), never zero."
+    },
+    {
+      "id": "ERR-DECL-D38-WPJSON-DRIFT",
+      "class": "source_drift",
+      "severity": "review",
+      "status": "open",
+      "title": "Batac portal WP-JSON snapshot bytes drifted +45 bytes on all six posts between 2026-12-28 and 2026-12-30 fetches",
+      "detail": "Re-provisioning after the 2026-12-30 /tmp wipe re-fetched the six WP-JSON post snapshots from https://procurement.batac.gov.ph/wp-json/wp/v2/posts/<id>. Every snapshot's bytes differ from the 2026-12-28 fetch recorded in the committed artifact (each exactly +45 bytes; post 6778: 4604 -> 4649 bytes, sha256 381f505b... -> 1b8d7c5f...). All pinned identity fields still verify (post id, slug, date, PhilGEPS reference marker 'Emergency', pinned PDF link); each post's 'modified' timestamp (2024-12-27) predates both fetches; all six signed-PDF pins are byte-identical; the 2026-12-30 response is byte-stable across three separate fetches. No verified fact changed. The CAUSE of the serialization drift is UNDETERMINED (most plausibly a WordPress core/plugin/theme update on the live LGU site between sessions). Fail-closed handling applied: old hashes preserved in the manifest (wp_json_sha256_superseded / wp_json_bytes_superseded), new bytes pinned in manifest v2, importer v0.2.0 now enforces snapshot bytes fail-closed so any future drift refuses the import. NOT resolved by assumption; human adjudication required.",
+      "evidence": {
+        "evidence_source": "decision_record",
+        "ref": "docs/decisions.md D38; scripts/batac-portal-source-manifest.json v2 (superseded hash fields); rise-frontend/public/data/batac-portal-awards.json provenance; scripts/reprovision_sources.py --verify-only report 2026-12-30",
+        "rerun_command": "python3 scripts/reprovision_sources.py --data-root /tmp --verify-only && python3 scripts/verify_batac_portal_independent.py --json rise-frontend/public/data/batac-portal-awards.json --data-dir /tmp/batac-portal-raw",
+        "values": {
+          "posts_affected": 6,
+          "byte_delta_each": 45,
+          "post_6778_bytes": "4604->4649",
+          "post_6778_sha256_prefix": "381f505baf024917->1b8d7c5fc524a8de",
+          "identity_fields_verified": "id/slug/date/marker/pdf_link all pass",
+          "pdf_pins": "all six byte-identical to pins",
+          "response_stability": "byte-identical across 3 fetches on 2026-12-30"
+        }
+      },
+      "adjudication": "Security/technical review: determine the cause of the REST-response serialization change (WordPress core, plugin, or theme update on procurement.batac.gov.ph between 2026-12-28 and 2026-12-30) — e.g. by comparing against a fresh fetch on a later date and checking the site's public changelog; confirm no content field relevant to the verified identity fields changed. If the cause cannot be established, treat the portal WP-JSON channel as untrusted for byte-level purposes and rely on the signed-PDF pins (which are byte-stable) plus identity-field verification. External communication with the LGU is authorization-gated."
     },
     {
       "id": "ERR-BLGF-XP-2024-PROVINCE",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_errata_queue.py v0.1.0 — RISE corrections/errata review-queue builder (D36).
+"""build_errata_queue.py v0.2.0 — RISE corrections/errata review-queue builder (D36, D38).
 
 Reads the COMMITTED pipeline artifacts and emits a single machine-readable
 review queue (rise-frontend/public/data/errata-queue.json) that surfaces every
@@ -14,7 +14,7 @@ stay distinct (every entry carries an explicit evidence_source label:
 Entry classes: withheld_cell, identity_failure, cross_provider_conflict,
 grain_difference, cross_provider_not_verifiable, outlier_review_target,
 data_quality_note, data_quality_flag, cross_source_tension, open_item,
-document_inconsistency, source_unavailable.
+document_inconsistency, source_unavailable, source_drift.
 Severities: material (blocks reconciliation/publication), review (needs human
 adjudication), observation (recorded; no action required yet).
 Statuses: open, verified_open (inconsistency verified real, clarification
@@ -41,7 +41,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-GENERATOR = "build_errata_queue.py v0.1.0"
+GENERATOR = "build_errata_queue.py v0.2.0"
 
 SEVERITY_ORDER = {"material": 0, "review": 1, "observation": 2}
 
@@ -64,7 +64,8 @@ LEGEND = {
     "cross_source_tension": "Two official sources disagree on the same concept; recorded as observation, not resolved by assumption.",
     "open_item": "A known gap or external dependency (e.g. unpublished per-LGU shares, unreachable source).",
     "document_inconsistency": "Two official documents disagree with each other; both readings recorded, neither asserted as operative.",
-    "source_unavailable": "An input artifact was missing or unreadable when the queue was built; the gap is visible, never silently skipped."
+    "source_unavailable": "An input artifact was missing or unreadable when the queue was built; the gap is visible, never silently skipped.",
+    "source_drift": "A live source's served bytes changed between fetches while pinned identity fields still verify; old hashes preserved, new bytes pinned, cause undetermined pending human adjudication (D38)."
   },
   "severities": {
     "material": "Blocks reconciliation or publication until adjudicated.",

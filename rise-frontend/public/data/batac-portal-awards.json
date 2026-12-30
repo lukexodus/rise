@@ -1,13 +1,13 @@
 {
  "artifact": "batac-portal-awards",
  "artifact_version": 1,
- "generator": "scripts/import_batac_portal.py v0.1.0",
+ "generator": "scripts/import_batac_portal.py v0.2.0",
  "provenance": {
   "status": "REVIEW",
   "review_required": true,
-  "generated_at_utc": "2026-12-28T04:04:56.225061+00:00",
+  "generated_at_utc": "2026-12-30T02:41:53.673279+00:00",
   "manifest": "batac-portal-source-manifest.json",
-  "manifest_sha256": "3f8940ce50ff0302b4bb126baf48ab89c001fbcd52cb1e5236c9b59e5109be5a",
+  "manifest_sha256": "df4b375bf82dd441beb7840cf1eedf4a4e9c3eb192dabb311baedccbb6a7c53a",
   "data_dir": "/tmp/batac-portal-raw",
   "portal": {
    "base_url": "https://procurement.batac.gov.ph",
@@ -216,8 +216,9 @@
      "post_date": "2024-10-02",
      "post_slug": "noa-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
      "philgeps_reference_marker": "Emergency",
-     "wp_json_sha256": "381f505baf024917bd8032b066203aab15727cb744df5a554b292cb1ddf8f977",
-     "wp_json_bytes": 4604,
+     "wp_json_sha256": "1b8d7c5fc524a8dee28fb53934941a593e11025e2367b01235f73d9357203536",
+     "wp_json_bytes": 4649,
+     "wp_json_bytes_pin_enforced": true,
      "pin_verification": "passed"
     }
    },
@@ -360,8 +361,9 @@
      "post_date": "2024-10-02",
      "post_slug": "po-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
      "philgeps_reference_marker": "Emergency",
-     "wp_json_sha256": "19673da8d81dd2efbf45d801ccbfef947fe0620cc65d15d92b381645d9020457",
-     "wp_json_bytes": 4593,
+     "wp_json_sha256": "f9f27fff4304cf6926b3fcf7568f0c5eedf1dec9d9feb9be32f39f90c0d09118",
+     "wp_json_bytes": 4638,
+     "wp_json_bytes_pin_enforced": true,
      "pin_verification": "passed"
     }
    },
@@ -567,8 +569,9 @@
      "post_date": "2024-10-02",
      "post_slug": "ntp-purchase-of-food-assistance-for-affected-families-during-calamities-well-milled-rice",
      "philgeps_reference_marker": "Emergency",
-     "wp_json_sha256": "9f7c4264366894889f274742f15008878b4f0ca579e92b6e4c22426a55b8b97c",
-     "wp_json_bytes": 4610,
+     "wp_json_sha256": "a0c3c97888de6b13246ca62e59dfd33f729f6fed529d7df2baf6fa9d2093447d",
+     "wp_json_bytes": 4655,
+     "wp_json_bytes_pin_enforced": true,
      "pin_verification": "passed"
     }
    },
@@ -663,8 +666,9 @@
      "post_date": "2024-10-02",
      "post_slug": "noa-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
      "philgeps_reference_marker": "Emergency",
-     "wp_json_sha256": "89d282c1e37567ecb080030090e2b77415b25b4596ea996e2103780566c450f8",
-     "wp_json_bytes": 4580,
+     "wp_json_sha256": "8c20888ac55332bcf226f19cabbe0fc55ab449a37776d792a3937e7b50492907",
+     "wp_json_bytes": 4625,
+     "wp_json_bytes_pin_enforced": true,
      "pin_verification": "passed"
     }
    },
@@ -842,8 +846,9 @@
      "post_date": "2024-10-02",
      "post_slug": "po-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
      "philgeps_reference_marker": "Emergency",
-     "wp_json_sha256": "541925184c93f8440b150cfb6120cf136f85e323f070b9638863f1f4585cbd5c",
-     "wp_json_bytes": 4569,
+     "wp_json_sha256": "d82c0683c63a16701666be0b09c2bb257db484885e924db9e5abddf9f096ea26",
+     "wp_json_bytes": 4614,
+     "wp_json_bytes_pin_enforced": true,
      "pin_verification": "passed"
     }
    },
@@ -1119,8 +1124,9 @@
      "post_date": "2024-10-02",
      "post_slug": "ntp-purchase-of-food-assistance-for-affected-families-during-calamities-canned-goods",
      "philgeps_reference_marker": "Emergency",
-     "wp_json_sha256": "7119eccf989a70850c5febee4c7ce641ba01a71048589c17c3b018f952914eb0",
-     "wp_json_bytes": 4586,
+     "wp_json_sha256": "9cccdf1a597690393118c6bacc1a6f58951fd396faacf49911443a833f207a7d",
+     "wp_json_bytes": 4631,
+     "wp_json_bytes_pin_enforced": true,
      "pin_verification": "passed"
     }
    },

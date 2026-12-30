@@ -1,6 +1,6 @@
 {
-  "manifest_version": 1,
-  "description": "Reviewed pins for the RISE Batac procurement-portal thin slice (design rules in docs/decisions.md D27). (1) documents: the six signed NOA/PO/NTP PDFs behind the Batac food-assistance emergency purchases, each pinned by post id, post slug, post date, PhilGEPS reference marker, PDF URL, local file name, SHA-256 and byte count. The importer requires every pinned document present in the data dir with EXACTLY the pinned SHA-256/bytes and refuses to run on any mismatch, extra, or missing document; the WP-JSON post snapshot must carry the pinned post id, slug, date, marker and PDF link. PDFs and page images are NEVER committed to this repository - they are referenced by public URL + SHA-256 only (signed documents of real people). (2) award_sets: human-reviewed groupings of documents into the two documented awards, with the PhilGEPS award-record references they correspond to. The grouping is curated and pinned - the importer NEVER infers groupings from content similarity. philgeps_record_refs are observations from the public PhilGEPS extract; resolution_effect 'none' states bindingly that this artifact does not resolve, merge, or re-open any PhilGEPS reconciliation gate (docs/evidence/philgeps-batac-food-assistance-2024.md section 4). Any change to these pins requires human re-review.",
+  "manifest_version": 2,
+  "description": "Reviewed pins for the RISE Batac procurement-portal thin slice (design rules in docs/decisions.md D27). (1) documents: the six signed NOA/PO/NTP PDFs behind the Batac food-assistance emergency purchases, each pinned by post id, post slug, post date, PhilGEPS reference marker, PDF URL, local file name, SHA-256 and byte count. The importer requires every pinned document present in the data dir with EXACTLY the pinned SHA-256/bytes and refuses to run on any mismatch, extra, or missing document; the WP-JSON post snapshot must carry the pinned post id, slug, date, marker and PDF link. PDFs and page images are NEVER committed to this repository - they are referenced by public URL + SHA-256 only (signed documents of real people). (2) award_sets: human-reviewed groupings of documents into the two documented awards, with the PhilGEPS award-record references they correspond to. The grouping is curated and pinned - the importer NEVER infers groupings from content similarity. philgeps_record_refs are observations from the public PhilGEPS extract; resolution_effect 'none' states bindingly that this artifact does not resolve, merge, or re-open any PhilGEPS reconciliation gate (docs/evidence/philgeps-batac-food-assistance-2024.md section 4). Any change to these pins requires human re-review. v2 (D38, 2026-12-30): each document now also pins its WP-JSON post snapshot BYTES (wp_json_url/wp_json_file/wp_json_sha256/wp_json_bytes). Gap closed: the v1 manifest pinned only the snapshot's identity fields, so the snapshot files themselves were not re-provisionable and the portal real-mode gates broke when /tmp was wiped between sessions. Snapshots re-fetched from the public WP REST API on 2026-12-30 and verified against the pinned identity fields (post id, slug, date, PhilGEPS reference marker, PDF link) BEFORE their hashes were pinned; one transient HTTP 504 on post 6775 was retried once with a plain GET (no evasion) and then verified. Any change to these pins requires human re-review. SUPERSEDED HASH RECORD (fail-closed drift surfacing, D38): the WP-JSON snapshot bytes served on 2026-12-30 differ from those served on 2026-12-28 for all six posts (each exactly +45 bytes; e.g. post 6778 4604->4649 bytes). Every pinned identity field (post id, slug, date, PhilGEPS reference marker, PDF link) still verifies, the post 'modified' timestamp (2024-12-27) predates both fetches, and all six PDF pins are byte-identical, so no verified fact changed; but the cause of the serialization drift (most plausibly a WordPress core/plugin update on the live site) is UNDETERMINED and is recorded as an open review item in the errata queue (human adjudication required). The 2026-12-28 hashes are preserved in wp_json_sha256_superseded/wp_json_bytes_superseded; the v2 pins are the 2026-12-30 bytes, verified byte-stable across three separate fetches on 2026-12-30. The importer (v0.2.0) now enforces the pinned snapshot bytes fail-closed: any future drift refuses to import instead of being silently accepted.",
   "portal": {
     "base_url": "https://procurement.batac.gov.ph",
     "wp_json_post_template": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/{post_id}",
@@ -19,7 +19,13 @@
       "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
       "pdf_file": "NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
       "pdf_sha256": "59bb52c33db23174b7aadc9d346e4d62037904172cf8234abd107c2028815213",
-      "pdf_bytes": 261197
+      "pdf_bytes": 261197,
+      "wp_json_url": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/6778",
+      "wp_json_file": "wp-post-6778.json",
+      "wp_json_sha256": "1b8d7c5fc524a8dee28fb53934941a593e11025e2367b01235f73d9357203536",
+      "wp_json_bytes": 4649,
+      "wp_json_sha256_superseded": "381f505baf024917bd8032b066203aab15727cb744df5a554b292cb1ddf8f977",
+      "wp_json_bytes_superseded": 4604
     },
     {
       "key": "po-rice",
@@ -32,7 +38,13 @@
       "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
       "pdf_file": "PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
       "pdf_sha256": "53483038e10f004990a3afb2ca3c74c93b4b2f515a85e1771544f70b188956cb",
-      "pdf_bytes": 584707
+      "pdf_bytes": 584707,
+      "wp_json_url": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/6771",
+      "wp_json_file": "wp-post-6771.json",
+      "wp_json_sha256": "f9f27fff4304cf6926b3fcf7568f0c5eedf1dec9d9feb9be32f39f90c0d09118",
+      "wp_json_bytes": 4638,
+      "wp_json_sha256_superseded": "19673da8d81dd2efbf45d801ccbfef947fe0620cc65d15d92b381645d9020457",
+      "wp_json_bytes_superseded": 4593
     },
     {
       "key": "ntp-rice",
@@ -45,7 +57,13 @@
       "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
       "pdf_file": "NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Well-Milled-Rice.pdf",
       "pdf_sha256": "ff83b8946710fbb45777064a7f7f8457116d9faec2a38c212db3b3dfd78bf488",
-      "pdf_bytes": 453018
+      "pdf_bytes": 453018,
+      "wp_json_url": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/6775",
+      "wp_json_file": "wp-post-6775.json",
+      "wp_json_sha256": "a0c3c97888de6b13246ca62e59dfd33f729f6fed529d7df2baf6fa9d2093447d",
+      "wp_json_bytes": 4655,
+      "wp_json_sha256_superseded": "9f7c4264366894889f274742f15008878b4f0ca579e92b6e4c22426a55b8b97c",
+      "wp_json_bytes_superseded": 4610
     },
     {
       "key": "noa-canned",
@@ -58,7 +76,13 @@
       "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
       "pdf_file": "NOA-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
       "pdf_sha256": "3f2377d40332dbd2f80fbd31132a5a7c45b580b1d24d677e020d5c390622d0c2",
-      "pdf_bytes": 115383
+      "pdf_bytes": 115383,
+      "wp_json_url": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/6788",
+      "wp_json_file": "wp-post-6788.json",
+      "wp_json_sha256": "8c20888ac55332bcf226f19cabbe0fc55ab449a37776d792a3937e7b50492907",
+      "wp_json_bytes": 4625,
+      "wp_json_sha256_superseded": "89d282c1e37567ecb080030090e2b77415b25b4596ea996e2103780566c450f8",
+      "wp_json_bytes_superseded": 4580
     },
     {
       "key": "po-canned",
@@ -71,7 +95,13 @@
       "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
       "pdf_file": "PO-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
       "pdf_sha256": "67637ecf5938eeb5af9b79d8a3f81171598c8715ef4b3ee89d9e101ae24b6bf9",
-      "pdf_bytes": 163809
+      "pdf_bytes": 163809,
+      "wp_json_url": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/6781",
+      "wp_json_file": "wp-post-6781.json",
+      "wp_json_sha256": "d82c0683c63a16701666be0b09c2bb257db484885e924db9e5abddf9f096ea26",
+      "wp_json_bytes": 4614,
+      "wp_json_sha256_superseded": "541925184c93f8440b150cfb6120cf136f85e323f070b9638863f1f4585cbd5c",
+      "wp_json_bytes_superseded": 4569
     },
     {
       "key": "ntp-canned",
@@ -84,7 +114,13 @@
       "pdf_url": "https://procurement.batac.gov.ph/wp-content/uploads/2024/12/NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
       "pdf_file": "NTP-Emergency-Purchase-of-Food-Assistance-for-Affected-Families-During-Calamities-Canned-Goods.pdf",
       "pdf_sha256": "bd8f4eb6f6fe01f2dd6ba53c524ec36becacb69ae1658f72fe410051b56b2965",
-      "pdf_bytes": 105651
+      "pdf_bytes": 105651,
+      "wp_json_url": "https://procurement.batac.gov.ph/wp-json/wp/v2/posts/6785",
+      "wp_json_file": "wp-post-6785.json",
+      "wp_json_sha256": "9cccdf1a597690393118c6bacc1a6f58951fd396faacf49911443a833f207a7d",
+      "wp_json_bytes": 4631,
+      "wp_json_sha256_superseded": "7119eccf989a70850c5febee4c7ce641ba01a71048589c17c3b018f952914eb0",
+      "wp_json_bytes_superseded": 4586
     }
   ],
   "award_sets": [
@@ -92,8 +128,16 @@
       "key": "food-assistance-rice",
       "program_title": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES DURING CALAMITIES",
       "item_summary": "Well-milled rice 10 kg",
-      "document_keys": ["noa-rice", "po-rice", "ntp-rice"],
-      "philgeps_record_refs": ["5303156", "5303164", "5322924"],
+      "document_keys": [
+        "noa-rice",
+        "po-rice",
+        "ntp-rice"
+      ],
+      "philgeps_record_refs": [
+        "5303156",
+        "5303164",
+        "5322924"
+      ],
       "resolution_effect": "none",
       "curated_observation": "Human-reviewed 2026-12-27/28 (docs/evidence/philgeps-batac-food-assistance-2024.md): the signed NOA/PO/NTP show ONE award of PHP 11,130,000.00 to Country Ricemill and Trading Corporation (21,000 bags well-milled rice 10kg @ PHP 530.00), NP-Emergency Purchase, dated 2024-10-02. Three PhilGEPS award records (5303156, 5303164, 5322924) describe this award; record 5303156 names New Javier Trading Corporation for rice, which CONFLICTS with the signed documents. This observation is published as evidence only; it does not resolve, merge, or re-open any PhilGEPS reconciliation gate - those records stay gated and totals withheld until the LGU/BAC confirms."
     },
@@ -101,8 +145,15 @@
       "key": "food-assistance-canned",
       "program_title": "PURCHASE OF FOOD ASSISTANCE FOR AFFECTED FAMILIES DURING CALAMITIES",
       "item_summary": "Canned goods (sardines 155 g, corned beef 175 g)",
-      "document_keys": ["noa-canned", "po-canned", "ntp-canned"],
-      "philgeps_record_refs": ["5301351", "5303037"],
+      "document_keys": [
+        "noa-canned",
+        "po-canned",
+        "ntp-canned"
+      ],
+      "philgeps_record_refs": [
+        "5301351",
+        "5303037"
+      ],
       "resolution_effect": "none",
       "curated_observation": "Human-reviewed 2026-12-27/28 (docs/evidence/philgeps-batac-food-assistance-2024.md): the signed NOA/PO/NTP show ONE award of PHP 5,670,000.00 to New Javier Trading Corporation (126,000 cans sardines 155g @ PHP 23.00 = PHP 2,898,000.00; 63,000 cans corned beef 175g @ PHP 44.00 = PHP 2,772,000.00), NP-Emergency Purchase, dated 2024-10-02. Two PhilGEPS award records (5301351, 5303037) with different titles (one contains the typo 'DDURING') describe this award. Published as evidence only; no PhilGEPS gate is resolved, merged, or re-opened by this artifact."
     }

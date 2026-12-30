@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/import_batac_portal.py v0.1.0 — Batac procurement portal thin slice.
+"""scripts/import_batac_portal.py v0.2.0 — Batac procurement portal thin slice.
 
 Reads immutable local snapshots (WP-JSON post JSON + signed PDFs) pinned in
 scripts/batac-portal-source-manifest.json, verifies every SHA-256/byte pin,
@@ -62,7 +62,7 @@ import tempfile
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-SCRIPT_VERSION = "0.1.0"
+SCRIPT_VERSION = "0.2.0"
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = Path(__file__).resolve().parent / "batac-portal-source-manifest.json"
 DEFAULT_OUT = ROOT / "rise-frontend" / "public" / "data" / "batac-portal-awards.json"
@@ -628,7 +628,15 @@ def load_manifest(path: Path) -> dict:
 
 
 def verify_post_snapshot(data_dir: Path, doc: dict) -> dict:
-    """Verify the WP-JSON post snapshot against the pinned identity fields."""
+    """Verify the WP-JSON post snapshot against the pinned identity fields.
+
+    v0.2.0 (D38): when the manifest pins the snapshot BYTES (wp_json_sha256 /
+    wp_json_bytes, manifest v2+), they are enforced fail-closed — any byte
+    drift (e.g. a WordPress serialization change on the live site) refuses the
+    import instead of being silently accepted. The 2026-12-28 -> 2026-12-30
+    drift (+45 bytes on all six posts, identity fields unchanged) is recorded
+    in the manifest's wp_json_*_superseded fields and the errata queue.
+    """
     path = data_dir / f"wp-post-{doc['post_id']}.json"
     if not path.exists():
         raise RuntimeError(f"missing WP-JSON snapshot for post {doc['post_id']}: {path}")
@@ -650,6 +658,17 @@ def verify_post_snapshot(data_dir: Path, doc: dict) -> dict:
     links = re.findall(r'href="([^"]+\.pdf)"', content, re.IGNORECASE)
     if not any(html_mod.unescape(link) == doc["pdf_url"] for link in links):
         problems.append("pinned PDF URL not linked from the post")
+    if "wp_json_sha256" in doc:
+        actual_sha = hashlib.sha256(raw).hexdigest()
+        if actual_sha != doc["wp_json_sha256"]:
+            problems.append(
+                f"WP-JSON snapshot bytes drifted: sha256 {actual_sha[:16]}... != pinned "
+                f"{doc['wp_json_sha256'][:16]}... (identity fields may still verify; "
+                f"byte drift is fail-closed — human review required, see manifest "
+                f"wp_json_sha256_superseded and the errata queue)")
+        if "wp_json_bytes" in doc and len(raw) != doc["wp_json_bytes"]:
+            problems.append(
+                f"WP-JSON snapshot byte count {len(raw)} != pinned {doc['wp_json_bytes']}")
     if problems:
         raise RuntimeError(f"post {doc['post_id']} snapshot failed pin verification: "
                            + "; ".join(problems))
@@ -660,6 +679,7 @@ def verify_post_snapshot(data_dir: Path, doc: dict) -> dict:
         "philgeps_reference_marker": doc["philgeps_reference_marker"],
         "wp_json_sha256": hashlib.sha256(raw).hexdigest(),
         "wp_json_bytes": len(raw),
+        "wp_json_bytes_pin_enforced": "wp_json_sha256" in doc,
         "pin_verification": "passed",
     }
 
