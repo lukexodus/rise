@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.7.0 — DBM Local Budget Memorandum NTA Annex A importer (D30, D33, D35, D44, D45).
+"""import_dbm_nta.py v0.8.0 — DBM Local Budget Memorandum NTA/IRA Annex A importer (D30, D33, D35, D44, D45, D46).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -29,6 +29,28 @@ statement's percentage accepts comma-decimal OCR artifacts ('6,23%' for the
 image-verified '6.23%') with explicit normalization. When no prior-FY document
 exists, the cross-document increase check records the implied prior-FY pool
 total as a LABELED DERIVED OBSERVATION (never an official total).
+
+D46 EXTENSION (v0.8.0): LBM No. 80 (FY2021 INDICATIVE IRA, 2020-05-18) joins
+the chain as the earliest fiscal year — a PRE-MANDANAS source shape using
+"IRA" (Internal Revenue Allotment, BIR-only certification on FY2018 internal
+revenue taxes) terminology instead of "NTA". Its annex GRAND TOTAL overall
+(695,492,749,000) EXACTLY equals the implied FY2021 pool previously derived
+from LBM 82's memo-stated increase (959,041,250,000 − 263,548,501,000).
+The FY2022 increase check now passes cross-document (baseline: LBM 80).
+The chain spans FY2021–FY2026 (6 fiscal years, 11 documents) with EVERY
+consecutive-FY pool diff memo-corroborated — no remaining implied/derived
+pool observations. Format generalizations (explicit named rules):
+  (1) IRA header rules (ira_direct_P, ira_direct_clean) for the pre-Mandanas
+      "IRA P" prefix — LBM 80 header reads "IRA P695,492,749000" (scanner
+      dropped the comma in the last group; comma-stripping + re-grouping
+      handles it, identity (d) arbitrates);
+  (2) header line filter accepts both "NTA" and "IRA" terminology.
+LBM 80 has NO memo_control_pins — its memo structure is fundamentally
+different (page 2, BIR-only certification, no BOC/Other source table).
+Source quality is significantly worse than NTA-era documents: 13 withheld
+cells from severe scanner artifacts (mixed separators, garbled region names
+like 'RANGSAMORO AUTONC>MOUS'). This degradation is recorded as a
+shape-coverage finding, not silently normalized.
 
 D45 EXTENSION (v0.7.0): LBM No. 82 (FY2022 INDICATIVE, 2021-06-14) and LBM
 No. 82-A (FY2022 ADJUSTED, 2021-08-19, 2020 Census adoption) join the chain
@@ -131,7 +153,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.7.0"
+GENERATOR = "import_dbm_nta.py v0.8.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300
@@ -250,6 +272,13 @@ HEADER_RULES = [
     (re.compile(r"NTA\s*Pl\.\s*(\d[\d,]*)$"), "leading_one_as_lowercase_l", True),
     (re.compile(r"NTA\s*₱\s*(\d[\d,]*)$"), "direct_peso_sign", False),
     (re.compile(r"NTA\s+(\d[\d,]*)$"), "direct_clean", False),
+    # D46: LBM 80 (FY2021) uses the PRE-MANDANAS "IRA" (Internal Revenue
+    # Allotment) terminology, not "NTA". The header reads "IRA P695,492,749000"
+    # (note: scanner dropped the comma in the last group — "749000" for
+    # "749,000"). Comma-stripping + re-grouping handles this correctly; the
+    # header-stated identity (d) arbitrates against the GRAND TOTAL cell.
+    (re.compile(r"IRA\s*P\s*(\d[\d,]*)$"), "ira_direct_P", False),
+    (re.compile(r"IRA\s+(\d[\d,]*)$"), "ira_direct_clean", False),
 ]
 
 
@@ -1045,7 +1074,9 @@ def process_document(doc, manifest, data_dir, skip_ocr):
     for cname, table in channels.items():
         attempts = []
         for line in table["header_lines"]:
-            if "NTA" not in line.upper():
+            # D46: accept both NTA (post-Mandanas) and IRA (pre-Mandanas,
+            # LBM 80 FY2021) terminology in the header line filter
+            if "NTA" not in line.upper() and "IRA" not in line.upper():
                 continue
             value, rule, raw, codes = parse_header_stated_total(line)
             attempts.append({"value": value, "rule": rule, "raw": raw, "codes": codes})

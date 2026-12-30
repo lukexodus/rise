@@ -1,5 +1,5 @@
 {
-  "manifest_version": 6,
+  "manifest_version": 7,
   "description": "Reviewed pins for the DBM NTA slice (D30, extended D33): Local Budget Memoranda carrying the official CY NTA-of-LGUs Annex A tables (region x LGU-level aggregates). Published on dbm.gov.ph (Department of Budget and Management, Republic of the Philippines). SOURCE CHARACTERIZATION (verified 2026-12-28): these are SCANNER PRODUCTS, not born-digital PDFs (Producer: Kodak Capture Pro Software; landscape annex pages ~843-854 x ~590-592 pt after rotation). Two text-layer shapes exist across the chain: (i) LBM 90-A/92/92A/92B carry an embedded scanner-OCR text layer that is UNTRUSTWORTHY (peso-sign/leading-one artifacts 'NTAP1,034,604,869,000', 'NTA PI,190,509,672,000', 'NTA Pl.190,509,672,000'; separator artifacts '11.266.846,178', '13,115,412.171', '239,045,960.732'); (ii) LBM 87-A (FY2024 final) is a PURE IMAGE SCAN with NO embedded text layer at all (pdftotext yields zero words on every page). Ground truth is always the page image. Extraction uses two independent renderings per document with position-aware column assignment, strict number parsing, and the documents' own accounting identities as arbiters: for shape (i) the renderings are the embedded text layer (pdftotext -bbox) plus fresh 300-dpi tesseract OCR; for shape (ii) they are two fresh tesseract renderings at different rasterization/segmentation (300 dpi psm 3 and 400 dpi psm 6) \u2014 REDUCED channel independence (same OCR engine), recorded explicitly; identities and the visual-review pins arbitrate, and any cross-channel conflict is withheld, never normalized. The posted annexes carry regional/level AGGREGATES only - per-LGU shares are NOT in the posted documents (open item, D30; DBM RO/FOI follow-up is authorization-gated). Pins: article URL, PDF URL, local file, SHA-256, bytes, annex page, fiscal year, role in the adjustment chain, per-document expected region list, per-document channel configuration. Retrieval date 2026-12-28 (UTC). Raw PDFs stay local (data dir); the artifact carries structured cells + URL/hash provenance only. No signatory names are extracted or emitted. METHODS NOTE (D33): a web-search answer initially misidentified LBM No. 89 (2023-11-10) as the FY2024 NTA shares document; primary-source verification (OCR of the downloaded PDF) showed LBM 89 carries tobacco excise-tax shares (RA 7171/8240, FY2023 GAA) instead. The FY2024 FINAL NTA shares document is LBM No. 87-A (2023-12-28), verified by direct read of its page images. Untrusted web content is never used as a source identification without primary-source confirmation.",
   "source_characterization": {
     "producer": "Kodak Capture Pro Software",
@@ -77,6 +77,24 @@
     "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
   ],
   "documents": [
+    {
+      "key": "lbm-80-fy2021-ira-indicative",
+      "lbm_number": 80,
+      "role": "FY2021 INDICATIVE IRA (Internal Revenue Allotment) shares \u2014 PRE-MANDANAS formula (BIR-only certification on FY2018 internal revenue tax collections; 2015 Census basis). Terminology transition: FY2021 and earlier use 'IRA'; FY2022 onwards use 'NTA' (National Tax Allotment, BIR+BOC+Other per Mandanas ruling). No memo_control_pins: memo structure differs fundamentally (page 2, no source table). Shape-coverage test D46.",
+      "fiscal_year": 2021,
+      "memo_date": "2020-05-18",
+      "article_url": "https://www.dbm.gov.ph/index.php/issuances/dbm-issuances/local-budget-memorandum",
+      "pdf_url": "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2020/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-80.pdf",
+      "file": "dbm-lbm-80.pdf",
+      "sha256": "bf023828f305fa9cbdd07bfc929d7df088f093a1b81e1240df2759c243013cde",
+      "bytes": 14570663,
+      "annex_page": 11,
+      "annex_label_observed": "CY 2021 IRA OF LGUs / IRA P695,492,749000 (Annex A; IRA terminology, pre-Mandanas; scanner dropped comma in last group)",
+      "expected_regions": "regions_fy2021_pre_nir",
+      "retrieved_utc": "2026-12-30",
+      "terminology": "IRA",
+      "formula_basis": "pre-Mandanas (BIR-only, internal revenue taxes)"
+    },
     {
       "key": "lbm-82-fy2022-indicative",
       "lbm_number": 82,
@@ -419,6 +437,25 @@
     "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
   ],
   "regions_fy2022_pre_nir": [
+    "NATIONAL CAPITAL REGION",
+    "CORDILLERA ADMINISTRATIVE REGION",
+    "REGION I",
+    "REGION II",
+    "REGION III",
+    "REGION IV.A",
+    "REGION IV.B",
+    "REGION V",
+    "REGION VI",
+    "REGION VII",
+    "REGION VIII",
+    "REGION IX",
+    "REGION X",
+    "REGION XI",
+    "REGION XII",
+    "REGION XIII",
+    "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO"
+  ],
+  "regions_fy2021_pre_nir": [
     "NATIONAL CAPITAL REGION",
     "CORDILLERA ADMINISTRATIVE REGION",
     "REGION I",

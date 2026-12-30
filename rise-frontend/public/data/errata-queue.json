@@ -1,7 +1,7 @@
 {
   "artifact": "errata-queue",
   "generator": "build_errata_queue.py v0.2.0",
-  "generated_utc": "2026-12-30T04:46:26Z",
+  "generated_utc": "2026-12-30T04:57:48Z",
   "scope_note": "Corrections/errata review queue for RISE pilot artifacts. Every open adjudication item — withheld cells, identity failures, cross-provider conflicts, grain differences, outliers, data-quality notes, cross-source tensions, and declared open items — with evidence, provenance, and the adjudication each needs. This queue is a REVIEW SURFACE, not a resolution engine: no entry is auto-resolved, withheld values are null (never zero), and observation / inference / confirmed fact stay distinct via the evidence_source label on every entry. Resolutions and external communications are authorization-gated. No citizen-write features; read-only surface.",
   "legend": {
     "classes": {
@@ -34,7 +34,7 @@
   "inputs": {
     "dbm-nta-regional.json": {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "sha256": "679a9f53c66118d58dfcdfcb00d1b277c664bcc2abf3a7ee8e965ad9945b8487"
+      "sha256": "efbd884c5bb6a0e336a083d5a137c1275bd8c50322b518197c256e93cd33e1a8"
     },
     "blgf-sre-batac.json": {
       "path": "rise-frontend/public/data/blgf-sre-batac.json",
@@ -52,8 +52,8 @@
   "counts": {
     "by_class": {
       "cross_provider_conflict": 1,
-      "identity_failure": 1,
-      "withheld_cell": 11,
+      "identity_failure": 2,
+      "withheld_cell": 24,
       "outlier_review_target": 1,
       "cross_source_tension": 1,
       "data_quality_flag": 1,
@@ -64,15 +64,15 @@
       "data_quality_note": 6
     },
     "by_severity": {
-      "material": 3,
-      "review": 14,
+      "material": 7,
+      "review": 24,
       "observation": 10
     },
     "by_status": {
-      "open": 26,
+      "open": 40,
       "verified_open": 1
     },
-    "total": 27
+    "total": 41
   },
   "entries": [
     {
@@ -101,6 +101,131 @@
       "related_entries": [
         "ERR-BLGF-YOY-GREGORIO-DEL-PILAR"
       ]
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-IDENTITY-FAILURE",
+      "class": "identity_failure",
+      "severity": "material",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative: an accounting identity failed during extraction; suspect cells withheld (D35 hardening)",
+      "detail": "The document's own identities failed before withholding; the original failure is preserved on the artifact and the attributed suspect single-channel cells were withheld (null, raw reads preserved) so no wrong value is presented as resolved data.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "identities_before_withholding": {
+          "rows_present": {
+            "status": "pass",
+            "detail": "all 17 region rows present",
+            "diff": null
+          },
+          "row_identities": {
+            "status": "fail",
+            "detail": "1 rows do not foot: [('REGION IX', Decimal('100000000'))]",
+            "diff": null
+          },
+          "column_identities": {
+            "status": "not_verifiable",
+            "detail": "0 columns foot; not verifiable: ['provinces', 'cities', 'municipalities', 'barangays', 'grand_total']",
+            "diff": null
+          },
+          "grand_row_identity": {
+            "status": "not_verifiable",
+            "detail": "GRAND TOTAL row has withheld cells",
+            "diff": null
+          },
+          "header_stated_identity": {
+            "status": "pass",
+            "detail": "header stated 695,492,749,000 == GRAND TOTAL overall",
+            "diff": null
+          }
+        },
+        "flags": [
+          "row failures: {'REGION IX': '100000000'}; column failures: {}; grand row diff: None"
+        ]
+      },
+      "adjudication": "Adjudicate the withheld cells against the recorded raw channel reads and the visual-review pins; the pipeline does not auto-resolve."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-IX-BARANGAYS",
+      "class": "withheld_cell",
+      "severity": "material",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION IX · barangays: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: cents_suffix_dot00, identity_failed_cell_withheld, separator_artifact_withheld, single_channel_cell. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION IX",
+        "column": "barangays",
+        "raw_by_channel": {
+          "ocr": "5,656,542,524.00",
+          "text": "5,556.542.524.00"
+        },
+        "codes": [
+          "cents_suffix_dot00",
+          "identity_failed_cell_withheld",
+          "separator_artifact_withheld",
+          "single_channel_cell"
+        ],
+        "provenance": "single_channel_ocr"
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-IX-MUNICIPALITIES",
+      "class": "withheld_cell",
+      "severity": "material",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION IX · municipalities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: cents_suffix_dot00, identity_failed_cell_withheld, separator_artifact_withheld, single_channel_cell. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION IX",
+        "column": "municipalities",
+        "raw_by_channel": {
+          "ocr": "9,937,995,318.00",
+          "text": "9,937.995,318.00"
+        },
+        "codes": [
+          "cents_suffix_dot00",
+          "identity_failed_cell_withheld",
+          "separator_artifact_withheld",
+          "single_channel_cell"
+        ],
+        "provenance": "single_channel_ocr"
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-IX-PROVINCES",
+      "class": "withheld_cell",
+      "severity": "material",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION IX · provinces: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: cents_suffix_dot00, identity_failed_cell_withheld, separator_artifact_withheld, single_channel_cell. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION IX",
+        "column": "provinces",
+        "raw_by_channel": {
+          "ocr": "6,064,237,788.00",
+          "text": "6,064,237.788.00"
+        },
+        "codes": [
+          "cents_suffix_dot00",
+          "identity_failed_cell_withheld",
+          "separator_artifact_withheld",
+          "single_channel_cell"
+        ],
+        "provenance": "single_channel_ocr"
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
     },
     {
       "id": "ERR-DBM-LBM-87-FY2024-INDICATIVE-IDENTITY-FAILURE",
@@ -281,6 +406,246 @@
       "related_entries": [
         "ERR-BLGF-XP-2024-MUNICIPALITY"
       ]
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-BANGSAMORO-AUTONOMOUS-REGION-IN-MUSLIM-MINDANAO-GRAND-TOTAL",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO · grand_total: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: channel_conflict_cell_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO",
+        "column": "grand_total",
+        "raw_by_channel": {
+          "text": "35,953,138,895.00",
+          "ocr": "35,963,138,895.00"
+        },
+        "codes": [
+          "channel_conflict_cell_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-GRAND-TOTAL-BARANGAYS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · GRAND TOTAL · barangays: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: channel_conflict_cell_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "GRAND TOTAL",
+        "column": "barangays",
+        "raw_by_channel": {
+          "text": "39,098,549,800.00",
+          "ocr": "139,098,549,800.00"
+        },
+        "codes": [
+          "channel_conflict_cell_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VII-BARANGAYS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VII · barangays: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VII",
+        "column": "barangays",
+        "raw_by_channel": {
+          "text": "10,121.671,345.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VII-CITIES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VII · cities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VII",
+        "column": "cities",
+        "raw_by_channel": {
+          "text": "13,681,799.864.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VII-GRAND-TOTAL",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VII · grand_total: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VII",
+        "column": "grand_total",
+        "raw_by_channel": {
+          "text": "48,907.372,804.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VII-MUNICIPALITIES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VII · municipalities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VII",
+        "column": "municipalities",
+        "raw_by_channel": {
+          "text": "15,434.478,649.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VIII-BARANGAYS",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VIII · barangays: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VIII",
+        "column": "barangays",
+        "raw_by_channel": {
+          "text": "9,633.417,890.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VIII-CITIES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VIII · cities: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VIII",
+        "column": "cities",
+        "raw_by_channel": {
+          "text": "7,057.850.786.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VIII-GRAND-TOTAL",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VIII · grand_total: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: bad_grouping_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VIII",
+        "column": "grand_total",
+        "raw_by_channel": {
+          "text": "42,589,281,781,00"
+        },
+        "codes": [
+          "bad_grouping_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
+    },
+    {
+      "id": "ERR-DBM-LBM-80-FY2021-IRA-INDICATIVE-REGION-VIII-PROVINCES",
+      "class": "withheld_cell",
+      "severity": "review",
+      "status": "open",
+      "title": "lbm-80-fy2021-ira-indicative · REGION VIII · provinces: withheld cell",
+      "detail": "Cell withheld (null, never zero). Codes: separator_artifact_withheld, unparseable_token_withheld. Raw channel reads preserved on the artifact for adjudication.",
+      "evidence": {
+        "evidence_source": "artifact",
+        "artifact": "dbm-nta-regional.json",
+        "document": "lbm-80-fy2021-ira-indicative",
+        "region": "REGION VIII",
+        "column": "provinces",
+        "raw_by_channel": {
+          "text": "9,742.421.945.00"
+        },
+        "codes": [
+          "separator_artifact_withheld",
+          "unparseable_token_withheld"
+        ],
+        "provenance": null
+      },
+      "adjudication": "Human adjudication against the raw channel reads and the pinned image read; corrections flow through the errata process, never through pipeline auto-resolution."
     },
     {
       "id": "ERR-DBM-LBM-85-FY2023-INDICATIVE-REGION-XII-BARANGAYS",

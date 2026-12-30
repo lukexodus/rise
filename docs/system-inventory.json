@@ -55,8 +55,8 @@
     {
       "path": "scripts/import_dbm_nta.py",
       "kind": "ingestion_adapter",
-      "version": "0.7.0",
-      "role": "import_dbm_nta.py v0.7.0",
+      "version": "0.8.0",
+      "role": "import_dbm_nta.py v0.8.0",
       "opt_in_env_gates": []
     },
     {
@@ -351,9 +351,10 @@
     },
     {
       "path": "scripts/dbm-nta-source-manifest.json",
-      "manifest_version": 6,
-      "pinned_items": 10,
+      "manifest_version": 7,
+      "pinned_items": 11,
       "item_keys": [
+        "lbm-80-fy2021-ira-indicative",
         "lbm-82-fy2022-indicative",
         "lbm-82a-fy2022-adjusted",
         "lbm-85-fy2023-indicative",
@@ -365,7 +366,7 @@
         "lbm-92a-fy2026-adjusted",
         "lbm-92b-fy2026-final"
       ],
-      "sha256": "714b818e66935034374e59078e34ded0166f9fe11b5cfc5d23280797faa6187b"
+      "sha256": "7baeda2488bed05da653158b5ccab0e0ae4d18410c3dba3f76cfc2e1bee25697"
     },
     {
       "path": "scripts/mphilgeps-source-manifest.json",
@@ -425,16 +426,16 @@
     },
     {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "bytes": 435420,
-      "sha256": "679a9f53c66118d58dfcdfcb00d1b277c664bcc2abf3a7ee8e965ad9945b8487",
-      "generator": "import_dbm_nta.py v0.7.0",
+      "bytes": 485871,
+      "sha256": "efbd884c5bb6a0e336a083d5a137c1275bd8c50322b518197c256e93cd33e1a8",
+      "generator": "import_dbm_nta.py v0.8.0",
       "status": "REVIEW",
       "artifact": "dbm-nta-regional-shares"
     },
     {
       "path": "rise-frontend/public/data/errata-queue.json",
-      "bytes": 38623,
-      "sha256": "e01cfbc826f0288c9388dab3763376f555c9877de57fa5420250cbde24d0d893",
+      "bytes": 55064,
+      "sha256": "1cc11e578dbdb3470c47ced42ca894acaa77de453f7586b7f40110188119170c",
       "generator": "build_errata_queue.py v0.2.0",
       "status": null,
       "artifact": "errata-queue"
@@ -700,5 +701,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T04:47:15Z"
+  "generated_utc": "2026-12-30T04:59:37Z"
 }

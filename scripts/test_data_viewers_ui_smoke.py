@@ -6,7 +6,7 @@ Optional integration test (needs Playwright + a running preview):
   RISE_PREVIEW_BASE=http://localhost:4173 python3 scripts/test_data_viewers_ui_smoke.py
 
 Verifies, against the committed artifacts:
-  /nta  — artifact status rendered verbatim (REVIEW); all 10 LBM documents render
+  /nta  — artifact status rendered verbatim (REVIEW); all 11 LBM documents render
           with status badges and pin state; withheld cells render as
           "withheld (null)" with reason codes and preserved raw channel reads
           (never as zero); regional rows tables render; cross-document checks
@@ -110,7 +110,7 @@ async def nta_checks(page, body, check):
     h1 = await page.text_content("h1")
     check("National Tax Allotment" in (h1 or ""), "h1 names the NTA chain")
     docs = NTA["documents"]
-    check(len(docs) == 10, f"artifact has 10 documents ({len(docs)})")
+    check(len(docs) == 11, f"artifact has 11 documents ({len(docs)})")
     for key, doc in docs.items():
         check(f"LBM No. {doc['lbm_number']}" in body, f"document rendered: LBM {doc['lbm_number']} ({key})")
         check(doc["status"].lower() in body.lower(), f"document status badge rendered: {key} ({doc['status']})")
@@ -121,7 +121,7 @@ async def nta_checks(page, body, check):
             for cell in row["cells"]:
                 if cell["value"] is None:
                     withheld.append((doc["key"], row["region"], cell["column"], cell["codes"]))
-    check(len(withheld) == 7, f"artifact has 7 withheld cells ({len(withheld)}) — 6 from FY2024–FY2026 + 1 from FY2023 (LBM 85 REGION XII barangays separator artifact)")
+    check(len(withheld) == 20, f"artifact has 20 withheld cells ({len(withheld)}) — 13 from FY2021 (LBM 80, severe scanner artifacts) + 1 from FY2023 + 3 from FY2024 + 3 from FY2026")
     check("withheld (null)" in body, "withheld cells render as 'withheld (null)'")
     for doc_key, region, column, codes in withheld:
         check(

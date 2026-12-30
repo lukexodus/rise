@@ -844,11 +844,10 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(d["header"]["stated_total"], "871375199000")
 
     def test_implied_prior_fy_observation(self):
-        """D44+D45: FY2023 (LBM 85) and FY2022 (LBM 82 + 82-A) are now pinned.
-        The FY2024 increase check is VERIFIED against LBM 85; the FY2023
-        decrease check is VERIFIED against LBM 82-A; only the FY2022 increase
-        check (vs FY2021) remains not_verifiable with the implied FY2021 pool
-        as a labeled derived observation."""
+        """D44+D45+D46: FY2021 (LBM 80 IRA), FY2022 (LBM 82 + 82-A), and FY2023
+        (LBM 85) are all pinned. EVERY memo-stated increase/decrease check
+        is now VERIFIED cross-document — the chain spans FY2021–FY2026 with
+        no remaining implied/derived pool observations."""
         checks = self.artifact["cross_document"]["memo_stated_increase_checks_by_document"]
         # FY2024 increase check: VERIFIED against the primary-source FY2023 document
         c87 = checks["lbm-87-fy2024-indicative"]
@@ -856,19 +855,18 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(c87["memo_stated"], "51106271000")
         self.assertEqual(c87["computed_annex_diff"], "51106271000")
         self.assertEqual(c87["baseline_document"], "lbm-85-fy2023-indicative")
-        # D45: FY2023 decrease check: now VERIFIED against the primary-source FY2022 document
+        # FY2023 decrease check: VERIFIED against the primary-source FY2022 document
         c85 = checks["lbm-85-fy2023-indicative"]
         self.assertEqual(c85["status"], "pass")
         self.assertEqual(c85["memo_stated"], "-138772322000")
         self.assertEqual(c85["computed_annex_diff"], "-138772322000")
         self.assertEqual(c85["baseline_document"], "lbm-82a-fy2022-adjusted")
-        # D45: FY2022 increase check (vs FY2021): still not_verifiable — no FY2021 document pinned
+        # D46: FY2022 increase check: now VERIFIED against the primary-source FY2021 IRA document
         c82 = checks["lbm-82-fy2022-indicative"]
-        self.assertEqual(c82["status"], "not_verifiable")
-        self.assertIn("FY2021", c82["detail"])
-        # labeled derived observation, never an official FY2021 total
-        self.assertEqual(c82["implied_prior_fy_gt_overall"], "695492749000")
-        self.assertIn("not an official FY2021 total", c82["implied_note"])
+        self.assertEqual(c82["status"], "pass")
+        self.assertEqual(c82["memo_stated"], "263548501000")
+        self.assertEqual(c82["computed_annex_diff"], "263548501000")
+        self.assertEqual(c82["baseline_document"], "lbm-80-fy2021-ira-indicative")
 
     def test_region1_row_chain(self):
         chain = self.artifact["cross_document"]["region1_row_chain"]
@@ -885,6 +883,37 @@ class TestRealMode(unittest.TestCase):
         self.assertIn("lbm-82-fy2022-indicative", chain)
         self.assertIn("lbm-82a-fy2022-adjusted", chain)
         self.assertEqual(chain["lbm-82-fy2022-indicative"]["fiscal_year"], 2022)
+        # D46: FY2021 (LBM 80 IRA) now joins the Region I chain
+        self.assertIn("lbm-80-fy2021-ira-indicative", chain)
+        self.assertEqual(chain["lbm-80-fy2021-ira-indicative"]["fiscal_year"], 2021)
+
+    def test_fy2021_ira_grand_total_verified(self):
+        """D46: LBM 80 (FY2021 IRA INDICATIVE, pre-Mandanas) annex GRAND TOTAL
+        overall must equal 695,492,749,000 — the value previously derived as
+        an implied observation from LBM 82's memo-stated increase."""
+        doc = self.docs["lbm-80-fy2021-ira-indicative"]
+        gt_row = next(r for r in doc["rows"] if r["region"] == "GRAND TOTAL")
+        gt_overall = next(c for c in gt_row["cells"] if c["column"] == "grand_total")
+        self.assertEqual(gt_overall["value"], "695492749000")
+        # header stated total identity must pass (IRA header rules)
+        self.assertEqual(doc["identities"]["header_stated_identity"]["status"], "pass")
+
+    def test_fy2021_to_fy2022_pool_diff_memo_corroborated(self):
+        """D46: the FY2021→FY2022 pool diff (263,548,501,000) must be
+        memo-corroborated by LBM 82's pinned increase statement. This is the
+        IRA→NTA terminology transition (pre-Mandanas → post-Mandanas)."""
+        diffs = self.artifact["cross_document"]["consecutive_fy_pool_diffs"]
+        d = diffs["2021_to_2022"]
+        self.assertEqual(d["diff"], "263548501000")
+        self.assertIn("memo_corroborated", d)
+        self.assertIn("lbm-82-fy2022-indicative", d["memo_corroborated"])
+
+    def test_ira_header_parse_rule(self):
+        """D46: the IRA header parse rules must handle the pre-Mandanas
+        'IRA P' prefix (LBM 80 header: 'IRA P695,492,749000')."""
+        val, rule, raw, codes = m.parse_header_stated_total("IRA P695,492,749000")
+        self.assertEqual(str(val), "695492749000")
+        self.assertEqual(rule, "ira_direct_P")
 
     def test_fy2022_grand_total_verified(self):
         """D45: LBM 82 (FY2022 INDICATIVE) and LBM 82-A (FY2022 ADJUSTED) both
