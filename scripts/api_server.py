@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/api_server.py v0.5.0 — RISE read-only API server (D51-D56, ADR 0003).
+"""scripts/api_server.py v0.5.0 — RISE read-only API server (D51-D57, ADR 0003).
 
 FastAPI application serving the canonical provenance model from PostgreSQL.
 Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
@@ -42,7 +42,7 @@ try:
 except ImportError:
     raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
 
-API_VERSION = "v0.6.0"
+API_VERSION = "v0.7.0"
 
 
 # ============================================================
@@ -1156,5 +1156,77 @@ def get_mphilgeps_aggregates(doc_key: str):
                 (doc["id"],),
             )
             return [MphilgepsAggregate(aggregate_type=r["aggregate_type"], aggregate_data=r["aggregate_data"]) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+# ============================================================
+# PhilGEPS endpoints (D57 — procurement notice/award grain)
+# ============================================================
+
+class PhilgepsNotice(BaseModel):
+    notice_key: str
+    scope: str
+    pe: Optional[str]
+    title: Optional[str]
+    classification: Optional[str]
+    procurement_mode: Optional[str]
+    period: Optional[str]
+    abc_php: Optional[Decimal]
+    abc_status: Optional[str]
+    contract_amount_php: Optional[Decimal]
+    contract_status: Optional[str]
+    bid_notice_status: Optional[str]
+    line_item_count: int
+
+class PhilgepsScopeAggregate(BaseModel):
+    scope: str
+    notice_count: Optional[int]
+    line_item_count: Optional[int]
+    abc_total_php: Optional[Decimal]
+    abc_total_status: Optional[str]
+    abc_available_total_php: Optional[Decimal]
+    contract_total_php: Optional[Decimal]
+    contract_total_status: Optional[str]
+    gate_status: Optional[str]
+
+@app.get("/api/v1/philgeps/notices", response_model=list[PhilgepsNotice], tags=["philgeps"])
+def list_philgeps_notices(
+    scope: Optional[str] = Query(None, description="Filter by scope (city_lgu|location_context)"),
+    period: Optional[str] = Query(None, description="Filter by period"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+):
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            where_parts, params = [], []
+            if scope:
+                where_parts.append("scope = %s"); params.append(scope)
+            if period:
+                where_parts.append("period = %s"); params.append(period)
+            where = f"WHERE {' AND '.join(where_parts)}" if where_parts else ""
+            offset = (page - 1) * page_size
+            cur.execute(f"""
+                SELECT notice_key, scope, pe, title, classification, procurement_mode, period,
+                       abc_php, abc_status, contract_amount_php, contract_status, bid_notice_status, line_item_count
+                FROM philgeps_notices {where}
+                ORDER BY notice_key LIMIT %s OFFSET %s
+            """, params + [page_size, offset])
+            return [PhilgepsNotice(**r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+@app.get("/api/v1/philgeps/aggregates", response_model=list[PhilgepsScopeAggregate], tags=["philgeps"])
+def list_philgeps_aggregates():
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("""
+                SELECT scope, notice_count, line_item_count, abc_total_php, abc_total_status,
+                       abc_available_total_php, contract_total_php, contract_total_status, gate_status
+                FROM philgeps_scope_aggregates ORDER BY scope
+            """)
+            return [PhilgepsScopeAggregate(**r) for r in cur.fetchall()]
     finally:
         conn.close()

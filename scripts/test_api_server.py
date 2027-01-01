@@ -507,6 +507,41 @@ class TestApiReal(unittest.TestCase):
         self.assertIn("/api/v1/mphilgeps/documents/{doc_key}/aggregates", paths)
 
 
+
+    # ============================================================
+    # PhilGEPS tests (D57 — procurement notice/award grain)
+    # ============================================================
+
+    def test_philgeps_notices(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/philgeps/notices?page_size=10")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 10)
+        self.assertIn("notice_key", body[0])
+
+    def test_philgeps_notices_filter_scope(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/philgeps/notices?scope=city_lgu&page_size=5")
+        self.assertEqual(status, 200)
+        for n in body:
+            self.assertEqual(n["scope"], "city_lgu")
+
+    def test_philgeps_aggregates(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/philgeps/aggregates")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 2)
+        scopes = {a["scope"] for a in body}
+        self.assertIn("city_lgu", scopes)
+        self.assertIn("location_context", scopes)
+        city = next(a for a in body if a["scope"] == "city_lgu")
+        self.assertEqual(city["notice_count"], 647)
+
+    def test_openapi_has_philgeps_paths(self):
+        status, body = fetch_json(f"{API_BASE}/openapi.json")
+        self.assertEqual(status, 200)
+        paths = body["paths"]
+        self.assertIn("/api/v1/philgeps/notices", paths)
+        self.assertIn("/api/v1/philgeps/aggregates", paths)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

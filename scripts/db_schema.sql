@@ -418,3 +418,58 @@ CREATE TABLE IF NOT EXISTS mphilgeps_aggregates (
     aggregate_data  JSONB NOT NULL,
     UNIQUE (document_id, aggregate_type)
 );
+
+-- ============================================================
+-- D57: PhilGEPS domain (procurement notice/award grain)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS philgeps_notices (
+    id              SERIAL PRIMARY KEY,
+    notice_key      TEXT NOT NULL UNIQUE,
+    scope           TEXT NOT NULL,                 -- city_lgu|location_context
+    pe              TEXT,
+    title           TEXT,
+    classification  TEXT,
+    procurement_mode TEXT,
+    period          TEXT,
+    abc_php         NUMERIC(20, 2),
+    abc_status      TEXT,
+    contract_amount_php NUMERIC(20, 2),
+    contract_status TEXT,
+    bid_notice_status TEXT,
+    notice_data     JSONB NOT NULL,
+    line_item_count INTEGER DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_philgeps_notices_scope ON philgeps_notices (scope);
+CREATE INDEX IF NOT EXISTS idx_philgeps_notices_period ON philgeps_notices (period);
+
+CREATE TABLE IF NOT EXISTS philgeps_line_items (
+    id              SERIAL PRIMARY KEY,
+    notice_id       INTEGER NOT NULL REFERENCES philgeps_notices (id),
+    line_item_no    TEXT,
+    item_name       TEXT,
+    quantity        NUMERIC(20, 4),
+    uom             TEXT,
+    item_budget_php NUMERIC(20, 2),
+    contract_amount_php NUMERIC(20, 2),
+    line_item_data  JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_philgeps_line_items_notice ON philgeps_line_items (notice_id);
+
+CREATE TABLE IF NOT EXISTS philgeps_scope_aggregates (
+    id              SERIAL PRIMARY KEY,
+    scope           TEXT NOT NULL UNIQUE,          -- city_lgu|location_context
+    notice_count    INTEGER,
+    source_row_count INTEGER,
+    line_item_count INTEGER,
+    abc_total_php   NUMERIC(20, 2),
+    abc_total_status TEXT,
+    abc_available_total_php NUMERIC(20, 2),
+    contract_total_php NUMERIC(20, 2),
+    contract_total_status TEXT,
+    contract_available_total_php NUMERIC(20, 2),
+    gate_status     TEXT,
+    aggregate_data  JSONB NOT NULL
+);
