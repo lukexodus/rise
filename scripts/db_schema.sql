@@ -295,3 +295,54 @@ CREATE TABLE IF NOT EXISTS errata_queue_metadata (
     artifact_sha256 CHAR(64) NOT NULL,
     loaded_utc      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ============================================================
+-- D54: GAA domain (appropriation line-item grain)
+-- ============================================================
+-- GAA artifacts have inline provenance (no separate manifest).
+-- Grain: scope-level aggregates (national, batac, region1, ilocos_norte)
+-- with department and operating-unit breakdowns.
+
+CREATE TABLE IF NOT EXISTS gaa_scope_aggregates (
+    id              SERIAL PRIMARY KEY,
+    fiscal_year     INTEGER NOT NULL,
+    scope           TEXT NOT NULL,                 -- national|batac|region1|ilocos_norte
+    total_php       NUMERIC(20, 2),
+    detail_rows     INTEGER,
+    mention_rows    INTEGER,
+    rows_with_amounts INTEGER,
+    source_url      TEXT NOT NULL,
+    source_sha256   CHAR(64) NOT NULL,
+    generator       TEXT NOT NULL,
+    units           TEXT,
+    UNIQUE (fiscal_year, scope)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gaa_scope_fy ON gaa_scope_aggregates (fiscal_year, scope);
+
+CREATE TABLE IF NOT EXISTS gaa_breakdowns (
+    id              SERIAL PRIMARY KEY,
+    fiscal_year     INTEGER NOT NULL,
+    scope           TEXT NOT NULL,                 -- national|batac|region1|ilocos_norte
+    breakdown_type  TEXT NOT NULL,                 -- by_department|operating_units|top_operating_units
+    name            TEXT NOT NULL,                 -- department or operating unit name
+    amount_php      NUMERIC(20, 2),
+    department      TEXT,                          -- for operating_units: parent department
+    sort_order      INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (fiscal_year, scope, breakdown_type, name, department)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gaa_breakdowns_scope ON gaa_breakdowns (fiscal_year, scope, breakdown_type);
+
+CREATE TABLE IF NOT EXISTS gaa_reconciliation (
+    id              SERIAL PRIMARY KEY,
+    fiscal_year     INTEGER NOT NULL UNIQUE,
+    detail_sum_thousand NUMERIC(20, 2),
+    grand_total_row_thousand NUMERIC(20, 2),
+    expected_official_thousand NUMERIC(20, 2),
+    tolerance_thousand NUMERIC(20, 2),
+    official_diff_thousand NUMERIC(20, 2),
+    official_reference TEXT,
+    status          TEXT NOT NULL,                 -- pass|fail|not_verifiable
+    detail          TEXT
+);

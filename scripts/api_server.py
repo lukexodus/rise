@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/api_server.py v0.3.0 — RISE read-only API server (D51, D52, D53, ADR 0003).
+"""scripts/api_server.py v0.4.0 — RISE read-only API server (D51-D54, ADR 0003).
 
 FastAPI application serving the canonical provenance model from PostgreSQL.
 Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
@@ -42,7 +42,7 @@ try:
 except ImportError:
     raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
 
-API_VERSION = "v0.3.0"
+API_VERSION = "v0.4.0"
 
 
 # ============================================================
@@ -877,5 +877,152 @@ def get_errata_entry(entry_id: str):
                 adjudication=row["adjudication"],
                 related_entries=related,
             )
+    finally:
+        conn.close()
+
+
+# ============================================================
+# GAA endpoints (D54 — appropriation line-item grain)
+# ============================================================
+
+class GaaScopeAggregate(BaseModel):
+    fiscal_year: int
+    scope: str
+    total_php: Optional[Decimal]
+    detail_rows: Optional[int]
+    mention_rows: Optional[int]
+    rows_with_amounts: Optional[int]
+    source_url: str
+    source_sha256: str
+    generator: str
+
+
+class GaaBreakdown(BaseModel):
+    breakdown_type: str
+    name: str
+    amount_php: Optional[Decimal]
+    department: Optional[str]
+    sort_order: int
+
+
+class GaaReconciliation(BaseModel):
+    fiscal_year: int
+    detail_sum_thousand: Optional[Decimal]
+    grand_total_row_thousand: Optional[Decimal]
+    expected_official_thousand: Optional[Decimal]
+    tolerance_thousand: Optional[Decimal]
+    official_diff_thousand: Optional[Decimal]
+    official_reference: Optional[str]
+    status: str
+
+
+@app.get("/api/v1/gaa/scopes", response_model=list[GaaScopeAggregate], tags=["gaa"])
+def list_gaa_scopes(
+    fiscal_year: Optional[int] = Query(None, description="Filter by fiscal year"),
+):
+    """List GAA scope-level aggregates (national, batac, region1, ilocos_norte)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            query = """
+                SELECT fiscal_year, scope, total_php, detail_rows, mention_rows,
+                       rows_with_amounts, source_url, source_sha256, generator
+                FROM gaa_scope_aggregates
+            """
+            params = []
+            if fiscal_year is not None:
+                query += " WHERE fiscal_year = %s"
+                params.append(fiscal_year)
+            query += " ORDER BY fiscal_year, scope"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                GaaScopeAggregate(
+                    fiscal_year=r["fiscal_year"],
+                    scope=r["scope"],
+                    total_php=r["total_php"],
+                    detail_rows=r["detail_rows"],
+                    mention_rows=r["mention_rows"],
+                    rows_with_amounts=r["rows_with_amounts"],
+                    source_url=r["source_url"],
+                    source_sha256=r["source_sha256"],
+                    generator=r["generator"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/gaa/breakdowns", response_model=list[GaaBreakdown], tags=["gaa"])
+def list_gaa_breakdowns(
+    fiscal_year: int = Query(..., description="Fiscal year (required)"),
+    scope: str = Query(..., description="Scope (national|batac|region1|ilocos_norte)"),
+    breakdown_type: Optional[str] = Query(None, description="Filter by type (by_department|operating_units|top_operating_units)"),
+):
+    """List GAA breakdowns (department/operating-unit) within a scope."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            query = """
+                SELECT breakdown_type, name, amount_php, department, sort_order
+                FROM gaa_breakdowns
+                WHERE fiscal_year = %s AND scope = %s
+            """
+            params = [fiscal_year, scope]
+            if breakdown_type:
+                query += " AND breakdown_type = %s"
+                params.append(breakdown_type)
+            query += " ORDER BY breakdown_type, sort_order"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                GaaBreakdown(
+                    breakdown_type=r["breakdown_type"],
+                    name=r["name"],
+                    amount_php=r["amount_php"],
+                    department=r["department"],
+                    sort_order=r["sort_order"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/gaa/reconciliation", response_model=list[GaaReconciliation], tags=["gaa"])
+def list_gaa_reconciliation(
+    fiscal_year: Optional[int] = Query(None, description="Filter by fiscal year"),
+):
+    """List GAA reconciliation results against official control totals."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            query = """
+                SELECT fiscal_year, detail_sum_thousand, grand_total_row_thousand,
+                       expected_official_thousand, tolerance_thousand, official_diff_thousand,
+                       official_reference, status
+                FROM gaa_reconciliation
+            """
+            params = []
+            if fiscal_year is not None:
+                query += " WHERE fiscal_year = %s"
+                params.append(fiscal_year)
+            query += " ORDER BY fiscal_year"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                GaaReconciliation(
+                    fiscal_year=r["fiscal_year"],
+                    detail_sum_thousand=r["detail_sum_thousand"],
+                    grand_total_row_thousand=r["grand_total_row_thousand"],
+                    expected_official_thousand=r["expected_official_thousand"],
+                    tolerance_thousand=r["tolerance_thousand"],
+                    official_diff_thousand=r["official_diff_thousand"],
+                    official_reference=r["official_reference"],
+                    status=r["status"],
+                )
+                for r in rows
+            ]
     finally:
         conn.close()

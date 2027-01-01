@@ -389,6 +389,53 @@ class TestApiReal(unittest.TestCase):
         self.assertIn("/api/v1/errata/{entry_id}", paths)
         self.assertIn("/api/v1/errata/metadata", paths)
 
+    # ============================================================
+    # GAA tests (D54 — appropriation line-item grain)
+    # ============================================================
+
+    def test_gaa_scopes(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/gaa/scopes")
+        self.assertEqual(status, 200)
+        # 2 FYs × 4 scopes = 8
+        self.assertEqual(len(body), 8)
+        scopes = {(s["fiscal_year"], s["scope"]) for s in body}
+        self.assertIn((2025, "national"), scopes)
+        self.assertIn((2026, "national"), scopes)
+        self.assertIn((2026, "batac"), scopes)
+
+    def test_gaa_national_totals(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/gaa/scopes?fiscal_year=2026")
+        self.assertEqual(status, 200)
+        national = next(s for s in body if s["scope"] == "national")
+        self.assertEqual(int(float(national["total_php"])), 6793162000000)
+
+    def test_gaa_breakdowns(self):
+        status, body = fetch_json(
+            f"{API_BASE}/api/v1/gaa/breakdowns?fiscal_year=2026&scope=national&breakdown_type=by_department"
+        )
+        self.assertEqual(status, 200)
+        self.assertGreater(len(body), 0)
+        # Verify a known department
+        deped = next((b for b in body if "Education" in b["name"]), None)
+        if deped:
+            self.assertIsNotNone(deped["amount_php"])
+
+    def test_gaa_reconciliation(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/gaa/reconciliation")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 2)  # FY2025 + FY2026
+        for recon in body:
+            self.assertEqual(recon["status"], "pass")
+            self.assertEqual(float(recon["official_diff_thousand"]), 0.0)
+
+    def test_openapi_has_gaa_paths(self):
+        status, body = fetch_json(f"{API_BASE}/openapi.json")
+        self.assertEqual(status, 200)
+        paths = body["paths"]
+        self.assertIn("/api/v1/gaa/scopes", paths)
+        self.assertIn("/api/v1/gaa/breakdowns", paths)
+        self.assertIn("/api/v1/gaa/reconciliation", paths)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
