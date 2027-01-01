@@ -1,18 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, Map, Users, BarChart3, Landmark, Database, X,
+import { Home, Landmark, Database, X,
          FileText, AlertCircle, Building2, Receipt, Archive, ScrollText } from "lucide-react";
 
 /**
- * Mobile bottom navigation (D43).
+ * Mobile bottom navigation (D43, updated D59).
  *
- * The six primary destinations stay on the bar. The verified-data viewer pages
- * (/procurement, /errata, /nta, /blgf, /mphilgeps, /portal-awards) — which are
- * read-only surfaces over committed, independently verified artifacts — are
- * reachable through the "Data" overflow button, which opens an accessible
- * bottom sheet. This follows the standard mobile overflow-navigation pattern:
- * cramming 11 items into a 375px bar would make every target too small to tap
- * reliably (WCAG 2.5.5 target-size) and too ambiguous to label.
+ * D59: removed generic template destinations (Search, Map, Community, Analytics)
+ * whose routes no longer exist. The bar now carries only real-data destinations:
+ * Home, Budget, Procurement, NTA Chain, and a Data overflow sheet for the
+ * remaining verified-data viewers (BLGF, mPhilGEPS, Portal Awards, Errata).
  *
  * Accessibility: the sheet is a native <div role="dialog" aria-modal="true">
  * with a visible heading, Escape-to-close, focus moved into the sheet on open
@@ -21,18 +18,14 @@ import { Home, Search, Map, Users, BarChart3, Landmark, Database, X,
  */
 
 const DATA_PAGES = [
-  { id: "procurement",    label: "Procurement",   icon: Receipt,     path: "/procurement",
-    desc: "PhilGEPS 1.5 pilot — gated award records" },
-  { id: "errata",         label: "Errata",        icon: AlertCircle, path: "/errata",
-    desc: "Corrections & adjudication queue" },
-  { id: "nta",            label: "NTA Chain",     icon: Building2,   path: "/nta",
-    desc: "DBM LBM allotment chain FY2024–FY2026" },
   { id: "blgf",           label: "BLGF SRE",      icon: FileText,    path: "/blgf",
     desc: "Statement of Receipts & Expenditures" },
   { id: "mphilgeps",      label: "mPhilGEPS",     icon: Archive,     path: "/mphilgeps",
     desc: "mPhilGEPS 2026 Q3 scope observations" },
   { id: "portal-awards",  label: "Portal Awards", icon: ScrollText,  path: "/portal-awards",
-    desc: "Signed NOA/NTP/PO award documents" },
+    desc: "NOA/NTP/PO award document chains" },
+  { id: "errata",         label: "Errata",        icon: AlertCircle, path: "/errata",
+    desc: "Corrections & adjudication queue" },
 ];
 
 export function BottomNavigation() {
@@ -43,12 +36,10 @@ export function BottomNavigation() {
   const navigate = useNavigate();
 
   const navItems = [
-    { id: "home",      label: "Home",      icon: Home,       path: "/" },
-    { id: "search",    label: "Search",    icon: Search,     path: "/search" },
-    { id: "map",       label: "Map",       icon: Map,        path: "/map" },
-    { id: "community", label: "Community", icon: Users,      path: "/community" },
-    { id: "analytics", label: "Analytics", icon: BarChart3,  path: "/analytics" },
-    { id: "budget",    label: "Budget",    icon: Landmark,   path: "/budget" },
+    { id: "home",         label: "Home",         icon: Home,      path: "/" },
+    { id: "budget",       label: "Budget",       icon: Landmark,  path: "/budget" },
+    { id: "procurement",  label: "Procurement",  icon: Receipt,   path: "/procurement" },
+    { id: "nta",          label: "NTA Chain",    icon: Building2, path: "/nta" },
   ];
 
   const isDataPageActive = DATA_PAGES.some((p) => location.pathname.startsWith(p.path));
@@ -94,7 +85,7 @@ export function BottomNavigation() {
   return (
     <>
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
-        <div className="grid grid-cols-7">
+        <div className="grid grid-cols-5">
           {navItems.map((item) => {
             const IconComponent = item.icon;
             return (

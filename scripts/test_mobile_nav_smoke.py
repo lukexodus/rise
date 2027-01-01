@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Browser smoke test for the D43 mobile bottom-navigation Data sheet.
+"""Browser smoke test for the mobile bottom-navigation Data sheet (D43, updated D59).
 
 Optional integration test (needs Playwright + a running preview):
   cd rise-frontend && npm run build && npx vite preview --port 4173 &
   RISE_PREVIEW_BASE=http://localhost:4173 python3 scripts/test_mobile_nav_smoke.py
 
 Verifies, at a 375px mobile viewport:
-  - the bottom bar renders 7 targets (6 primary + Data overflow), each with a
-    text label (never icon-only);
+  - the bottom bar renders 5 targets (4 primary + Data overflow), each with a
+    text label (never icon-only). D59: primary targets are real-data
+    destinations only (Home, Budget, Procurement, NTA Chain) — the generic
+    template destinations (Search, Map, Community, Analytics) were removed
+    with their routes;
   - the Data button opens an accessible dialog (role=dialog, aria-modal,
-    labelled by a visible heading) listing all 6 verified-data viewer pages;
+    labelled by a visible heading) listing the 4 remaining verified-data
+    viewer pages (BLGF SRE, mPhilGEPS, Portal Awards, Errata);
   - every sheet destination renders a text label + description;
   - Escape closes the sheet and restores focus to the Data trigger;
   - the focus trap keeps Tab inside the sheet while open;
@@ -28,12 +32,10 @@ from playwright.async_api import async_playwright
 BASE = os.environ.get("RISE_PREVIEW_BASE", "http://localhost:4173").rstrip("/")
 
 DATA_PAGES = [
-    ("/procurement", "Procurement"),
-    ("/errata", "Errata"),
-    ("/nta", "NTA Chain"),
     ("/blgf", "BLGF SRE"),
     ("/mphilgeps", "mPhilGEPS"),
     ("/portal-awards", "Portal Awards"),
+    ("/errata", "Errata"),
 ]
 
 
@@ -61,17 +63,20 @@ async def main():
             sys.exit(0)
         await page.wait_for_timeout(500)
 
-        # --- bottom bar: 7 targets, each with a text label ---
+        # --- bottom bar: 5 targets, each with a text label ---
         bar = await page.query_selector("div.fixed.bottom-0")
         check(bar is not None, "bottom navigation bar present at 375px")
         links = await page.query_selector_all("div.fixed.bottom-0 a, div.fixed.bottom-0 button")
-        check(len(links) == 7, f"bottom bar has 7 targets ({len(links)})")
+        check(len(links) == 5, f"bottom bar has 5 targets ({len(links)})")
         labels = []
         for el in links:
             t = (await el.inner_text()).strip()
             labels.append(t)
-        for expected in ("Home", "Search", "Map", "Community", "Analytics", "Budget", "Data"):
+        for expected in ("Home", "Budget", "Procurement", "NTA Chain", "Data"):
             check(any(expected in l for l in labels), f"bottom bar label rendered: {expected}")
+        # D59: generic template destinations must be gone from the bar
+        for removed in ("Search", "Map", "Community", "Analytics"):
+            check(not any(removed in l for l in labels), f"removed template label absent from bar: {removed}")
 
         # --- Data button opens the sheet ---
         data_btn = await page.query_selector('button[aria-label*="Data viewers"]')
@@ -94,11 +99,14 @@ async def main():
             if heading:
                 check("Verified data" in (await heading.inner_text()), "sheet heading names verified data viewers")
 
-        # --- all 6 data pages listed with text labels ---
-        body = await page.inner_text("body")
+        # --- all 4 data pages listed with text labels (scoped to the dialog) ---
+        dialog_text = await dialog.inner_text()
         for path, label in DATA_PAGES:
-            check(label in body, f"sheet lists destination: {label}")
-        check("Read-only surfaces" in body, "sheet explains read-only posture")
+            check(label in dialog_text, f"sheet lists destination: {label}")
+        # D59: Procurement and NTA Chain moved to the main bar, not the sheet
+        for moved in ("Procurement", "NTA Chain"):
+            check(moved not in dialog_text, f"main-bar destination not duplicated in sheet: {moved}")
+        check("Read-only surfaces" in dialog_text, "sheet explains read-only posture")
 
         # --- focus moved into the sheet ---
         focused_in_sheet = await page.evaluate(

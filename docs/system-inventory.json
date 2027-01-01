@@ -3,13 +3,26 @@
   "generator": "build_system_inventory.py v0.1.0",
   "repo_root_note": "paths are relative to the repository root",
   "counts": {
-    "scripts": 37,
+    "scripts": 46,
     "manifests": 7,
     "artifacts": 9,
-    "ui_routes": 18,
-    "test_suites": 19
+    "ui_routes": 9,
+    "test_suites": 20
   },
   "scripts": [
+    {
+      "path": "scripts/api_server.py",
+      "kind": "utility",
+      "version": "0.5.0",
+      "role": "RISE read-only API server (D51-D57, ADR 0003).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_NAME",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
     {
       "path": "scripts/build_errata_queue.py",
       "kind": "artifact_builder",
@@ -88,11 +101,105 @@
       "opt_in_env_gates": []
     },
     {
+      "path": "scripts/load_batac_portal_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load Batac portal artifact into PostgreSQL (D55).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
+      "path": "scripts/load_blgf_sre_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load BLGF SRE artifact JSON into PostgreSQL (D52, ADR 0003).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
+      "path": "scripts/load_dbm_nta_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load DBM NTA artifact JSON into PostgreSQL (D51, ADR 0003).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
+      "path": "scripts/load_errata_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load errata queue JSON into PostgreSQL (D53, ADR 0003).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
+      "path": "scripts/load_gaa_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load GAA artifact JSON into PostgreSQL (D54, ADR 0003).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
+      "path": "scripts/load_mphilgeps_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load mPhilGEPS artifact into PostgreSQL (D56).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
+      "path": "scripts/load_philgeps_to_db.py",
+      "kind": "utility",
+      "version": "0.1.0",
+      "role": "load PhilGEPS artifact into PostgreSQL (D57).",
+      "opt_in_env_gates": [
+        "RISE_DB_HOST",
+        "RISE_DB_PASSWORD",
+        "RISE_DB_PORT",
+        "RISE_DB_USER"
+      ]
+    },
+    {
       "path": "scripts/reprovision_sources.py",
       "kind": "source_acquisition",
       "version": "0.2.0",
       "role": "reprovision_sources.py v0.2.0",
       "opt_in_env_gates": []
+    },
+    {
+      "path": "scripts/test_api_server.py",
+      "kind": "test_suite",
+      "version": null,
+      "role": "scripts/test_api_server.py — tests for the RISE read-only API (D51).",
+      "opt_in_env_gates": [
+        "RISE_API_BASE",
+        "RISE_API_TEST_REAL"
+      ]
     },
     {
       "path": "scripts/test_build_errata_queue.py",
@@ -208,7 +315,7 @@
       "path": "scripts/test_mobile_nav_smoke.py",
       "kind": "test_suite",
       "version": null,
-      "role": "Browser smoke test for the D43 mobile bottom-navigation Data sheet.",
+      "role": "Browser smoke test for the mobile bottom-navigation Data sheet (D43, updated D59).",
       "opt_in_env_gates": [
         "RISE_PREVIEW_BASE"
       ]
@@ -506,18 +613,6 @@
       "element": "Layout"
     },
     {
-      "path": "search",
-      "element": "SearchPage"
-    },
-    {
-      "path": "map",
-      "element": "MapPage"
-    },
-    {
-      "path": "analytics",
-      "element": "AnalyticsPage"
-    },
-    {
       "path": "budget",
       "element": "RealBudgetPage"
     },
@@ -546,35 +641,19 @@
       "element": "PortalAwardsPage"
     },
     {
-      "path": "community",
-      "element": "CommunityLayout"
-    },
-    {
-      "path": "post/:postId",
-      "element": "ReportPostPage"
-    },
-    {
-      "path": "project/:projectId",
-      "element": "ProjectDetailPage"
-    },
-    {
-      "path": "list/:category",
-      "element": "ProjectListPage"
-    },
-    {
-      "path": "notifications",
-      "element": "NotificationsPage"
-    },
-    {
-      "path": "profile",
-      "element": "Profile"
-    },
-    {
       "path": "*",
       "element": "NotFound"
     }
   ],
   "test_suites": [
+    {
+      "path": "scripts/test_api_server.py",
+      "opt_in_env_gates": [
+        "RISE_API_BASE",
+        "RISE_API_TEST_REAL"
+      ],
+      "has_real_mode": true
+    },
     {
       "path": "scripts/test_build_errata_queue.py",
       "opt_in_env_gates": [
@@ -728,5 +807,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2027-01-01T02:56:01Z"
+  "generated_utc": "2027-01-01T04:25:31Z"
 }
