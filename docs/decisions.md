@@ -574,3 +574,13 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - **Production architecture state:** 7 domains (dbm-nta: 1338, blgf-sre: 164, errata: 93, gaa: 143, batac-portal: 54, mphilgeps: 35, philgeps: 1316 rows), 23 API endpoints, 52 tests, OpenAPI 3.1, API v0.7.0. ALL 7 artifact domains now loaded.
 - **Constraints maintained:** local-only; no push/deployment; read-only API; committed JSON artifacts remain authoritative.
 - **Stated limitations:** frontend still reads static JSON (API consumption not yet implemented); LBM 85-B remains unlocatable; 1 authorization-gated goal gap remains (domain-expert/procurement/accounting/legal review — requires explicit user authorization).
+
+---
+
+## 2027-01-01 — D58. Domain-expert review package prepared — organizes all findings requiring procurement/accounting/legal expertise; separates 5 genuine domain questions from 21 scanner-artifact withholdings; 22 specific expert questions across 3 domains; ready for user-authorized review
+- **Slice:** `docs/domain-expert-review-package.md` (new document) — comprehensive review package organizing all findings that require domain expertise.
+- **Key finding:** Of 26 material-severity errata entries, **25 are scanner-artifact cell withholdings** (OCR errors in source PDFs — data quality issues, not domain questions). Only **1 genuine accounting conflict** exists (BLGF vs DBM FY2024 Municipality −₱5,857,153.54), plus declared entries for procurement (PhilGEPS gate failures, Batac portal award sets, mPhilGEPS separation) and legal (WP-JSON drift, publication posture, ADR ratification).
+- **Package contents:** (A) Accounting — 1 material cross-provider conflict + 1 spreadsheet integrity issue + 21 scanner-artifact withholdings (no expert needed); (B) Procurement — PhilGEPS gate failures, Batac portal document chain, mPhilGEPS cross-system separation; (C) Legal/Privacy — WP-JSON drift, data publication posture, ADR ratification. **22 specific questions** organized by domain with evidence links and API endpoints.
+- **Purpose:** This package does NOT close the authorization gap (the actual review requires explicit user authorization per goal constraints). It creates the concrete deliverable that makes the review process ready to execute when the user authorizes engagement with domain experts.
+- **Goal state:** 19/20 requirements MET. The 1 remaining gap (domain-expert review) now has a ready-to-execute review package. The gap can only be closed by explicit user authorization to engage qualified procurement/accounting/legal experts.
+- **Constraints maintained:** local-only; no external communication (the package is a local file, not sent to anyone); no push/deployment.
