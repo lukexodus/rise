@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/api_server.py v0.5.0 — RISE read-only API server (D51-D55, ADR 0003).
+"""scripts/api_server.py v0.5.0 — RISE read-only API server (D51-D56, ADR 0003).
 
 FastAPI application serving the canonical provenance model from PostgreSQL.
 Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
@@ -42,7 +42,7 @@ try:
 except ImportError:
     raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
 
-API_VERSION = "v0.5.0"
+API_VERSION = "v0.6.0"
 
 
 # ============================================================
@@ -1092,5 +1092,69 @@ def list_batac_portal_award_sets():
                 withheld_fields=r["withheld_fields"] if isinstance(r["withheld_fields"], list) else [],
                 document_keys=r["document_keys"] if isinstance(r["document_keys"], list) else [],
             ) for r in rows]
+    finally:
+        conn.close()
+
+
+# ============================================================
+# mPhilGEPS endpoints (D56 — procurement line-item grain)
+# ============================================================
+
+class MphilgepsDocument(BaseModel):
+    doc_key: str
+    period: str
+    system: Optional[str]
+    status: Optional[str]
+    rows_total: Optional[int]
+
+class MphilgepsRow(BaseModel):
+    row_number: Optional[int]
+    row_data: dict
+
+class MphilgepsAggregate(BaseModel):
+    aggregate_type: str
+    aggregate_data: dict
+
+@app.get("/api/v1/mphilgeps/documents", response_model=list[MphilgepsDocument], tags=["mphilgeps"])
+def list_mphilgeps_documents():
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("SELECT doc_key, period, system, status, rows_total FROM mphilgeps_documents ORDER BY doc_key")
+            return [MphilgepsDocument(**r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+@app.get("/api/v1/mphilgeps/documents/{doc_key}/rows", response_model=list[MphilgepsRow], tags=["mphilgeps"])
+def get_mphilgeps_rows(doc_key: str, limit: int = Query(50, ge=1, le=200)):
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("SELECT id FROM mphilgeps_documents WHERE doc_key = %s", (doc_key,))
+            doc = cur.fetchone()
+            if not doc:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+            cur.execute(
+                "SELECT row_number, row_data FROM mphilgeps_rows WHERE document_id = %s ORDER BY row_number LIMIT %s",
+                (doc["id"], limit),
+            )
+            return [MphilgepsRow(row_number=r["row_number"], row_data=r["row_data"]) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+@app.get("/api/v1/mphilgeps/documents/{doc_key}/aggregates", response_model=list[MphilgepsAggregate], tags=["mphilgeps"])
+def get_mphilgeps_aggregates(doc_key: str):
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("SELECT id FROM mphilgeps_documents WHERE doc_key = %s", (doc_key,))
+            doc = cur.fetchone()
+            if not doc:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+            cur.execute(
+                "SELECT aggregate_type, aggregate_data FROM mphilgeps_aggregates WHERE document_id = %s",
+                (doc["id"],),
+            )
+            return [MphilgepsAggregate(aggregate_type=r["aggregate_type"], aggregate_data=r["aggregate_data"]) for r in cur.fetchall()]
     finally:
         conn.close()

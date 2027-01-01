@@ -549,3 +549,15 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - **Production architecture state:** 5 domains (dbm-nta: 1338, blgf-sre: 164, errata: 93, gaa: 143, batac-portal: 54 rows), 18 API endpoints, 43 tests, OpenAPI 3.1, API v0.5.0.
 - **Constraints maintained:** local-only; no push/deployment; read-only API; committed JSON artifacts remain authoritative.
 - **Stated limitations:** remaining domains: PhilGEPS (647 notices), mPhilGEPS; frontend still reads static JSON; LBM 85-B (FY2023 final) remains unlocatable.
+
+---
+
+## 2027-01-01 — D56. mPhilGEPS domain loaded into PostgreSQL — procurement line-item grain as sixth domain; 35 rows (1 document, 31 selected rows, 2 aggregates); 3 new API endpoints; 48 tests both modes; 21 OpenAPI paths across 6 domains
+- **Slice:** `scripts/db_schema.sql` v0.5.0→**v0.6.0** (adds `mphilgeps_documents`, `mphilgeps_rows`, `mphilgeps_aggregates`) + `scripts/load_mphilgeps_to_db.py` v0.1.0 + `scripts/api_server.py` v0.5.0→**v0.6.0** (3 new endpoints) + `scripts/test_api_server.py` (48 tests, +5 mPhilGEPS).
+- **mPhilGEPS grain:** procurement line-item (31 selected rows from 81,801 total, each with ~50 fields stored as JSONB) + status/lot-type aggregates. Distinct from Batac portal's document-level grain — mPhilGEPS is line-item-level within notices.
+- **Loader verification:** 35 rows (1 source file, 1 document, 31 selected rows, 2 aggregates). rows_total=81,801 verified. status_counts and lot_type_counts aggregates loaded.
+- **API verification:** 3 new endpoints — `GET /api/v1/mphilgeps/documents`, `GET /api/v1/mphilgeps/documents/{doc_key}/rows` (paginated), `GET /api/v1/mphilgeps/documents/{doc_key}/aggregates`. 404 fail-closed. 21 OpenAPI paths total across 6 domains.
+- **Test results:** 48/48 both modes (7 synthetic + 41 real). New tests: documents list, rows pagination, aggregates, 404, OpenAPI paths.
+- **Production architecture state:** 6 domains (dbm-nta: 1338, blgf-sre: 164, errata: 93, gaa: 143, batac-portal: 54, mphilgeps: 35 rows), 21 API endpoints, 48 tests, OpenAPI 3.1, API v0.6.0.
+- **Constraints maintained:** local-only; no push/deployment; read-only API; committed JSON artifacts remain authoritative.
+- **Stated limitations:** remaining domain: PhilGEPS (647 notices, largest); frontend still reads static JSON; LBM 85-B remains unlocatable; 2 authorization-gated goal gaps remain (domain-expert review, raw-PDF-level re-derivation).

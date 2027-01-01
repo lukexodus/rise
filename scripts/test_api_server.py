@@ -468,6 +468,45 @@ class TestApiReal(unittest.TestCase):
         self.assertIn("/api/v1/batac-portal/award-sets", paths)
 
 
+
+    # ============================================================
+    # mPhilGEPS tests (D56 — procurement line-item grain)
+    # ============================================================
+
+    def test_mphilgeps_documents(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/mphilgeps/documents")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 1)
+        self.assertEqual(body[0]["doc_key"], "mphilgeps-2026-q3")
+        self.assertEqual(body[0]["rows_total"], 81801)
+
+    def test_mphilgeps_rows(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/mphilgeps/documents/mphilgeps-2026-q3/rows?limit=5")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 5)
+        self.assertIn("row_data", body[0])
+
+    def test_mphilgeps_aggregates(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/mphilgeps/documents/mphilgeps-2026-q3/aggregates")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 2)
+        types = {a["aggregate_type"] for a in body}
+        self.assertIn("status_counts", types)
+        self.assertIn("lot_type_counts", types)
+
+    def test_mphilgeps_404(self):
+        status, _ = fetch_json(f"{API_BASE}/api/v1/mphilgeps/documents/nonexistent/rows")
+        self.assertEqual(status, 404)
+
+    def test_openapi_has_mphilgeps_paths(self):
+        status, body = fetch_json(f"{API_BASE}/openapi.json")
+        self.assertEqual(status, 200)
+        paths = body["paths"]
+        self.assertIn("/api/v1/mphilgeps/documents", paths)
+        self.assertIn("/api/v1/mphilgeps/documents/{doc_key}/rows", paths)
+        self.assertIn("/api/v1/mphilgeps/documents/{doc_key}/aggregates", paths)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

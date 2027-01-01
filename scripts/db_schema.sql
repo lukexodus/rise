@@ -384,3 +384,37 @@ CREATE TABLE IF NOT EXISTS batac_portal_award_sets (
     document_keys   JSONB DEFAULT '[]'::jsonb,
     award_set_metadata JSONB DEFAULT '{}'::jsonb
 );
+
+-- ============================================================
+-- D56: mPhilGEPS domain (procurement line-item grain)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS mphilgeps_documents (
+    id              SERIAL PRIMARY KEY,
+    doc_key         TEXT NOT NULL UNIQUE,
+    period          TEXT NOT NULL,
+    system          TEXT,
+    status          TEXT,
+    rows_total      INTEGER,
+    source_file_id  INTEGER REFERENCES source_files (id),
+    generator       TEXT NOT NULL,
+    document_metadata JSONB DEFAULT '{}'::jsonb
+);
+
+CREATE TABLE IF NOT EXISTS mphilgeps_rows (
+    id              SERIAL PRIMARY KEY,
+    document_id     INTEGER NOT NULL REFERENCES mphilgeps_documents (id),
+    row_number      INTEGER,
+    row_data        JSONB NOT NULL,
+    UNIQUE (document_id, row_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_mphilgeps_rows_doc ON mphilgeps_rows (document_id);
+
+CREATE TABLE IF NOT EXISTS mphilgeps_aggregates (
+    id              SERIAL PRIMARY KEY,
+    document_id     INTEGER NOT NULL REFERENCES mphilgeps_documents (id),
+    aggregate_type  TEXT NOT NULL,                 -- status_counts|lot_type_counts
+    aggregate_data  JSONB NOT NULL,
+    UNIQUE (document_id, aggregate_type)
+);
