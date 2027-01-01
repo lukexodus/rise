@@ -14,7 +14,7 @@ import {
 /**
  * NTA chain viewer (D40) — read-only surface over
  * rise-frontend/public/data/dbm-nta-regional.json (DBM Local Budget
- * Memoranda Annex A, FY2020–FY2026, indicative→final pairs).
+ * Memoranda Annex A, FY2020–FY2026, indicative/adjusted/final document roles).
  *
  * Fail-closed posture carried into the UI: artifact and document statuses are
  * rendered VERBATIM (this artifact is REVIEW — regional aggregates only,
@@ -330,8 +330,7 @@ function CrossDocumentSection({ cross }: { cross: Record<string, unknown> }) {
               </table>
             </div>
             <p className="text-xs text-gray-500 mt-2">
-              Pool invariance indicative→final holds within each fiscal year (the pool does not change between indicative
-              and final documents; only its distribution across LGU types does).
+              Pool invariance across document roles holds within each fiscal year where multiple documents exist (the pool does not change between indicative/adjusted/final documents; only its distribution across LGU types does).
             </p>
           </Collapse>
         )}
@@ -365,7 +364,7 @@ function CrossDocumentSection({ cross }: { cross: Record<string, unknown> }) {
         )}
 
         {region1 && (
-          <Collapse summary={<span>Region I row chain (indicative→final per fiscal year)</span>}>
+          <Collapse summary={<span>Region I row chain (all document roles per fiscal year)</span>}>
             <div className="overflow-x-auto -mx-4 px-4">
               <table className="min-w-full text-sm">
                 <thead>
@@ -434,6 +433,19 @@ export default function NtaChainPage() {
     return acc;
   }, {});
 
+  /** D50: derive the chain role label from document keys rather than
+   *  hardcoding "indicative → final". Document keys end with the role
+   *  (indicative|adjusted|final). FY2020 has final only; FY2022 has
+   *  indicative → adjusted; FY2023 has indicative only; FY2026 has
+   *  indicative → adjusted → final. */
+  function chainRoleLabel(fyDocs: NtaDoc[]): string {
+    const roles = fyDocs.map((d) => {
+      const m = d.key.match(/(indicative|adjusted|final)$/);
+      return m ? m[1] : "unknown";
+    });
+    return roles.join(" → ");
+  }
+
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6">
       <header className="mb-6">
@@ -466,7 +478,7 @@ export default function NtaChainPage() {
       {Object.entries(byFy).map(([fy, fyDocs]) => (
         <section key={fy} aria-labelledby={`fy-${fy}-h`} className="mb-8">
           <h2 id={`fy-${fy}-h`} className="font-heading text-lg text-[#1A3E73] mb-3">
-            FY{fy} chain ({fyDocs.length} document{fyDocs.length === 1 ? "" : "s"}: indicative → final)
+            FY{fy} chain ({fyDocs.length} document{fyDocs.length === 1 ? "" : "s"}: {chainRoleLabel(fyDocs)})
           </h2>
           <div className="space-y-3">
             {fyDocs.map((d) => (
