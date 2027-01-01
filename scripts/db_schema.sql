@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS identity_checks (
     id              SERIAL PRIMARY KEY,
     document_id     INTEGER NOT NULL REFERENCES source_documents (id),
     check_type      TEXT NOT NULL,                 -- e.g. 'rows_present', 'row_identities', 'grand_row_identity'
-    status          TEXT NOT NULL CHECK (status IN ('pass', 'fail', 'not_verifiable')),
+    status          TEXT NOT NULL CHECK (status IN ('pass', 'fail', 'not_verifiable', 'outliers_present', 'grain_difference', 'observation')),
     detail          TEXT NOT NULL,
     diff_numeric    NUMERIC(20, 2),
     UNIQUE (document_id, check_type)
@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS cross_document_checks (
     to_document_key     TEXT,
     computed_diff       NUMERIC(20, 2),
     memo_stated_diff    NUMERIC(20, 2),
-    status              TEXT NOT NULL CHECK (status IN ('pass', 'fail', 'not_verifiable', 'observation')),
+    status              TEXT NOT NULL CHECK (status IN ('pass', 'fail', 'not_verifiable', 'observation', 'outliers_present', 'grain_difference')),
     memo_corroborated   BOOLEAN NOT NULL DEFAULT FALSE,
     detail              TEXT NOT NULL
 );
@@ -182,3 +182,73 @@ CREATE TABLE IF NOT EXISTS load_runs (
     status          TEXT NOT NULL CHECK (status IN ('PASS', 'FAIL')),
     detail          TEXT
 );
+
+-- ============================================================
+-- D52: Multi-grain domain extensions
+-- ============================================================
+-- Finding: observation grain is inherently domain-specific.
+-- DBM NTA uses region_observations (region × column matrix).
+-- BLGF SRE uses LGU-level financial data (individual LGU × line item).
+-- Domain-specific observation tables coexist with shared provenance tables.
+
+-- Add document_metadata JSONB for domain-specific document fields
+-- (DBM: lbm_number, annex_page, terminology, formula_basis)
+-- (BLGF: report_status, unit_label, title_rows_observed)
+ALTER TABLE source_documents ADD COLUMN IF NOT EXISTS document_metadata JSONB DEFAULT '{}'::jsonb;
+
+-- ============================================================
+-- BLGF SRE domain tables (LGU-level grain)
+-- ============================================================
+
+-- BLGF SRE scope fields: Batac City's own financial line items
+-- Grain: financial line item (identified by field key + header path)
+CREATE TABLE IF NOT EXISTS blgf_sre_scope_fields (
+    id              SERIAL PRIMARY KEY,
+    document_id     INTEGER NOT NULL REFERENCES source_documents (id),
+    field_key       TEXT NOT NULL,                 -- e.g. 'rpt_total', 'tax_on_business'
+    column_letter   TEXT,                          -- e.g. 'H', 'I'
+    header_path     TEXT NOT NULL,                 -- full hierarchical header path
+    raw_value       TEXT,                          -- raw string from source
+    value_numeric   NUMERIC(20, 2),                -- NULL when withheld
+    codes           TEXT[],                        -- e.g. ['float_noise_rounded']
+    withheld        BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (document_id, field_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blgf_scope_fields_doc ON blgf_sre_scope_fields (document_id);
+
+-- BLGF SRE LGU-level observations: per-LGU row data from the SRE
+-- Grain: individual LGU × financial column
+CREATE TABLE IF NOT EXISTS blgf_sre_lgu_observations (
+    id              SERIAL PRIMARY KEY,
+    document_id     INTEGER NOT NULL REFERENCES source_documents (id),
+    lgu_name        TEXT NOT NULL,
+    lgu_type        TEXT NOT NULL,                 -- City|Municipality|Province
+    column_name     TEXT NOT NULL,                 -- e.g. 'net_increase_decrease_in_funds'
+    column_letter   TEXT,                          -- e.g. 'BA'
+    row_number      INTEGER,                       -- source row number
+    raw_value       TEXT,
+    value_numeric   NUMERIC(20, 2),                -- NULL when withheld
+    codes           TEXT[],
+    withheld        BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (document_id, lgu_name, column_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blgf_lgu_obs_doc ON blgf_sre_lgu_observations (document_id);
+CREATE INDEX IF NOT EXISTS idx_blgf_lgu_obs_type ON blgf_sre_lgu_observations (document_id, lgu_type);
+CREATE INDEX IF NOT EXISTS idx_blgf_lgu_obs_withheld ON blgf_sre_lgu_observations (document_id, withheld);
+
+-- BLGF SRE region aggregates: sums by LGU type within a region
+-- Grain: region × LGU type
+CREATE TABLE IF NOT EXISTS blgf_sre_region_sums (
+    id              SERIAL PRIMARY KEY,
+    document_id     INTEGER NOT NULL REFERENCES source_documents (id),
+    region_name     TEXT NOT NULL,                 -- e.g. 'Region I'
+    lgu_type        TEXT NOT NULL,                 -- City|Municipality|Province
+    sum_numeric     NUMERIC(20, 2),
+    lgu_count       INTEGER NOT NULL,
+    withheld_cells  INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (document_id, region_name, lgu_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blgf_region_sums_doc ON blgf_sre_region_sums (document_id);

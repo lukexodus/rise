@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/api_server.py v0.1.0 — RISE read-only API server (D51, ADR 0003).
+"""scripts/api_server.py v0.2.0 — RISE read-only API server (D51, D52, ADR 0003).
 
 FastAPI application serving the canonical provenance model from PostgreSQL.
 Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
@@ -42,7 +42,7 @@ try:
 except ImportError:
     raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
 
-API_VERSION = "v0.1.0"
+API_VERSION = "v0.2.0"
 
 
 # ============================================================
@@ -432,6 +432,264 @@ def get_cross_document_diffs(
                 params.append(check_type)
             query += " ORDER BY fiscal_year_from, check_type"
             cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                CrossDocumentDiff(
+                    check_type=r["check_type"],
+                    fiscal_year_from=r["fiscal_year_from"],
+                    fiscal_year_to=r["fiscal_year_to"],
+                    from_document_key=r["from_document_key"],
+                    to_document_key=r["to_document_key"],
+                    computed_diff=r["computed_diff"],
+                    memo_stated_diff=r["memo_stated_diff"],
+                    status=r["status"],
+                    memo_corroborated=r["memo_corroborated"],
+                    detail=r["detail"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+# ============================================================
+# BLGF SRE endpoints (D52 — second domain, LGU-level grain)
+# ============================================================
+
+class BlgfScopeField(BaseModel):
+    field_key: str
+    column_letter: Optional[str]
+    header_path: str
+    raw_value: Optional[str]
+    value_numeric: Optional[Decimal]
+    codes: list[str]
+    withheld: bool
+
+
+class BlgfScopeFieldsResponse(BaseModel):
+    doc_key: str
+    total: int
+    withheld_count: int
+    fields: list[BlgfScopeField]
+
+
+class BlgfRegionSum(BaseModel):
+    region_name: str
+    lgu_type: str
+    sum_numeric: Optional[Decimal]
+    lgu_count: int
+    withheld_cells: int
+
+
+class BlgfLguObservation(BaseModel):
+    lgu_name: str
+    lgu_type: str
+    column_name: str
+    column_letter: Optional[str]
+    row_number: Optional[int]
+    raw_value: Optional[str]
+    value_numeric: Optional[Decimal]
+    codes: list[str]
+    withheld: bool
+
+
+@app.get("/api/v1/blgf-sre/documents", response_model=list[DocumentSummary], tags=["blgf-sre"])
+def list_blgf_documents(
+    fiscal_year: Optional[int] = Query(None, description="Filter by fiscal year"),
+):
+    """List all BLGF SRE documents with summary provenance."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            query = """
+                SELECT sd.doc_key, sd.domain, sd.lbm_number, sd.fiscal_year, sd.role,
+                       sd.memo_date, sd.status, sd.producer_version, sd.withheld_cell_count,
+                       sf.sha256 AS source_sha256, sf.url AS source_url
+                FROM source_documents sd
+                JOIN source_files sf ON sf.id = sd.source_file_id
+                WHERE sd.domain = 'blgf-sre'
+            """
+            params = []
+            if fiscal_year is not None:
+                query += " AND sd.fiscal_year = %s"
+                params.append(fiscal_year)
+            query += " ORDER BY sd.fiscal_year"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                DocumentSummary(
+                    doc_key=r["doc_key"],
+                    domain=r["domain"],
+                    lbm_number=r["lbm_number"],
+                    fiscal_year=r["fiscal_year"],
+                    role=r["role"],
+                    memo_date=str(r["memo_date"]) if r["memo_date"] else None,
+                    status=r["status"],
+                    producer_version=r["producer_version"],
+                    withheld_cell_count=r["withheld_cell_count"],
+                    source_sha256=r["source_sha256"],
+                    source_url=r["source_url"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/blgf-sre/documents/{doc_key}/scope-fields", response_model=BlgfScopeFieldsResponse, tags=["blgf-sre"])
+def get_blgf_scope_fields(doc_key: str):
+    """Get BLGF SRE scope fields (Batac City's own financial line items)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                "SELECT id FROM source_documents WHERE doc_key = %s AND domain = 'blgf-sre'",
+                (doc_key,),
+            )
+            doc_row = cur.fetchone()
+            if not doc_row:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+            doc_id = doc_row["id"]
+
+            cur.execute(
+                """
+                SELECT field_key, column_letter, header_path, raw_value, value_numeric, codes, withheld
+                FROM blgf_sre_scope_fields
+                WHERE document_id = %s
+                ORDER BY field_key
+                """,
+                (doc_id,),
+            )
+            rows = cur.fetchall()
+            withheld_count = sum(1 for r in rows if r["withheld"])
+            return BlgfScopeFieldsResponse(
+                doc_key=doc_key,
+                total=len(rows),
+                withheld_count=withheld_count,
+                fields=[
+                    BlgfScopeField(
+                        field_key=r["field_key"],
+                        column_letter=r["column_letter"],
+                        header_path=r["header_path"],
+                        raw_value=r["raw_value"],
+                        value_numeric=r["value_numeric"],
+                        codes=r["codes"] or [],
+                        withheld=r["withheld"],
+                    )
+                    for r in rows
+                ],
+            )
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/blgf-sre/documents/{doc_key}/region-sums", response_model=list[BlgfRegionSum], tags=["blgf-sre"])
+def get_blgf_region_sums(doc_key: str):
+    """Get BLGF SRE region-level sums by LGU type."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                "SELECT id FROM source_documents WHERE doc_key = %s AND domain = 'blgf-sre'",
+                (doc_key,),
+            )
+            doc_row = cur.fetchone()
+            if not doc_row:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+            doc_id = doc_row["id"]
+
+            cur.execute(
+                """
+                SELECT region_name, lgu_type, sum_numeric, lgu_count, withheld_cells
+                FROM blgf_sre_region_sums
+                WHERE document_id = %s
+                ORDER BY region_name, lgu_type
+                """,
+                (doc_id,),
+            )
+            rows = cur.fetchall()
+            return [
+                BlgfRegionSum(
+                    region_name=r["region_name"],
+                    lgu_type=r["lgu_type"],
+                    sum_numeric=r["sum_numeric"],
+                    lgu_count=r["lgu_count"],
+                    withheld_cells=r["withheld_cells"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/blgf-sre/documents/{doc_key}/lgu-observations", response_model=list[BlgfLguObservation], tags=["blgf-sre"])
+def get_blgf_lgu_observations(
+    doc_key: str,
+    withheld_only: bool = Query(False, description="Show only withheld cells"),
+    lgu_type: Optional[str] = Query(None, description="Filter by LGU type (City|Municipality|Province)"),
+):
+    """Get BLGF SRE LGU-level observations (withheld cells from identity scan)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                "SELECT id FROM source_documents WHERE doc_key = %s AND domain = 'blgf-sre'",
+                (doc_key,),
+            )
+            doc_row = cur.fetchone()
+            if not doc_row:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+            doc_id = doc_row["id"]
+
+            query = """
+                SELECT lgu_name, lgu_type, column_name, column_letter, row_number,
+                       raw_value, value_numeric, codes, withheld
+                FROM blgf_sre_lgu_observations
+                WHERE document_id = %s
+            """
+            params = [doc_id]
+            if withheld_only:
+                query += " AND withheld = TRUE"
+            if lgu_type:
+                query += " AND lgu_type = %s"
+                params.append(lgu_type)
+            query += " ORDER BY lgu_name, column_name"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                BlgfLguObservation(
+                    lgu_name=r["lgu_name"],
+                    lgu_type=r["lgu_type"],
+                    column_name=r["column_name"],
+                    column_letter=r["column_letter"],
+                    row_number=r["row_number"],
+                    raw_value=r["raw_value"],
+                    value_numeric=r["value_numeric"],
+                    codes=r["codes"] or [],
+                    withheld=r["withheld"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/blgf-sre/cross-document/checks", response_model=list[CrossDocumentDiff], tags=["blgf-sre"])
+def get_blgf_cross_document_checks():
+    """Get BLGF SRE cross-document checks (fund balance continuity, cross-provider NTA)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT check_type, fiscal_year_from, fiscal_year_to,
+                       from_document_key, to_document_key, computed_diff,
+                       memo_stated_diff, status, memo_corroborated, detail
+                FROM cross_document_checks
+                WHERE domain = 'blgf-sre'
+                ORDER BY fiscal_year_from, check_type
+                """
+            )
             rows = cur.fetchall()
             return [
                 CrossDocumentDiff(

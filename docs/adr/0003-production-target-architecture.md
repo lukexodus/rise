@@ -98,6 +98,25 @@ The static JSON artifacts remain the **authoritative committed record** (git-tra
 3. What is the versioning strategy for the OpenAPI contract? (Proposed: `/api/v1/` prefix, breaking changes increment to `/api/v2/`.)
 4. Should errata adjudication outcomes be stored in the database, or remain as committed JSON entries? (Proposed: both — JSON is the committed record, DB is the query layer.)
 
+## Multi-grain finding (D52 — assumption-changing)
+
+D51 implemented the schema with `region_observations` as the observation table, using DBM NTA's region×column matrix grain (region_name × column_name: provinces/cities/municipalities/barangays/grand_total). D52 analysis reveals this grain is **DBM-NTA-specific**, not canonical:
+
+| Domain | Grain | Observation unit |
+|---|---|---|
+| DBM NTA | Region × LGU-level column | Region aggregate cell (e.g., "REGION I" × "cities") |
+| BLGF SRE | Individual LGU × financial line item | LGU row cell (e.g., "Batac City" × "rpt_total" with header_path) |
+| PhilGEPS | Procurement project × award field | Award notice field (e.g., project title × awarded_amount) |
+| mPhilGEPS | Procurement line item | Item-level row (e.g., item description × unit cost) |
+| Batac portal | Award/PO document | Document field (e.g., PO number × amount in words) |
+| GAA | Appropriation line item | Budget line (e.g., agency × program × amount) |
+
+**Decision:** the canonical model uses **shared generic provenance tables** (source_files, artifact_metadata, load_runs, identity_checks, cross_document_checks) plus **domain-specific observation tables** (dbm_nta_region_observations, blgf_sre_scope_fields, blgf_sre_lgu_observations, etc.). The `source_documents` table retains a `domain` discriminator; domain-specific document metadata (lbm_number, annex_page, terminology for DBM; report_status, unit_label for BLGF) moves to a `document_metadata` JSONB column. This preserves the provenance-first design while acknowledging that observation grain is inherently domain-specific.
+
+**Open questions for ratification (added D52):**
+5. Should domain-specific document metadata use JSONB (flexible, queryable) or separate extension tables (strict, typed)? D52 uses JSONB for simplicity; extension tables may be preferred for domains with complex metadata.
+6. Should the API expose a generic `/api/v1/observations/{domain}` endpoint, or domain-specific endpoints (`/api/v1/dbm-nta/...`, `/api/v1/blgf-sre/...`)? D52 uses domain-specific endpoints for type safety; a generic endpoint could be added later.
+
 ## Evidence appendix
 
-Prototype state at D50: 37 scripts, 7 manifests, 9 artifacts, 18 routes, 19 test suites, 0 gaps (`docs/system-inventory.json`). DBM NTA chain: 13 documents, FY2020–FY2026, all 6 consecutive-FY diffs memo-corroborated. Decision records D1–D50 in `docs/decisions.md`.
+Prototype state at D51: 37 scripts, 7 manifests, 9 artifacts, 18 routes, 19+ test suites, 0 gaps (`docs/system-inventory.json`). DBM NTA chain: 13 documents, FY2020–FY2026, all 6 consecutive-FY diffs memo-corroborated. Production architecture first slice (D51): PostgreSQL schema + loader + FastAPI + 20 tests. Multi-grain refactor (D52): BLGF SRE domain added as second proof. Decision records D1–D52 in `docs/decisions.md`.

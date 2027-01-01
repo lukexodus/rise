@@ -261,6 +261,81 @@ class TestApiReal(unittest.TestCase):
                     f"{doc_key} GT {gt['value_numeric']} != expected {expected_pools[fy]}",
                 )
 
+    # ============================================================
+    # BLGF SRE tests (D52 — second domain)
+    # ============================================================
+
+    def test_health_shows_both_domains(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/health")
+        self.assertEqual(status, 200)
+        self.assertIn("dbm-nta", body["domains"])
+        self.assertIn("blgf-sre", body["domains"])
+
+    def test_blgf_documents_list(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/blgf-sre/documents")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 2)
+        doc_keys = {d["doc_key"] for d in body}
+        self.assertIn("blgf-sre-2024", doc_keys)
+        self.assertIn("blgf-sre-2025", doc_keys)
+
+    def test_blgf_scope_fields(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/blgf-sre/documents/blgf-sre-2025/scope-fields")
+        self.assertEqual(status, 200)
+        self.assertGreater(body["total"], 0)
+        # Verify a known field value
+        rpt = next((f for f in body["fields"] if f["field_key"] == "rpt_total"), None)
+        if rpt:
+            self.assertIsNotNone(rpt["value_numeric"])
+            self.assertIn("Real Property Tax", rpt["header_path"])
+
+    def test_blgf_scope_fields_404(self):
+        status, _ = fetch_json(f"{API_BASE}/api/v1/blgf-sre/documents/nonexistent/scope-fields")
+        self.assertEqual(status, 404)
+
+    def test_blgf_region_sums(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/blgf-sre/documents/blgf-sre-2025/region-sums")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 3)  # City, Municipality, Province
+        lgu_types = {r["lgu_type"] for r in body}
+        self.assertEqual(lgu_types, {"City", "Municipality", "Province"})
+        # Verify known Region I sums (FY2025)
+        city = next(r for r in body if r["lgu_type"] == "City")
+        self.assertEqual(int(float(city["sum_numeric"])), 7814823499)
+        self.assertEqual(city["lgu_count"], 9)
+
+    def test_blgf_cross_document_checks(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/blgf-sre/cross-document/checks")
+        self.assertEqual(status, 200)
+        self.assertGreater(len(body), 0)
+        # FY2024 Municipality should be FAIL (the −₱5.86M material conflict)
+        fy2024_muni = next(
+            (c for c in body if c["check_type"] == "cross_provider_nta_Municipality"
+             and c["fiscal_year_from"] == 2024),
+            None,
+        )
+        if fy2024_muni:
+            self.assertEqual(fy2024_muni["status"], "fail")
+
+    def test_blgf_lgu_observations(self):
+        status, body = fetch_json(
+            f"{API_BASE}/api/v1/blgf-sre/documents/blgf-sre-2025/lgu-observations?withheld_only=true"
+        )
+        self.assertEqual(status, 200)
+        for obs in body:
+            self.assertTrue(obs["withheld"])
+            self.assertIsNone(obs["value_numeric"])
+            self.assertGreater(len(obs["codes"]), 0)
+
+    def test_openapi_has_blgf_paths(self):
+        status, body = fetch_json(f"{API_BASE}/openapi.json")
+        self.assertEqual(status, 200)
+        paths = body["paths"]
+        self.assertIn("/api/v1/blgf-sre/documents", paths)
+        self.assertIn("/api/v1/blgf-sre/documents/{doc_key}/scope-fields", paths)
+        self.assertIn("/api/v1/blgf-sre/documents/{doc_key}/region-sums", paths)
+        self.assertIn("/api/v1/blgf-sre/cross-document/checks", paths)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
