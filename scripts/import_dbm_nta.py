@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.9.0 — DBM Local Budget Memorandum NTA/IRA Annex A importer (D30, D33, D35, D44, D45, D46, D48).
+"""import_dbm_nta.py v0.10.0 — DBM Local Budget Memorandum NTA/IRA Annex A importer (D30, D33, D35, D44, D45, D46, D48, D49).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -162,7 +162,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.9.0"
+GENERATOR = "import_dbm_nta.py v0.10.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300
@@ -827,7 +827,13 @@ MEMO_LINE_RX = {
     "other_agencies_btr": re.compile(r"^Other agencies.*?\s+([\d.,]+)\s*$"),
     "total": re.compile(r"^TOTAL\s+([\d.,]+)\s*$"),
 }
-INCREASE_RX = re.compile(r"NTA level is (?:Php\s*)?([\d.,]+)\s*or\s*([\d.,]+)%\s*(higher|lower)")
+# D49: generalized to accept both "NTA level" (FY2022+) and "IRA level"
+# (FY2021 and earlier, pre-Mandanas terminology). LBM 80 p.2 states:
+# "The FY 2021 IRA level is Php46,571,503,000 or 7.18% higher than the
+# FY 2020 IRA level." The terminology transition (IRA→NTA) is a recorded
+# shape-coverage finding (D46); the increase-statement structure is otherwise
+# identical across the transition.
+INCREASE_RX = re.compile(r"(?:NTA|IRA) level is (?:Php\s*)?([\d.,]+)\s*or\s*([\d.,]+)%\s*(higher|lower)")
 
 
 def norm_pct(raw):
@@ -852,24 +858,32 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
     lines = [" ".join(w["text"] for w in sorted(r, key=xcenter)) for r in cluster_rows(words)]
     found = {}
     prose_total_rx = re.compile(pin["total_prose_regex"]) if pin.get("total_prose_regex") else None
-    # D45: per-document memo line regex overrides for scanner-OCR label variants
-    # (e.g. LBM 82 p.3 renders "BOC" as "BOG"). Overrides are EXPLICIT pins in
-    # the manifest — auditable, never a silent fuzzy match. Any line that
-    # matches neither the default nor the override pattern is not re-extracted
-    # and the identity is not_verifiable (fail closed).
-    line_rx = dict(MEMO_LINE_RX)
-    for key, pattern in pin.get("memo_line_rx_overrides", {}).items():
-        line_rx[key] = re.compile(pattern)
-        out["flags"].append(flag("memo_line_rx_override_applied",
-                                  f"{key}: override pattern {pattern!r} (scanner-OCR label variant, explicit pin)"))
-    for line in lines:
-        for key, rx in line_rx.items():
-            if key == "total" and prose_total_rx is not None:
-                continue  # total is declared to come from prose, not a table row
-            m = rx.match(line.strip())
-            if m:
-                val, status, codes = parse_number(m.group(1))
-                found[key] = {"raw": m.group(1), "value": val, "status": status}
+    # D49: pins may declare a source_table (NTA-era BIR/BOC/Other certification
+    # table) or be prose-only (IRA-era memo, e.g. LBM 80 p.2: pool total stated
+    # in prose + level-of-LGU breakdown table, no collecting-agency source
+    # table). Prose-only pins skip MEMO_LINE_RX matching entirely — the
+    # level-of-LGU table's TOTAL row must not be mistaken for a source-table
+    # TOTAL row.
+    has_source_table = pin.get("source_table") is not None
+    if has_source_table:
+        # D45: per-document memo line regex overrides for scanner-OCR label variants
+        # (e.g. LBM 82 p.3 renders "BOC" as "BOG"). Overrides are EXPLICIT pins in
+        # the manifest — auditable, never a silent fuzzy match. Any line that
+        # matches neither the default nor the override pattern is not re-extracted
+        # and the identity is not_verifiable (fail closed).
+        line_rx = dict(MEMO_LINE_RX)
+        for key, pattern in pin.get("memo_line_rx_overrides", {}).items():
+            line_rx[key] = re.compile(pattern)
+            out["flags"].append(flag("memo_line_rx_override_applied",
+                                      f"{key}: override pattern {pattern!r} (scanner-OCR label variant, explicit pin)"))
+        for line in lines:
+            for key, rx in line_rx.items():
+                if key == "total" and prose_total_rx is not None:
+                    continue  # total is declared to come from prose, not a table row
+                m = rx.match(line.strip())
+                if m:
+                    val, status, codes = parse_number(m.group(1))
+                    found[key] = {"raw": m.group(1), "value": val, "status": status}
     if prose_total_rx is not None:
         # some memos state the pool total in prose rather than as a table TOTAL
         # row (observed on LBM 87 p.3: '... shall be Php 871,375,199,000');
@@ -881,25 +895,41 @@ def verify_memo_control(pdf_path, pin, annex_gt_overall, fy2025_gt_overall):
                 found["total"] = {"raw": m.group(1), "value": val, "status": status, "source": "prose"}
                 break
     out["reextracted"] = {k: (str(v["value"]) if v["value"] is not None else None) for k, v in found.items()}
-    pins = pin["source_table"]
-    problems = []
-    for key, pinned in pins.items():
-        if key not in found or found[key]["value"] is None:
-            problems.append(f"{key}: not re-extracted (raw={found.get(key, {}).get('raw')!r})")
-        elif found[key]["value"] != Decimal(pinned):
-            problems.append(f"{key}: re-extracted {found[key]['value']} != pin {pinned}")
-    if problems:
-        out["identities"]["memo_control_table"] = identity("not_verifiable", "; ".join(problems))
-        out["flags"].append(flag("memo_pin_disagreement", "; ".join(problems)))
-        return out
-    bir, boc, other, total = (found[k]["value"] for k in ("bir", "boc", "other_agencies_btr", "total"))
-    diff = bir + boc + other - total
-    out["identities"]["memo_source_table_foots"] = (identity("pass", "BIR+BOC+Other == TOTAL (memo p.%d)" % pin["page"])
-                                                    if diff == 0 else identity("fail", f"memo source table diff {diff}", diff))
-    if annex_gt_overall is not None:
-        d2 = total - annex_gt_overall
-        out["identities"]["memo_total_eq_annex_gt"] = (identity("pass", "memo TOTAL == annex GRAND TOTAL overall")
-                                                       if d2 == 0 else identity("fail", f"memo TOTAL != annex GT: diff {d2}", d2))
+    if has_source_table:
+        pins = pin["source_table"]
+        problems = []
+        for key, pinned in pins.items():
+            if key not in found or found[key]["value"] is None:
+                problems.append(f"{key}: not re-extracted (raw={found.get(key, {}).get('raw')!r})")
+            elif found[key]["value"] != Decimal(pinned):
+                problems.append(f"{key}: re-extracted {found[key]['value']} != pin {pinned}")
+        if problems:
+            out["identities"]["memo_control_table"] = identity("not_verifiable", "; ".join(problems))
+            out["flags"].append(flag("memo_pin_disagreement", "; ".join(problems)))
+            return out
+        bir, boc, other, total = (found[k]["value"] for k in ("bir", "boc", "other_agencies_btr", "total"))
+        diff = bir + boc + other - total
+        out["identities"]["memo_source_table_foots"] = (identity("pass", "BIR+BOC+Other == TOTAL (memo p.%d)" % pin["page"])
+                                                        if diff == 0 else identity("fail", f"memo source table diff {diff}", diff))
+        if annex_gt_overall is not None:
+            d2 = total - annex_gt_overall
+            out["identities"]["memo_total_eq_annex_gt"] = (identity("pass", "memo TOTAL == annex GRAND TOTAL overall")
+                                                           if d2 == 0 else identity("fail", f"memo TOTAL != annex GT: diff {d2}", d2))
+    else:
+        # D49: prose-only pin (IRA-era memo structure, e.g. LBM 80 p.2).
+        # The pool total is stated in prose; there is no collecting-agency
+        # source table. The prose total is arbitrated against the annex GT.
+        total = found.get("total", {}).get("value")
+        if total is None:
+            out["identities"]["memo_control_table"] = identity("not_verifiable", "prose total not re-extracted")
+            out["flags"].append(flag("memo_reextraction_failed", "prose total not found on memo page"))
+            return out
+        if annex_gt_overall is not None:
+            d2 = total - annex_gt_overall
+            out["identities"]["memo_total_eq_annex_gt"] = (identity("pass", "memo prose TOTAL == annex GRAND TOTAL overall")
+                                                           if d2 == 0 else identity("fail", f"memo prose TOTAL != annex GT: diff {d2}", d2))
+        out["flags"].append(flag("memo_prose_only_pin",
+                                  "pin declares prose total + increase statement only (no source_table); IRA-era memo structure (D49)"))
     # increase statement
     inc_php = inc_pct = None
     for line in lines:

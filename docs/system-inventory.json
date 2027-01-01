@@ -13,8 +13,8 @@
     {
       "path": "scripts/build_errata_queue.py",
       "kind": "artifact_builder",
-      "version": "0.2.0",
-      "role": "build_errata_queue.py v0.2.0",
+      "version": "0.3.0",
+      "role": "build_errata_queue.py v0.3.0",
       "opt_in_env_gates": []
     },
     {
@@ -55,8 +55,8 @@
     {
       "path": "scripts/import_dbm_nta.py",
       "kind": "ingestion_adapter",
-      "version": "0.9.0",
-      "role": "import_dbm_nta.py v0.9.0",
+      "version": "0.10.0",
+      "role": "import_dbm_nta.py v0.10.0",
       "opt_in_env_gates": []
     },
     {
@@ -293,7 +293,7 @@
     {
       "path": "scripts/verify_dbm_nta_independent.py",
       "kind": "independent_verifier",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "role": "independent verification",
       "opt_in_env_gates": []
     },
@@ -368,9 +368,10 @@
     },
     {
       "path": "scripts/dbm-nta-source-manifest.json",
-      "manifest_version": 8,
-      "pinned_items": 12,
+      "manifest_version": 9,
+      "pinned_items": 13,
       "item_keys": [
+        "lbm-78a-fy2020-ira-final",
         "lbm-80-fy2021-ira-indicative",
         "lbm-80a-fy2021-ira-final",
         "lbm-82-fy2022-indicative",
@@ -384,7 +385,7 @@
         "lbm-92a-fy2026-adjusted",
         "lbm-92b-fy2026-final"
       ],
-      "sha256": "50a1abd6743c9b1e656d76d2d98c9d9a32d16b16def9704807826223f34f5999"
+      "sha256": "4b088b410650727cc120b17ee5e75dc45d23e957d2e65823a8a1a4936585caa6"
     },
     {
       "path": "scripts/mphilgeps-source-manifest.json",
@@ -444,17 +445,17 @@
     },
     {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "bytes": 535181,
-      "sha256": "dae33ea74c5a734e051e64d41b847dff592d1f1fe7ed0fd26e5a03436e857bf6",
-      "generator": "import_dbm_nta.py v0.9.0",
+      "bytes": 595559,
+      "sha256": "33dda17712be263487e911c180b4aedd1062dfb63a8e16b2b0b35d1b7c630b31",
+      "generator": "import_dbm_nta.py v0.10.0",
       "status": "REVIEW",
       "artifact": "dbm-nta-regional-shares"
     },
     {
       "path": "rise-frontend/public/data/errata-queue.json",
-      "bytes": 64750,
-      "sha256": "6339c336424bb502ac217a3770a3c1f51bce990b5dfbb30f5118ccee6b58e94d",
-      "generator": "build_errata_queue.py v0.2.0",
+      "bytes": 111288,
+      "sha256": "bad2f6136fda0a0741bbfd4503f603588c68a0b278e3077cb43c9d027ef1a9eb",
+      "generator": "build_errata_queue.py v0.3.0",
       "status": null,
       "artifact": "errata-queue"
     },
@@ -727,5 +728,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2027-01-01T02:31:33Z"
+  "generated_utc": "2027-01-01T02:56:01Z"
 }

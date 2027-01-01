@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_errata_queue.py v0.2.0 — RISE corrections/errata review-queue builder (D36, D38).
+"""build_errata_queue.py v0.3.0 — RISE corrections/errata review-queue builder (D36, D38, D49).
 
 Reads the COMMITTED pipeline artifacts and emits a single machine-readable
 review queue (rise-frontend/public/data/errata-queue.json) that surfaces every
@@ -41,7 +41,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-GENERATOR = "build_errata_queue.py v0.2.0"
+GENERATOR = "build_errata_queue.py v0.3.0"
 
 SEVERITY_ORDER = {"material": 0, "review": 1, "observation": 2}
 
@@ -182,7 +182,23 @@ def derive_dbm_entries(dbm, entries):
                     continue
                 col = cell.get("column")
                 codes = cell.get("codes", [])
-                severity = "material" if "identity_failed_cell_withheld" in codes else "review"
+                # D49: severity reflects whether the CELL ITSELF is suspect,
+                # not merely whether it was caught in the D35 diff-attribution
+                # net. Scanner-artifact codes (the cell's own raw value is
+                # corrupted or ambiguous) => material. Cells that parsed
+                # cleanly (only format-variant + structural codes) but were
+                # withheld because a row/column identity failed due to scanner
+                # artifacts in OTHER cells => review. Previous logic classified
+                # any identity_failed_cell_withheld cell as material, which
+                # flooded the queue with 40 material entries from LBM 78-A
+                # whose cells all parsed cleanly (cents_suffix_dot00 only).
+                CELL_SUSPECT_CODES = {
+                    "separator_artifact_withheld", "bad_grouping_artifact_withheld",
+                    "unparseable_token_withheld", "cell_ambiguous_in_channel",
+                    "cell_missing_in_channel",
+                }
+                severity = ("material" if CELL_SUSPECT_CODES & set(codes)
+                            else "review")
                 pin = pins.get((region, col))
                 evidence = {
                     "evidence_source": "artifact", "artifact": "dbm-nta-regional.json",

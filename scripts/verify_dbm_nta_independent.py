@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""scripts/verify_dbm_nta_independent.py v0.3.0 — independent verification
-of the DBM NTA/IRA chain artifact (D47, updated D48).
+"""scripts/verify_dbm_nta_independent.py v0.4.0 — independent verification
+of the DBM NTA/IRA chain artifact (D47, updated D48, D49).
 
 INDEPENDENCE MODEL: this verifier does NOT import the producer
-(scripts/import_dbm_nta.py v0.8.0). It performs three classes of independent
+(scripts/import_dbm_nta.py v0.10.0). It performs three classes of independent
 checks:
 
-  1. PIN INTEGRITY — re-computes SHA-256 + byte counts for all 11 pinned PDFs
+  1. PIN INTEGRITY — re-computes SHA-256 + byte counts for all 13 pinned PDFs
      and compares against both the manifest and the artifact's provenance.
      (Direct file-level verification, no producer code involved.)
 
@@ -44,7 +44,7 @@ Checks (each recorded; overall PASS only if all pass):
   xdoc:consecutive_fy_diffs   re-computed diffs == artifact published diffs
   xdoc:all_memo_corroborated  every consecutive-FY diff has memo corroboration
   xdoc:fy_ordering            fiscal years are consecutive and complete
-  artifact:status_form        status REVIEW + generator v0.8.0
+  artifact:status_form        status REVIEW + generator v0.10.0
   artifact:document_count     11 documents across 6 fiscal years (FY2021-FY2026)
 
 Exit codes: 0 = PASS (all checks pass); 2 = FAIL (any check fails); 1 = usage/IO.
@@ -74,10 +74,11 @@ VERIFIER_VERSION = "0.3.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 
 # Independent re-declaration: expected fiscal year range and document count.
-EXPECTED_FY_MIN = 2021
+# D49: FY2020 added (LBM 78-A final); chain now spans FY2020–FY2026 (7 FYs, 13 docs).
+EXPECTED_FY_MIN = 2020
 EXPECTED_FY_MAX = 2026
-EXPECTED_DOC_COUNT = 12
-EXPECTED_GENERATOR_VERSION = "v0.9.0"
+EXPECTED_DOC_COUNT = 13
+EXPECTED_GENERATOR_VERSION = "v0.10.0"
 
 
 def sha256_file(path: Path) -> str:
@@ -321,10 +322,11 @@ def main() -> int:
 
     # ---- 5. Document count
     doc_count = len(artifact_docs)
-    if doc_count == EXPECTED_DOC_COUNT and len(fys) == 6:
+    expected_fy_count = EXPECTED_FY_MAX - EXPECTED_FY_MIN + 1
+    if doc_count == EXPECTED_DOC_COUNT and len(fys) == expected_fy_count:
         check("artifact:document_count", "pass", f"{doc_count} documents across {len(fys)} fiscal years (FY{fys[0]}–FY{fys[-1]})")
     else:
-        check("artifact:document_count", "fail", f"{doc_count} docs / {len(fys)} FYs (expected {EXPECTED_DOC_COUNT}/6)")
+        check("artifact:document_count", "fail", f"{doc_count} docs / {len(fys)} FYs (expected {EXPECTED_DOC_COUNT}/{expected_fy_count})")
 
     # ---- Summary
     passed = sum(1 for c in checks if c["status"] == "pass")

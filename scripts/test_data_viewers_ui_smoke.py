@@ -110,7 +110,7 @@ async def nta_checks(page, body, check):
     h1 = await page.text_content("h1")
     check("National Tax Allotment" in (h1 or ""), "h1 names the NTA chain")
     docs = NTA["documents"]
-    check(len(docs) == 12, f"artifact has 12 documents ({len(docs)})")
+    check(len(docs) == 13, f"artifact has 13 documents ({len(docs)})")
     for key, doc in docs.items():
         check(f"LBM No. {doc['lbm_number']}" in body, f"document rendered: LBM {doc['lbm_number']} ({key})")
         check(doc["status"].lower() in body.lower(), f"document status badge rendered: {key} ({doc['status']})")
@@ -121,7 +121,7 @@ async def nta_checks(page, body, check):
             for cell in row["cells"]:
                 if cell["value"] is None:
                     withheld.append((doc["key"], row["region"], cell["column"], cell["codes"]))
-    check(len(withheld) == 27, f"artifact has 27 withheld cells ({len(withheld)}) — 13 from FY2021 indicative (LBM 80) + 7 from FY2021 final (LBM 80-A) + 1 from FY2023 + 3 from FY2024 + 3 from FY2026")
+    check(len(withheld) == 67, f"artifact has 67 withheld cells ({len(withheld)}) — 40 from FY2020 final (LBM 78-A, severe scanner artifacts) + 13 from FY2021 indicative (LBM 80) + 7 from FY2021 final (LBM 80-A) + 1 from FY2023 + 3 from FY2024 + 3 from FY2026")
     check("withheld (null)" in body, "withheld cells render as 'withheld (null)'")
     for doc_key, region, column, codes in withheld:
         check(

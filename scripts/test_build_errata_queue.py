@@ -54,6 +54,10 @@ def fixture_dbm():
                         {"column": "cities", "value": None, "provenance": "single_channel_ocr",
                          "raw_by_channel": {"ocr": "12,000", "text": None},
                          "codes": ["identity_failed_cell_withheld", "single_channel_cell"]},
+                        {"column": "municipalities", "value": None, "provenance": "single_channel_ocr",
+                         "raw_by_channel": {"ocr": "1.2,000", "text": None},
+                         "codes": ["identity_failed_cell_withheld", "separator_artifact_withheld",
+                                   "single_channel_cell"]},
                     ]},
                 ],
                 "identities_before_withholding": {"row_identities": {"status": "fail", "detail": "x"}},
@@ -132,6 +136,7 @@ class TestSynthetic(unittest.TestCase):
         # machine-derived DBM entries
         self.assertIn("ERR-DBM-DOC-A-IDENTITY-FAILURE", ids)
         self.assertIn("ERR-DBM-DOC-A-REGION-I-CITIES", ids)
+        self.assertIn("ERR-DBM-DOC-A-REGION-I-MUNICIPALITIES", ids)
         self.assertNotIn("ERR-DBM-DOC-B-REGION-II-PROVINCES", ids)  # resolved cell -> no entry
         # machine-derived BLGF entries
         self.assertIn("ERR-BLGF-BLGF-SRE-2025-TEST-CITY-NET-INCREASE-DECREASE-IN-FUNDS", ids)
@@ -149,7 +154,13 @@ class TestSynthetic(unittest.TestCase):
         by_id = {e["id"]: e for e in a["entries"]}
         self.assertEqual(by_id["ERR-BLGF-XP-2024-MUNICIPALITY"]["severity"], "material")
         self.assertEqual(by_id["ERR-BLGF-XP-2024-PROVINCE"]["severity"], "observation")
-        self.assertEqual(by_id["ERR-DBM-DOC-A-REGION-I-CITIES"]["severity"], "material")
+        # D49: severity reflects whether the CELL ITSELF is suspect.
+        # cities: only identity_failed_cell_withheld (parsed cleanly, caught in
+        #   the diff-attribution net) => review
+        # municipalities: separator_artifact_withheld (cell's own raw value
+        #   is corrupted) => material
+        self.assertEqual(by_id["ERR-DBM-DOC-A-REGION-I-CITIES"]["severity"], "review")
+        self.assertEqual(by_id["ERR-DBM-DOC-A-REGION-I-MUNICIPALITIES"]["severity"], "material")
         self.assertEqual(by_id["ERR-DBM-DOC-A-IDENTITY-FAILURE"]["class"], "identity_failure")
         # visual pin attached to the withheld cell entry
         ev = by_id["ERR-DBM-DOC-A-REGION-I-CITIES"]["evidence"]
@@ -210,8 +221,10 @@ class TestSynthetic(unittest.TestCase):
         blgf["cross_document"]["cross_provider_nta"]["2024"]["checks"]["Municipality"]["status"] = "pass"
         blgf["cross_document"]["yoy_nta_growth_scan"]["per_type"]["Municipality"]["outliers"] = []
         dbm = fixture_dbm()
-        dbm["documents"]["doc-a"]["rows"][0]["cells"][1]["value"] = "2000"  # resolve the withheld cell
+        dbm["documents"]["doc-a"]["rows"][0]["cells"][1]["value"] = "2000"  # resolve cities
         dbm["documents"]["doc-a"]["rows"][0]["cells"][1]["codes"] = []
+        dbm["documents"]["doc-a"]["rows"][0]["cells"][2]["value"] = "3000"  # resolve municipalities
+        dbm["documents"]["doc-a"]["rows"][0]["cells"][2]["codes"] = []
         del dbm["documents"]["doc-a"]["identities_before_withholding"]
         dbm["documents"]["doc-a"]["flags"] = []
         proc, a = run_gen(self.dir, dbm, blgf, fixture_lgu(), fixture_declared())

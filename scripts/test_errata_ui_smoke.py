@@ -76,7 +76,10 @@ async def main():
         for e in withheld:
             check("null, never zero" in e["detail"] or "withheld" in e["title"].lower(),
                   f"withheld language present: {e['id']}")
-        viii = next((e for e in ENTRIES if e["id"].endswith("REGION-VIII-CITIES")), None)
+        # D49: target the LBM 87 entry specifically — multiple documents now
+        # have REGION-VIII-CITIES entries and the first match may not carry
+        # the visual-review pin.
+        viii = next((e for e in ENTRIES if "LBM-87" in e["id"] and e["id"].endswith("REGION-VIII-CITIES")), None)
         if viii:
             check("18,708,595,528" not in json.dumps(viii["evidence"].get("visual_review_pin", {})),
                   "wrong OCR value not presented as the pin")
