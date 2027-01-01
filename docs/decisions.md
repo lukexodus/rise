@@ -536,3 +536,16 @@ Newest entries at the bottom. Format: date, decision, rationale, what would chan
 - **Production architecture state:** 4 domains (dbm-nta: 1338 rows, blgf-sre: 164 rows, errata: 93 rows, gaa: 143 rows), 16 API endpoints, 40 tests, OpenAPI 3.1, API v0.4.0.
 - **Constraints maintained:** local-only; no push/deployment; read-only API; committed JSON artifacts remain authoritative.
 - **Stated limitations:** remaining domains to load: PhilGEPS (647 notices), mPhilGEPS, Batac portal; frontend still reads static JSON (API consumption not yet implemented); `region_observations` table name still reflects DBM-NTA grain.
+
+---
+
+## 2027-01-01 — D55. Batac portal domain loaded into PostgreSQL — document-level procurement grain as fifth domain; 54 rows (6 documents, 40 fields, 2 award sets); 2 new API endpoints; 43 tests both modes; 18 OpenAPI paths across 5 domains; LBM 85-B search exhausted (13 URL variations + listing page + site search all 404/blocked)
+- **Slice:** `scripts/db_schema.sql` v0.4.0→**v0.5.0** (adds `batac_portal_documents`, `batac_portal_document_fields`, `batac_portal_award_sets`) + `scripts/load_batac_portal_to_db.py` v0.1.0 + `scripts/api_server.py` v0.4.0→**v0.5.0** (2 new endpoints) + `scripts/test_api_server.py` (43 tests, +3 Batac portal).
+- **Batac portal grain:** document-level procurement (NOA/PO/NTP documents with extracted fields as JSONB) + award-set aggregates (program totals, supplier, conflicts, withheld fields). Distinct from all previous grains: region×column (DBM), LGU×line-item (BLGF), cross-cutting JSONB (errata), scope aggregates (GAA).
+- **Loader verification:** 54 rows (6 documents: noa-rice, po-rice, ntp-rice, noa-canned, po-canned, ntp-canned; 40 extracted fields; 2 award sets). Award set totals verified: food-assistance-rice ₱11,130,000; food-assistance-canned ₱5,670,000 — match artifact.
+- **API verification:** 2 new endpoints — `GET /api/v1/batac-portal/documents` (documents with fields aggregated via JSON object_agg), `GET /api/v1/batac-portal/award-sets` (award set aggregates). 18 OpenAPI paths total across 5 domains.
+- **LBM 85-B search (exhausted):** 13 URL filename variations in /Issuances/2022/ all 404; DBM LBM listing page is JS-rendered with non-functional pagination; site search returns no relevant results; directory listing 403 Forbidden; web search returned a 404 URL (article ID 2547 previously identified as news article). LBM 85-B remains unlocatable — consistent with extensive prior attempts. FY2023 continues with indicative only (LBM 85).
+- **Test results:** 43/43 both modes (7 synthetic + 36 real). New tests: documents list (6 docs), award sets (2 sets with verified totals), OpenAPI paths.
+- **Production architecture state:** 5 domains (dbm-nta: 1338, blgf-sre: 164, errata: 93, gaa: 143, batac-portal: 54 rows), 18 API endpoints, 43 tests, OpenAPI 3.1, API v0.5.0.
+- **Constraints maintained:** local-only; no push/deployment; read-only API; committed JSON artifacts remain authoritative.
+- **Stated limitations:** remaining domains: PhilGEPS (647 notices), mPhilGEPS; frontend still reads static JSON; LBM 85-B (FY2023 final) remains unlocatable.

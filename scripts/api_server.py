@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/api_server.py v0.4.0 — RISE read-only API server (D51-D54, ADR 0003).
+"""scripts/api_server.py v0.5.0 — RISE read-only API server (D51-D55, ADR 0003).
 
 FastAPI application serving the canonical provenance model from PostgreSQL.
 Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
@@ -42,7 +42,7 @@ try:
 except ImportError:
     raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
 
-API_VERSION = "v0.4.0"
+API_VERSION = "v0.5.0"
 
 
 # ============================================================
@@ -1024,5 +1024,73 @@ def list_gaa_reconciliation(
                 )
                 for r in rows
             ]
+    finally:
+        conn.close()
+
+
+# ============================================================
+# Batac portal endpoints (D55 — document-level procurement grain)
+# ============================================================
+
+class BatacPortalDocument(BaseModel):
+    doc_key: str
+    doc_type: str
+    award_set: str
+    status: Optional[str]
+    fields: dict
+
+class BatacPortalAwardSet(BaseModel):
+    set_key: str
+    program_title: Optional[str]
+    status: Optional[str]
+    total_amount_php: Optional[Decimal]
+    total_status: Optional[str]
+    supplier_normalized: Optional[str]
+    conflicts: list
+    withheld_fields: list
+    document_keys: list
+
+@app.get("/api/v1/batac-portal/documents", response_model=list[BatacPortalDocument], tags=["batac-portal"])
+def list_batac_portal_documents():
+    """List Batac portal procurement documents with extracted fields."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("""
+                SELECT d.doc_key, d.doc_type, d.award_set, d.status,
+                       COALESCE(json_object_agg(f.field_key, f.field_value) FILTER (WHERE f.field_key IS NOT NULL), '{}'::json) as fields
+                FROM batac_portal_documents d
+                LEFT JOIN batac_portal_document_fields f ON f.document_id = d.id
+                GROUP BY d.id, d.doc_key, d.doc_type, d.award_set, d.status
+                ORDER BY d.doc_key
+            """)
+            rows = cur.fetchall()
+            return [BatacPortalDocument(
+                doc_key=r["doc_key"], doc_type=r["doc_type"], award_set=r["award_set"],
+                status=r["status"], fields=r["fields"] if isinstance(r["fields"], dict) else {},
+            ) for r in rows]
+    finally:
+        conn.close()
+
+@app.get("/api/v1/batac-portal/award-sets", response_model=list[BatacPortalAwardSet], tags=["batac-portal"])
+def list_batac_portal_award_sets():
+    """List Batac portal award set aggregates."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("""
+                SELECT set_key, program_title, status, total_amount_php, total_status,
+                       supplier_normalized, conflicts, withheld_fields, document_keys
+                FROM batac_portal_award_sets ORDER BY set_key
+            """)
+            rows = cur.fetchall()
+            return [BatacPortalAwardSet(
+                set_key=r["set_key"], program_title=r["program_title"], status=r["status"],
+                total_amount_php=r["total_amount_php"], total_status=r["total_status"],
+                supplier_normalized=r["supplier_normalized"],
+                conflicts=r["conflicts"] if isinstance(r["conflicts"], list) else [],
+                withheld_fields=r["withheld_fields"] if isinstance(r["withheld_fields"], list) else [],
+                document_keys=r["document_keys"] if isinstance(r["document_keys"], list) else [],
+            ) for r in rows]
     finally:
         conn.close()

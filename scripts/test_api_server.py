@@ -437,5 +437,37 @@ class TestApiReal(unittest.TestCase):
         self.assertIn("/api/v1/gaa/reconciliation", paths)
 
 
+
+    # ============================================================
+    # Batac portal tests (D55 — document-level procurement grain)
+    # ============================================================
+
+    def test_batac_portal_documents(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/batac-portal/documents")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 6)
+        doc_keys = {d["doc_key"] for d in body}
+        self.assertIn("noa-rice", doc_keys)
+        self.assertIn("po-rice", doc_keys)
+        self.assertIn("ntp-rice", doc_keys)
+
+    def test_batac_portal_award_sets(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/batac-portal/award-sets")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(body), 2)
+        rice = next(s for s in body if s["set_key"] == "food-assistance-rice")
+        self.assertEqual(int(float(rice["total_amount_php"])), 11130000)
+        canned = next(s for s in body if s["set_key"] == "food-assistance-canned")
+        self.assertEqual(int(float(canned["total_amount_php"])), 5670000)
+
+    def test_openapi_has_batac_portal_paths(self):
+        status, body = fetch_json(f"{API_BASE}/openapi.json")
+        self.assertEqual(status, 200)
+        paths = body["paths"]
+        self.assertIn("/api/v1/batac-portal/documents", paths)
+        self.assertIn("/api/v1/batac-portal/award-sets", paths)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

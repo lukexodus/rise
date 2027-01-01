@@ -346,3 +346,41 @@ CREATE TABLE IF NOT EXISTS gaa_reconciliation (
     status          TEXT NOT NULL,                 -- pass|fail|not_verifiable
     detail          TEXT
 );
+
+-- ============================================================
+-- D55: Batac portal domain (document-level procurement grain)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS batac_portal_documents (
+    id              SERIAL PRIMARY KEY,
+    doc_key         TEXT NOT NULL UNIQUE,
+    doc_type        TEXT NOT NULL,                 -- NOA|PO|NTP
+    award_set       TEXT NOT NULL,
+    source_file_id  INTEGER REFERENCES source_files (id),
+    status          TEXT,
+    generator       TEXT NOT NULL,
+    document_metadata JSONB DEFAULT '{}'::jsonb
+);
+
+CREATE TABLE IF NOT EXISTS batac_portal_document_fields (
+    id              SERIAL PRIMARY KEY,
+    document_id     INTEGER NOT NULL REFERENCES batac_portal_documents (id),
+    field_key       TEXT NOT NULL,
+    field_value     JSONB,
+    UNIQUE (document_id, field_key)
+);
+
+CREATE TABLE IF NOT EXISTS batac_portal_award_sets (
+    id              SERIAL PRIMARY KEY,
+    set_key         TEXT NOT NULL UNIQUE,
+    program_title   TEXT,
+    status          TEXT,
+    total_amount_php NUMERIC(20, 2),
+    total_status    TEXT,
+    supplier_normalized TEXT,
+    conflicts       JSONB DEFAULT '[]'::jsonb,
+    withheld_fields JSONB DEFAULT '[]'::jsonb,
+    review_flags    JSONB DEFAULT '[]'::jsonb,
+    document_keys   JSONB DEFAULT '[]'::jsonb,
+    award_set_metadata JSONB DEFAULT '{}'::jsonb
+);
