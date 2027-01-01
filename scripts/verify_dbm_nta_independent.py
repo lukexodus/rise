@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""scripts/verify_dbm_nta_independent.py v0.2.0 — independent verification
-of the DBM NTA/IRA chain artifact (D47).
+"""scripts/verify_dbm_nta_independent.py v0.3.0 — independent verification
+of the DBM NTA/IRA chain artifact (D47, updated D48).
 
 INDEPENDENCE MODEL: this verifier does NOT import the producer
 (scripts/import_dbm_nta.py v0.8.0). It performs three classes of independent
@@ -67,7 +67,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = ROOT / "scripts" / "dbm-nta-source-manifest.json"
 DEFAULT_ARTIFACT = ROOT / "rise-frontend" / "public" / "data" / "dbm-nta-regional.json"
 
-VERIFIER_VERSION = "0.2.0"
+VERIFIER_VERSION = "0.3.0"
 
 # Independent re-declaration: the 5 annex columns (verifier does not import
 # the producer's constants).
@@ -76,8 +76,8 @@ COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 # Independent re-declaration: expected fiscal year range and document count.
 EXPECTED_FY_MIN = 2021
 EXPECTED_FY_MAX = 2026
-EXPECTED_DOC_COUNT = 11
-EXPECTED_GENERATOR_VERSION = "v0.8.0"
+EXPECTED_DOC_COUNT = 12
+EXPECTED_GENERATOR_VERSION = "v0.9.0"
 
 
 def sha256_file(path: Path) -> str:

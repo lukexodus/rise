@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""import_dbm_nta.py v0.8.0 — DBM Local Budget Memorandum NTA/IRA Annex A importer (D30, D33, D35, D44, D45, D46).
+"""import_dbm_nta.py v0.9.0 — DBM Local Budget Memorandum NTA/IRA Annex A importer (D30, D33, D35, D44, D45, D46, D48).
 
 SOURCE CHARACTERIZATION (verified 2026-12-28, recorded in the manifest): the
 posted DBM LBM PDFs are SCANNER PRODUCTS (Producer: Kodak Capture Pro
@@ -29,6 +29,15 @@ statement's percentage accepts comma-decimal OCR artifacts ('6,23%' for the
 image-verified '6.23%') with explicit normalization. When no prior-FY document
 exists, the cross-document increase check records the implied prior-FY pool
 total as a LABELED DERIVED OBSERVATION (never an official total).
+
+D48 EXTENSION (v0.9.0): LBM No. 80-A (FY2021 FINAL IRA, 2020-12-11) joins the
+chain, completing the FY2021 indicative→final pair. Pool total invariant with
+LBM 80 indicative at 695,492,749,000. The FY2022 increase check baseline
+shifts from LBM 80 (indicative) to LBM 80-A (final) — the last document in
+manifest order per FY takes precedence. Chain: 12 documents, FY2021–FY2026.
+LBM 80-A annex GRAND TOTAL row fully resolved (all 5 cells); 7 regional cells
+withheld from scanner artifacts. No memo_control_pins (same IRA memo structure
+as LBM 80).
 
 D46 EXTENSION (v0.8.0): LBM No. 80 (FY2021 INDICATIVE IRA, 2020-05-18) joins
 the chain as the earliest fiscal year — a PRE-MANDANAS source shape using
@@ -153,7 +162,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-GENERATOR = "import_dbm_nta.py v0.8.0"
+GENERATOR = "import_dbm_nta.py v0.9.0"
 COLUMNS = ["provinces", "cities", "municipalities", "barangays", "grand_total"]
 GRAND_TOTAL = "GRAND TOTAL"
 OCR_DPI = 300

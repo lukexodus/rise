@@ -159,7 +159,7 @@ class TestRealMode(unittest.TestCase):
                          "scripts/verify_mphilgeps_independent.py"):
             self.assertIn(expected, paths)
         by_path = {s["path"]: s for s in self.a["scripts"]}
-        self.assertEqual(by_path["scripts/import_dbm_nta.py"]["version"], "0.8.0")
+        self.assertEqual(by_path["scripts/import_dbm_nta.py"]["version"], "0.9.0")
         self.assertEqual(by_path["scripts/import_blgf_sre.py"]["version"], "0.2.0")
         self.assertEqual(by_path["scripts/build_errata_queue.py"]["version"], "0.2.0")
         self.assertEqual(by_path["scripts/import_batac_portal.py"]["version"], "0.2.0")
@@ -171,7 +171,7 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(by_path["scripts/import_mphilgeps.py"]["kind"], "ingestion_adapter")
         self.assertEqual(by_path["scripts/verify_mphilgeps_independent.py"]["version"], "0.1.0")
         self.assertEqual(by_path["scripts/verify_mphilgeps_independent.py"]["kind"], "independent_verifier")
-        self.assertEqual(by_path["scripts/verify_dbm_nta_independent.py"]["version"], "0.2.0")
+        self.assertEqual(by_path["scripts/verify_dbm_nta_independent.py"]["version"], "0.3.0")
         self.assertEqual(by_path["scripts/verify_dbm_nta_independent.py"]["kind"], "independent_verifier")
 
     def test_known_artifacts_present_with_statuses(self):
@@ -205,7 +205,7 @@ class TestRealMode(unittest.TestCase):
                          "errata-declared-entries.json"):
             self.assertIn(expected, names)
         dbm = next(m for m in self.a["manifests"] if m["path"].endswith("dbm-nta-source-manifest.json"))
-        self.assertEqual(dbm["pinned_items"], 11)  # 11 LBM documents pinned (D35: 7; D44: +LBM 85; D45: +LBM 82, 82-A; D46: +LBM 80)
+        self.assertEqual(dbm["pinned_items"], 12)  # 12 LBM documents pinned (D35: 7; D44: +LBM 85; D45: +LBM 82, 82-A; D46: +LBM 80; D48: +LBM 80-A)
         portal = next(m for m in self.a["manifests"] if m["path"].endswith("batac-portal-source-manifest.json"))
         self.assertEqual(portal["pinned_items"], 12)  # 6 PDFs + 6 WP-JSON companions (manifest v2, D38)
         self.assertEqual(portal["manifest_version"], 2)

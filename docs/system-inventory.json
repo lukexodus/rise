@@ -55,8 +55,8 @@
     {
       "path": "scripts/import_dbm_nta.py",
       "kind": "ingestion_adapter",
-      "version": "0.8.0",
-      "role": "import_dbm_nta.py v0.8.0",
+      "version": "0.9.0",
+      "role": "import_dbm_nta.py v0.9.0",
       "opt_in_env_gates": []
     },
     {
@@ -293,7 +293,7 @@
     {
       "path": "scripts/verify_dbm_nta_independent.py",
       "kind": "independent_verifier",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "role": "independent verification",
       "opt_in_env_gates": []
     },
@@ -368,10 +368,11 @@
     },
     {
       "path": "scripts/dbm-nta-source-manifest.json",
-      "manifest_version": 7,
-      "pinned_items": 11,
+      "manifest_version": 8,
+      "pinned_items": 12,
       "item_keys": [
         "lbm-80-fy2021-ira-indicative",
+        "lbm-80a-fy2021-ira-final",
         "lbm-82-fy2022-indicative",
         "lbm-82a-fy2022-adjusted",
         "lbm-85-fy2023-indicative",
@@ -383,7 +384,7 @@
         "lbm-92a-fy2026-adjusted",
         "lbm-92b-fy2026-final"
       ],
-      "sha256": "7baeda2488bed05da653158b5ccab0e0ae4d18410c3dba3f76cfc2e1bee25697"
+      "sha256": "50a1abd6743c9b1e656d76d2d98c9d9a32d16b16def9704807826223f34f5999"
     },
     {
       "path": "scripts/mphilgeps-source-manifest.json",
@@ -443,16 +444,16 @@
     },
     {
       "path": "rise-frontend/public/data/dbm-nta-regional.json",
-      "bytes": 485871,
-      "sha256": "efbd884c5bb6a0e336a083d5a137c1275bd8c50322b518197c256e93cd33e1a8",
-      "generator": "import_dbm_nta.py v0.8.0",
+      "bytes": 535181,
+      "sha256": "dae33ea74c5a734e051e64d41b847dff592d1f1fe7ed0fd26e5a03436e857bf6",
+      "generator": "import_dbm_nta.py v0.9.0",
       "status": "REVIEW",
       "artifact": "dbm-nta-regional-shares"
     },
     {
       "path": "rise-frontend/public/data/errata-queue.json",
-      "bytes": 55064,
-      "sha256": "1cc11e578dbdb3470c47ced42ca894acaa77de453f7586b7f40110188119170c",
+      "bytes": 64750,
+      "sha256": "6339c336424bb502ac217a3770a3c1f51bce990b5dfbb30f5118ccee6b58e94d",
       "generator": "build_errata_queue.py v0.2.0",
       "status": null,
       "artifact": "errata-queue"
@@ -726,5 +727,5 @@
     }
   ],
   "gaps": [],
-  "generated_utc": "2026-12-30T05:05:59Z"
+  "generated_utc": "2027-01-01T02:31:33Z"
 }

@@ -866,7 +866,9 @@ class TestRealMode(unittest.TestCase):
         self.assertEqual(c82["status"], "pass")
         self.assertEqual(c82["memo_stated"], "263548501000")
         self.assertEqual(c82["computed_annex_diff"], "263548501000")
-        self.assertEqual(c82["baseline_document"], "lbm-80-fy2021-ira-indicative")
+        # D48: baseline is now LBM 80-A (FY2021 FINAL) — the last document in
+        # manifest order per FY takes precedence as the baseline
+        self.assertEqual(c82["baseline_document"], "lbm-80a-fy2021-ira-final")
 
     def test_region1_row_chain(self):
         chain = self.artifact["cross_document"]["region1_row_chain"]
@@ -886,6 +888,33 @@ class TestRealMode(unittest.TestCase):
         # D46: FY2021 (LBM 80 IRA) now joins the Region I chain
         self.assertIn("lbm-80-fy2021-ira-indicative", chain)
         self.assertEqual(chain["lbm-80-fy2021-ira-indicative"]["fiscal_year"], 2021)
+        # D48: FY2021 FINAL (LBM 80-A) now joins the Region I chain
+        self.assertIn("lbm-80a-fy2021-ira-final", chain)
+        self.assertEqual(chain["lbm-80a-fy2021-ira-final"]["fiscal_year"], 2021)
+
+    def test_fy2021_final_grand_total_verified(self):
+        """D48: LBM 80-A (FY2021 IRA FINAL) annex GRAND TOTAL overall must
+        equal 695,492,749,000 — pool invariant with LBM 80 indicative."""
+        doc = self.docs["lbm-80a-fy2021-ira-final"]
+        gt_row = next(r for r in doc["rows"] if r["region"] == "GRAND TOTAL")
+        gt_overall = next(c for c in gt_row["cells"] if c["column"] == "grand_total")
+        self.assertEqual(gt_overall["value"], "695492749000")
+        # header stated total identity must pass
+        self.assertEqual(doc["identities"]["header_stated_identity"]["status"], "pass")
+        # grand row identity must pass (all 5 GT cells resolved)
+        self.assertEqual(doc["identities"]["grand_row_identity"]["status"], "pass")
+
+    def test_fy2021_indicative_final_pool_invariance(self):
+        """D48: LBM 80 (indicative) and LBM 80-A (final) must have identical
+        GRAND TOTAL overall — pool invariance across indicative→final."""
+        doc_ind = self.docs["lbm-80-fy2021-ira-indicative"]
+        doc_fin = self.docs["lbm-80a-fy2021-ira-final"]
+        gt_ind = next(r for r in doc_ind["rows"] if r["region"] == "GRAND TOTAL")
+        gt_fin = next(r for r in doc_fin["rows"] if r["region"] == "GRAND TOTAL")
+        val_ind = next(c for c in gt_ind["cells"] if c["column"] == "grand_total")["value"]
+        val_fin = next(c for c in gt_fin["cells"] if c["column"] == "grand_total")["value"]
+        self.assertEqual(val_ind, val_fin, "Pool total must be invariant indicative→final")
+        self.assertEqual(val_ind, "695492749000")
 
     def test_fy2021_ira_grand_total_verified(self):
         """D46: LBM 80 (FY2021 IRA INDICATIVE, pre-Mandanas) annex GRAND TOTAL
