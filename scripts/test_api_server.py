@@ -336,6 +336,59 @@ class TestApiReal(unittest.TestCase):
         self.assertIn("/api/v1/blgf-sre/documents/{doc_key}/region-sums", paths)
         self.assertIn("/api/v1/blgf-sre/cross-document/checks", paths)
 
+    # ============================================================
+    # Errata tests (D53 — cross-cutting domain)
+    # ============================================================
+
+    def test_errata_list_counts(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/errata?page_size=1")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["total"], 90)
+        self.assertEqual(body["material_count"], 26)
+        self.assertEqual(body["review_count"], 54)
+        self.assertEqual(body["observation_count"], 10)
+
+    def test_errata_filter_by_severity(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/errata?severity=material&page_size=200")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["total"], 26)
+        for entry in body["entries"]:
+            self.assertEqual(entry["severity"], "material")
+
+    def test_errata_filter_by_class(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/errata?class=cross_provider_conflict&page_size=10")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["total"], 1)
+        self.assertEqual(body["entries"][0]["id"], "ERR-BLGF-XP-2024-MUNICIPALITY")
+
+    def test_errata_single_entry(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/errata/ERR-BLGF-XP-2024-MUNICIPALITY")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["id"], "ERR-BLGF-XP-2024-MUNICIPALITY")
+        self.assertEqual(body["severity"], "material")
+        self.assertEqual(body["class_"], "cross_provider_conflict")
+        self.assertIn("diff", body["evidence"])
+        self.assertIn("ERR-BLGF-YOY-GREGORIO-DEL-PILAR", body["related_entries"])
+
+    def test_errata_404(self):
+        status, _ = fetch_json(f"{API_BASE}/api/v1/errata/NONEXISTENT-ENTRY")
+        self.assertEqual(status, 404)
+
+    def test_errata_metadata(self):
+        status, body = fetch_json(f"{API_BASE}/api/v1/errata/metadata")
+        self.assertEqual(status, 200)
+        self.assertIn("generator", body)
+        self.assertIn("counts", body)
+        self.assertEqual(body["counts"]["total"], 90)
+
+    def test_openapi_has_errata_paths(self):
+        status, body = fetch_json(f"{API_BASE}/openapi.json")
+        self.assertEqual(status, 200)
+        paths = body["paths"]
+        self.assertIn("/api/v1/errata", paths)
+        self.assertIn("/api/v1/errata/{entry_id}", paths)
+        self.assertIn("/api/v1/errata/metadata", paths)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

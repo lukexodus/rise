@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/api_server.py v0.2.0 — RISE read-only API server (D51, D52, ADR 0003).
+"""scripts/api_server.py v0.3.0 — RISE read-only API server (D51, D52, D53, ADR 0003).
 
 FastAPI application serving the canonical provenance model from PostgreSQL.
 Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
@@ -42,7 +42,7 @@ try:
 except ImportError:
     raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
 
-API_VERSION = "v0.2.0"
+API_VERSION = "v0.3.0"
 
 
 # ============================================================
@@ -706,5 +706,176 @@ def get_blgf_cross_document_checks():
                 )
                 for r in rows
             ]
+    finally:
+        conn.close()
+
+
+# ============================================================
+# Errata endpoints (D53 — cross-cutting corrections/errata domain)
+# ============================================================
+
+class ErrataEntrySummary(BaseModel):
+    id: str
+    class_: str
+    severity: str
+    status: str
+    title: str
+
+
+class ErrataEntryDetail(BaseModel):
+    id: str
+    class_: str
+    severity: str
+    status: str
+    title: str
+    detail: str
+    evidence: dict
+    adjudication: Optional[str]
+    related_entries: list[str]
+
+
+class ErrataListResponse(BaseModel):
+    total: int
+    material_count: int
+    review_count: int
+    observation_count: int
+    entries: list[ErrataEntrySummary]
+
+
+@app.get("/api/v1/errata", response_model=ErrataListResponse, tags=["errata"])
+def list_errata(
+    severity: Optional[str] = Query(None, description="Filter by severity (material|review|observation)"),
+    class_: Optional[str] = Query(None, alias="class", description="Filter by entry class"),
+    status: Optional[str] = Query(None, description="Filter by status (open|verified_open)"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+):
+    """List errata entries with optional filters (paginated)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            where_parts = []
+            params = []
+            if severity:
+                where_parts.append("severity = %s")
+                params.append(severity)
+            if class_:
+                where_parts.append("class = %s")
+                params.append(class_)
+            if status:
+                where_parts.append("status = %s")
+                params.append(status)
+            where_clause = f"WHERE {' AND '.join(where_parts)}" if where_parts else ""
+
+            cur.execute(
+                """
+                SELECT
+                    COUNT(*) as total,
+                    COUNT(*) FILTER (WHERE severity = 'material') as material_count,
+                    COUNT(*) FILTER (WHERE severity = 'review') as review_count,
+                    COUNT(*) FILTER (WHERE severity = 'observation') as observation_count
+                FROM errata_entries
+                """
+            )
+            counts = cur.fetchone()
+
+            cur.execute(f"SELECT COUNT(*) as cnt FROM errata_entries {where_clause}", params)
+            filtered_total = cur.fetchone()["cnt"]
+
+            offset = (page - 1) * page_size
+            query = f"""
+                SELECT id, class, severity, status, title
+                FROM errata_entries
+                {where_clause}
+                ORDER BY
+                    CASE severity WHEN 'material' THEN 0 WHEN 'review' THEN 1 ELSE 2 END,
+                    id
+                LIMIT %s OFFSET %s
+            """
+            params.extend([page_size, offset])
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
+            return ErrataListResponse(
+                total=filtered_total,
+                material_count=counts["material_count"],
+                review_count=counts["review_count"],
+                observation_count=counts["observation_count"],
+                entries=[
+                    ErrataEntrySummary(
+                        id=r["id"],
+                        class_=r["class"],
+                        severity=r["severity"],
+                        status=r["status"],
+                        title=r["title"],
+                    )
+                    for r in rows
+                ],
+            )
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/errata/metadata", response_model=dict, tags=["errata"])
+def get_errata_metadata():
+    """Get errata queue metadata (generator, counts, inputs)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT generator, generated_utc, scope_note, counts, inputs, legend, artifact_sha256, loaded_utc
+                FROM errata_queue_metadata
+                ORDER BY loaded_utc DESC
+                LIMIT 1
+                """
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Errata metadata not found")
+            return dict(row)
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/errata/{entry_id}", response_model=ErrataEntryDetail, tags=["errata"])
+def get_errata_entry(entry_id: str):
+    """Get a single errata entry with full evidence and related entries."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT id, class, severity, status, title, detail, evidence, adjudication
+                FROM errata_entries
+                WHERE id = %s
+                """,
+                (entry_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail=f"Errata entry not found: {entry_id}")
+
+            cur.execute(
+                """
+                SELECT related_id FROM errata_related WHERE entry_id = %s
+                UNION
+                SELECT entry_id FROM errata_related WHERE related_id = %s
+                """,
+                (entry_id, entry_id),
+            )
+            related = [r["related_id"] if "related_id" in r else r["entry_id"] for r in cur.fetchall()]
+
+            return ErrataEntryDetail(
+                id=row["id"],
+                class_=row["class"],
+                severity=row["severity"],
+                status=row["status"],
+                title=row["title"],
+                detail=row["detail"],
+                evidence=row["evidence"],
+                adjudication=row["adjudication"],
+                related_entries=related,
+            )
     finally:
         conn.close()

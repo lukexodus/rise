@@ -252,3 +252,46 @@ CREATE TABLE IF NOT EXISTS blgf_sre_region_sums (
 );
 
 CREATE INDEX IF NOT EXISTS idx_blgf_region_sums_doc ON blgf_sre_region_sums (document_id);
+
+-- ============================================================
+-- D53: Errata domain (cross-cutting corrections/errata queue)
+-- ============================================================
+-- The errata queue references entries across all domains.
+-- Evidence is highly variable (30+ different keys across entries),
+-- so it is stored as JSONB. Related entries form a many-to-many
+-- self-reference.
+
+CREATE TABLE IF NOT EXISTS errata_entries (
+    id              TEXT PRIMARY KEY,              -- e.g. 'ERR-BLGF-XP-2024-MUNICIPALITY'
+    class           TEXT NOT NULL,                 -- e.g. 'withheld_cell', 'cross_provider_conflict'
+    severity        TEXT NOT NULL CHECK (severity IN ('material', 'review', 'observation')),
+    status          TEXT NOT NULL,                 -- e.g. 'open', 'verified_open'
+    title           TEXT NOT NULL,
+    detail          TEXT NOT NULL,
+    evidence        JSONB NOT NULL DEFAULT '{}'::jsonb,
+    adjudication    TEXT,
+    generated_utc   TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_errata_severity ON errata_entries (severity);
+CREATE INDEX IF NOT EXISTS idx_errata_class ON errata_entries (class);
+CREATE INDEX IF NOT EXISTS idx_errata_status ON errata_entries (status);
+CREATE INDEX IF NOT EXISTS idx_errata_evidence_gin ON errata_entries USING GIN (evidence);
+
+CREATE TABLE IF NOT EXISTS errata_related (
+    entry_id        TEXT NOT NULL REFERENCES errata_entries (id) ON DELETE CASCADE,
+    related_id      TEXT NOT NULL REFERENCES errata_entries (id) ON DELETE CASCADE,
+    PRIMARY KEY (entry_id, related_id)
+);
+
+CREATE TABLE IF NOT EXISTS errata_queue_metadata (
+    id              SERIAL PRIMARY KEY,
+    generator       TEXT NOT NULL,
+    generated_utc   TIMESTAMPTZ NOT NULL,
+    scope_note      TEXT,
+    counts          JSONB NOT NULL DEFAULT '{}'::jsonb,
+    inputs          JSONB NOT NULL DEFAULT '[]'::jsonb,
+    legend          JSONB NOT NULL DEFAULT '{}'::jsonb,
+    artifact_sha256 CHAR(64) NOT NULL,
+    loaded_utc      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
