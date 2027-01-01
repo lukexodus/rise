@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""scripts/api_server.py v0.1.0 — RISE read-only API server (D51, ADR 0003).
+
+FastAPI application serving the canonical provenance model from PostgreSQL.
+Read-only by design: no POST/PUT/DELETE endpoints. Write features remain
+gated on legal/privacy review (ADR 0001 Option B, unchanged).
+
+The OpenAPI 3.1 specification (auto-generated at /openapi.json) serves as
+the versioned data contract.
+
+Design principles:
+1. Read-only — no write endpoints.
+2. Status verbatim — responses carry PASS/REVIEW/FAIL and withheld-cell codes.
+3. Provenance in every response — source document, producer version, timestamps.
+4. Fail-closed on missing data — 404 with clear error, never empty success.
+5. Local only — binds to localhost by default.
+
+Usage:
+  uvicorn scripts.api_server:app --host 127.0.0.1 --port 8000
+
+Environment:
+  RISE_DB_HOST     (default: localhost)
+  RISE_DB_PORT     (default: 5432)
+  RISE_DB_NAME     (default: rise_proto)
+  RISE_DB_USER     (default: current user)
+  RISE_DB_PASSWORD (default: none)
+"""
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+from decimal import Decimal
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+try:
+    import psycopg2
+    import psycopg2.extras
+except ImportError:
+    raise SystemExit("FATAL: psycopg2 required. Install with: pip install psycopg2-binary")
+
+API_VERSION = "v0.1.0"
+
+
+# ============================================================
+# Database connection
+# ============================================================
+
+def get_db_connection():
+    """Create a new database connection. Caller must close."""
+    return psycopg2.connect(
+        host=os.environ.get("RISE_DB_HOST", "localhost"),
+        port=int(os.environ.get("RISE_DB_PORT", "5432")),
+        dbname=os.environ.get("RISE_DB_NAME", "rise_proto"),
+        user=os.environ.get("RISE_DB_USER", os.environ.get("USER", "postgres")),
+        password=os.environ.get("RISE_DB_PASSWORD", ""),
+    )
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Verify database connectivity on startup. Fail closed if unreachable."""
+    try:
+        conn = get_db_connection()
+        conn.close()
+    except Exception as e:
+        raise SystemExit(f"FATAL: cannot connect to database on startup: {e}")
+    yield
+
+
+# ============================================================
+# Pydantic response models (OpenAPI contract)
+# ============================================================
+
+class SourceFileResponse(BaseModel):
+    id: int
+    url: str
+    sha256: str
+    bytes: int
+    publisher: str
+    retrieved_utc: str
+    file_name: str
+
+
+class DocumentSummary(BaseModel):
+    doc_key: str
+    domain: str
+    lbm_number: Optional[str]
+    fiscal_year: Optional[int]
+    role: Optional[str]
+    memo_date: Optional[str]
+    status: str
+    producer_version: str
+    withheld_cell_count: int
+    source_sha256: str
+    source_url: str
+
+
+class DocumentDetail(BaseModel):
+    doc_key: str
+    domain: str
+    lbm_number: Optional[str]
+    fiscal_year: Optional[int]
+    role: Optional[str]
+    memo_date: Optional[str]
+    annex_page: Optional[int]
+    terminology: Optional[str]
+    formula_basis: Optional[str]
+    status: str
+    producer_version: str
+    extracted_utc: str
+    withheld_cell_count: int
+    source: SourceFileResponse
+    header: Optional[dict]
+    identities: dict
+
+
+class RegionObservation(BaseModel):
+    region_name: str
+    column_name: str
+    value_numeric: Optional[Decimal]
+    raw_text_channel: Optional[str]
+    raw_ocr_channel: Optional[str]
+    parse_status: Optional[str]
+    provenance_channel: Optional[str]
+    withheld: bool
+    withholding_codes: list[str]
+
+
+class RegionObservationsResponse(BaseModel):
+    doc_key: str
+    total: int
+    withheld_count: int
+    page: int
+    page_size: int
+    observations: list[RegionObservation]
+
+
+class CrossDocumentDiff(BaseModel):
+    check_type: str
+    fiscal_year_from: Optional[int]
+    fiscal_year_to: Optional[int]
+    from_document_key: Optional[str]
+    to_document_key: Optional[str]
+    computed_diff: Optional[Decimal]
+    memo_stated_diff: Optional[Decimal]
+    status: str
+    memo_corroborated: bool
+    detail: str
+
+
+class HealthResponse(BaseModel):
+    status: str
+    api_version: str
+    database: str
+    domains: list[str]
+
+
+class ErrorResponse(BaseModel):
+    error: str
+    detail: str
+
+
+# ============================================================
+# FastAPI application
+# ============================================================
+
+app = FastAPI(
+    title="RISE API",
+    description=(
+        "Read-only API for the RISE civic-accountability platform. "
+        "Serves the canonical provenance model from PostgreSQL. "
+        "All data carries source provenance (URL + SHA-256) and status verbatim. "
+        "Withheld cells are null with reason codes — never zero."
+    ),
+    version=API_VERSION,
+    lifespan=lifespan,
+    responses={
+        404: {"model": ErrorResponse, "description": "Resource not found"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+)
+
+# CORS: restrict to frontend origin (localhost only for development)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:4173", "http://localhost:5173", "http://127.0.0.1:4173"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+
+# ============================================================
+# Health endpoint
+# ============================================================
+
+@app.get("/api/v1/health", response_model=HealthResponse, tags=["health"])
+def health():
+    """API + database connectivity check."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT DISTINCT domain FROM source_documents ORDER BY domain")
+            domains = [row[0] for row in cur.fetchall()]
+            cur.execute("SELECT current_database()")
+            db_name = cur.fetchone()[0]
+    finally:
+        conn.close()
+    return HealthResponse(
+        status="ok",
+        api_version=API_VERSION,
+        database=db_name,
+        domains=domains,
+    )
+
+
+# ============================================================
+# DBM NTA endpoints
+# ============================================================
+
+@app.get("/api/v1/dbm-nta/documents", response_model=list[DocumentSummary], tags=["dbm-nta"])
+def list_documents(
+    fiscal_year: Optional[int] = Query(None, description="Filter by fiscal year"),
+    status: Optional[str] = Query(None, description="Filter by status (PASS/REVIEW/FAIL)"),
+):
+    """List all pinned DBM LBM documents with summary provenance."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            query = """
+                SELECT sd.doc_key, sd.domain, sd.lbm_number, sd.fiscal_year, sd.role,
+                       sd.memo_date, sd.status, sd.producer_version, sd.withheld_cell_count,
+                       sf.sha256 AS source_sha256, sf.url AS source_url
+                FROM source_documents sd
+                JOIN source_files sf ON sf.id = sd.source_file_id
+                WHERE sd.domain = 'dbm-nta'
+            """
+            params = []
+            if fiscal_year is not None:
+                query += " AND sd.fiscal_year = %s"
+                params.append(fiscal_year)
+            if status is not None:
+                query += " AND sd.status = %s"
+                params.append(status)
+            query += " ORDER BY sd.fiscal_year, sd.memo_date"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                DocumentSummary(
+                    doc_key=r["doc_key"],
+                    domain=r["domain"],
+                    lbm_number=r["lbm_number"],
+                    fiscal_year=r["fiscal_year"],
+                    role=r["role"],
+                    memo_date=str(r["memo_date"]) if r["memo_date"] else None,
+                    status=r["status"],
+                    producer_version=r["producer_version"],
+                    withheld_cell_count=r["withheld_cell_count"],
+                    source_sha256=r["source_sha256"],
+                    source_url=r["source_url"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/dbm-nta/documents/{doc_key}", response_model=DocumentDetail, tags=["dbm-nta"])
+def get_document(doc_key: str):
+    """Get a single document with full provenance, header, and identity results."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT sd.*, sf.url, sf.sha256, sf.bytes, sf.publisher, sf.retrieved_utc, sf.file_name
+                FROM source_documents sd
+                JOIN source_files sf ON sf.id = sd.source_file_id
+                WHERE sd.doc_key = %s AND sd.domain = 'dbm-nta'
+                """,
+                (doc_key,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+
+            # Header
+            cur.execute(
+                "SELECT raw_line, stated_total, parse_rule, identity_status, identity_detail "
+                "FROM header_stated_totals WHERE document_id = %s",
+                (row["id"],),
+            )
+            header_row = cur.fetchone()
+            header = dict(header_row) if header_row else None
+
+            # Identities
+            cur.execute(
+                "SELECT check_type, status, detail, diff_numeric FROM identity_checks WHERE document_id = %s",
+                (row["id"],),
+            )
+            identities = {
+                r["check_type"]: {
+                    "status": r["status"],
+                    "detail": r["detail"],
+                    "diff": str(r["diff_numeric"]) if r["diff_numeric"] is not None else None,
+                }
+                for r in cur.fetchall()
+            }
+
+            return DocumentDetail(
+                doc_key=row["doc_key"],
+                domain=row["domain"],
+                lbm_number=row["lbm_number"],
+                fiscal_year=row["fiscal_year"],
+                role=row["role"],
+                memo_date=str(row["memo_date"]) if row["memo_date"] else None,
+                annex_page=row["annex_page"],
+                terminology=row["terminology"],
+                formula_basis=row["formula_basis"],
+                status=row["status"],
+                producer_version=row["producer_version"],
+                extracted_utc=str(row["extracted_utc"]),
+                withheld_cell_count=row["withheld_cell_count"],
+                source=SourceFileResponse(
+                    id=row["source_file_id"],
+                    url=row["url"],
+                    sha256=row["sha256"],
+                    bytes=row["bytes"],
+                    publisher=row["publisher"],
+                    retrieved_utc=str(row["retrieved_utc"]),
+                    file_name=row["file_name"],
+                ),
+                header=header,
+                identities=identities,
+            )
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/dbm-nta/documents/{doc_key}/regions", response_model=RegionObservationsResponse, tags=["dbm-nta"])
+def get_document_regions(
+    doc_key: str,
+    page: int = Query(1, ge=1, description="Page number (1-indexed)"),
+    page_size: int = Query(50, ge=1, le=200, description="Results per page"),
+    withheld_only: bool = Query(False, description="Show only withheld cells"),
+):
+    """Get region-level observations for a document (paginated)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            # Verify document exists
+            cur.execute(
+                "SELECT id FROM source_documents WHERE doc_key = %s AND domain = 'dbm-nta'",
+                (doc_key,),
+            )
+            doc_row = cur.fetchone()
+            if not doc_row:
+                raise HTTPException(status_code=404, detail=f"Document not found: {doc_key}")
+            doc_id = doc_row["id"]
+
+            # Count total
+            count_query = "SELECT COUNT(*) as total, COUNT(*) FILTER (WHERE withheld) as withheld_count FROM region_observations WHERE document_id = %s"
+            count_params = [doc_id]
+            if withheld_only:
+                count_query += " AND withheld = TRUE"
+            cur.execute(count_query, count_params)
+            counts = cur.fetchone()
+
+            # Fetch page
+            offset = (page - 1) * page_size
+            query = """
+                SELECT region_name, column_name, value_numeric, raw_text_channel, raw_ocr_channel,
+                       parse_status, provenance_channel, withheld, withholding_codes
+                FROM region_observations
+                WHERE document_id = %s
+            """
+            params = [doc_id]
+            if withheld_only:
+                query += " AND withheld = TRUE"
+            query += " ORDER BY region_name, column_name LIMIT %s OFFSET %s"
+            params.extend([page_size, offset])
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
+            return RegionObservationsResponse(
+                doc_key=doc_key,
+                total=counts["total"],
+                withheld_count=counts["withheld_count"],
+                page=page,
+                page_size=page_size,
+                observations=[
+                    RegionObservation(
+                        region_name=r["region_name"],
+                        column_name=r["column_name"],
+                        value_numeric=r["value_numeric"],
+                        raw_text_channel=r["raw_text_channel"],
+                        raw_ocr_channel=r["raw_ocr_channel"],
+                        parse_status=r["parse_status"],
+                        provenance_channel=r["provenance_channel"],
+                        withheld=r["withheld"],
+                        withholding_codes=r["withholding_codes"] or [],
+                    )
+                    for r in rows
+                ],
+            )
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/dbm-nta/cross-document/diffs", response_model=list[CrossDocumentDiff], tags=["dbm-nta"])
+def get_cross_document_diffs(
+    check_type: Optional[str] = Query(None, description="Filter by check type"),
+):
+    """Get cross-document checks (consecutive-FY diffs, memo corroboration)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            query = """
+                SELECT check_type, fiscal_year_from, fiscal_year_to,
+                       from_document_key, to_document_key, computed_diff,
+                       memo_stated_diff, status, memo_corroborated, detail
+                FROM cross_document_checks
+                WHERE domain = 'dbm-nta'
+            """
+            params = []
+            if check_type:
+                query += " AND check_type = %s"
+                params.append(check_type)
+            query += " ORDER BY fiscal_year_from, check_type"
+            cur.execute(query, params)
+            rows = cur.fetchall()
+            return [
+                CrossDocumentDiff(
+                    check_type=r["check_type"],
+                    fiscal_year_from=r["fiscal_year_from"],
+                    fiscal_year_to=r["fiscal_year_to"],
+                    from_document_key=r["from_document_key"],
+                    to_document_key=r["to_document_key"],
+                    computed_diff=r["computed_diff"],
+                    memo_stated_diff=r["memo_stated_diff"],
+                    status=r["status"],
+                    memo_corroborated=r["memo_corroborated"],
+                    detail=r["detail"],
+                )
+                for r in rows
+            ]
+    finally:
+        conn.close()
